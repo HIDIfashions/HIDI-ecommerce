@@ -251,7 +251,9 @@ def apply():
             s_prod, prod_body = http_get("/api/store/products/featured")
             s_admin, _ = http_get("/api/admin/dashboard/overview", headers={"Cookie": "hidi_admin_access=invalid-probe"})
             ok = (
-                s_home == 200 and "max-height:min(100svh,920px)" in home_html
+                s_home == 200
+                and "max-height:none !important" in home_html
+                and "padding-top:var(--header-height,72px)" in home_html
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
                 and s_prod == 200 and prod_body.startswith("[")

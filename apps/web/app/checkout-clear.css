@@ -11,7 +11,7 @@ body:has(.checkout-page) #main-content {
   flex-direction: column;
   min-height: calc(100dvh - 75px);
 }
-.checkout-page { flex: 1 0 auto; width: 100%; padding-block: 28px 56px !important; }
+.checkout-page { flex: 1 0 auto; align-self: center; min-width: 0; padding-block: 28px 56px !important; }
 .checkout-page .checkout-back-link { position: fixed; top: 22px; right: max(24px, calc((100vw - 1180px) / 2)); z-index: 1101; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,248,239,.26); background: rgba(255,248,239,.08); display: inline-flex; align-items: center; color: #fff8ef; font-size: 13px; font-weight: 500; text-decoration: none; transition: background .18s ease, border-color .18s ease; }
 .checkout-page .checkout-back-link:hover { background: rgba(255,248,239,.16); border-color: rgba(255,248,239,.45); }
 .checkout-page .checkout-back-link:focus-visible { outline: 2px solid #d5a24d; outline-offset: 3px; }
