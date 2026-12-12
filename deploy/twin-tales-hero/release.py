@@ -40,23 +40,24 @@ def az_show(app):
     data = json.loads(raw)
     p = data["properties"]
     container = p["template"]["containers"][0]
-    import copy
-    tmpl = copy.deepcopy(p["template"])
-    tmpl.pop("revisionSuffix", None)
-    tmpl["containers"][0].pop("image", None)
-    tmpl["containers"][0]["env"] = sorted(container.get("env", []), key=lambda x: x["name"])
-    cfg = copy.deepcopy(p["configuration"])
-    cfg.get("ingress", {}).pop("traffic", None)
-    settings_hash = hashlib.sha256(
-        json.dumps({"template": tmpl, "configuration": cfg, "identity": data.get("identity", {})}, sort_keys=True).encode()
-    ).hexdigest()
+    cfg = p.get("configuration", {})
+    ingress = cfg.get("ingress", {})
+    preserved = {
+        "env": sorted(container.get("env", []), key=lambda x: x["name"]),
+        "resources": container.get("resources"),
+        "secretNames": sorted(s.get("name", "") for s in (cfg.get("secrets") or [])),
+        "external": ingress.get("external"),
+        "targetPort": ingress.get("targetPort"),
+        "identity": data.get("identity", {}),
+    }
+    settings_hash = hashlib.sha256(json.dumps(preserved, sort_keys=True).encode()).hexdigest()
     return {
         "image": container["image"],
         "containers": len(p["template"]["containers"]),
-        "mode": p["configuration"]["activeRevisionsMode"],
+        "mode": cfg["activeRevisionsMode"],
         "latest": p["latestRevisionName"],
         "ready": p.get("latestReadyRevisionName"),
-        "traffic": p["configuration"].get("ingress", {}).get("traffic", []),
+        "traffic": ingress.get("traffic", []),
         "settingsHash": settings_hash,
     }
 
@@ -202,7 +203,10 @@ def compose():
 
 
 def http_get(path, headers=None):
-    req = urllib.request.Request(BASE_URL + path, headers={"Cache-Control": "no-cache", **(headers or {})})
+    req = urllib.request.Request(
+        BASE_URL + path,
+        headers={"Cache-Control": "no-cache", "User-Agent": "HIDI-Release-Check/1.0", **(headers or {})},
+    )
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, r.read().decode("utf-8", "replace")
