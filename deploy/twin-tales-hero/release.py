@@ -79,8 +79,9 @@ def wait_ready(app, expected_image):
     raise RuntimeError(f"{app} did not become ready with {expected_image}")
 
 
-def extract(image, root):
-    docker("pull", image)
+def extract(image, root, pull=False):
+    if pull:
+        docker("pull", image)
     cid = docker("create", image).strip()
     try:
         root.mkdir(parents=True, exist_ok=True)
@@ -135,7 +136,7 @@ def compose():
     api_base_img = before["hidi-api"]["image"]
     api_dir = PRIVATE / "api"
     api_base, api_overlay, api_cand = api_dir / "base", api_dir / "overlay", api_dir / "cand"
-    extract(api_base_img, api_base)
+    extract(api_base_img, api_base, pull=True)
     plan_raw = subprocess.check_output(
         ["node", str(HERE / "patch-api.mjs"), str(api_base), str(api_overlay), "apps/api/dist/checkout/silver-coin-gift.js"],
         text=True,
@@ -162,7 +163,7 @@ def compose():
     web_base_img = before["hidi-web"]["image"]
     web_dir = PRIVATE / "web"
     web_base, web_overlay, web_cand = web_dir / "base", web_dir / "overlay", web_dir / "cand"
-    extract(web_base_img, web_base)
+    extract(web_base_img, web_base, pull=True)
 
     # Fresh Next.js standalone build output
     standalone_web = Path("apps/web/.next/standalone/apps/web")
