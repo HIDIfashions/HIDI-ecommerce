@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { formatPaise } from "@/lib/api";
 import { getCartSession } from "@/lib/cart-session";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 import styles from "./order-confirmation.module.css";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
@@ -17,6 +18,7 @@ type Receipt = {
   subtotalPaise: number;
   discountPaise: number;
   shippingPaise: number;
+  silverCoinGift?: SilverCoinGift | null;
   taxPaise: number;
   totalPaise: number;
   walletAppliedPaise?: number;
@@ -138,6 +140,7 @@ export function OrderConfirmationClient({ orderNumber, initialStatus }: { orderN
         <div className="confirmation-totals">
           <div><span>Subtotal</span><strong>{formatPaise(receipt.subtotalPaise)}</strong></div>
           {receipt.discountPaise > 0 && <div><span>Discount</span><strong>−{formatPaise(receipt.discountPaise)}</strong></div>}
+          {receipt.silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{receipt.silverCoinGift.label} · ₹0</strong></div>}
           <div><span>Shipping</span><strong>{receipt.shippingPaise ? formatPaise(receipt.shippingPaise) : "Free"}</strong></div>
           <div className="confirmation-total-row"><span>Order total</span><strong>{formatPaise(receipt.totalPaise)}</strong></div>
           {walletAppliedPaise > 0 && <div><span>HIDI rewards applied</span><strong>{formatPaise(walletAppliedPaise)}</strong></div>}

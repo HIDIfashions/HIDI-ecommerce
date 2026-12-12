@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { formatPaise } from "@/lib/api";
 import { getCartSession } from "@/lib/cart-session";
+import { qualifyingSilverCoinGift, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
 import { CartSizeEditor } from "./cart-size-editor";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
@@ -21,6 +22,7 @@ type CartItem = {
 type Cart = {
   subtotalPaise: number;
   shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   totalPaise?: number;
   itemCount: number;
   items: CartItem[];
@@ -219,6 +221,22 @@ export function CartClient() {
         <h2>Order summary</h2>
         <div><span>Subtotal</span><strong>{formatPaise(cart.subtotalPaise)}</strong></div>
         <div><span>Shipping</span><span>{shippingLabel}</span></div>
+        {(() => {
+          const gift = cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise);
+          const progress = silverCoinProgress(cart.subtotalPaise);
+          return <>
+            {gift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{gift.label} · ₹0</strong></div>}
+            <p className="silver-coin-notice">
+              {progress.unlocked && progress.nextTier
+                ? `${progress.unlocked.label} unlocked automatically at checkout. Add ${formatPaise(progress.remainingPaise)} more to upgrade to ${progress.nextTier.label}.`
+                : progress.unlocked
+                  ? `${progress.unlocked.label} unlocked — included automatically at checkout.`
+                  : progress.nextTier
+                    ? `Add ${formatPaise(progress.remainingPaise)} more for an automatic ${progress.nextTier.label} gift at checkout (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                    : null}
+            </p>
+          </>;
+        })()}
         <div className="summary-total"><span>Total</span><strong>{formatPaise(cart.totalPaise ?? cart.subtotalPaise)}</strong></div>
         <Link className="button button-dark cart-checkout-button" href="/checkout" aria-disabled={Boolean(busy)} onClick={event => { if (mutating.current) event.preventDefault(); }}>Continue to checkout</Link>
         <p className="fine-print">Secure checkout · UPI · Cards · Net banking</p>

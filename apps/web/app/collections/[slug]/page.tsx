@@ -16,6 +16,7 @@ const labels: Record<string, { title: string; copy: string }> = {
   "work-wear": {"title": "Office Wear Kurta Sets for Women", "copy": "Build your working wardrobe with HIDI’s office wear kurta sets. Compare straight and coordinated silhouettes, floral designs and embroidery. Check the fabric, garment measurements, included pieces and available sizes on each product before choosing your work outfit."},
   "occasional-wear": {"title": "Occasion Wear Kurta & Anarkali Sets", "copy": "Explore occasion wear kurta and Anarkali sets for celebrations and festive plans. Discover embroidered designs and outfits with dupattas, with the exact included pieces listed on each product. Compare fabric, garment measurements and available sizes before choosing your outfit."},
   "ananyas-pick": { title: "Ananya’s Closet", copy: "Ananya’s selected styles across the HIDI collections." },
+  "twin-tales": { title: "Twin Tales", copy: "Coordinated sets and twin-style Indian wear made to pair effortlessly." },
 };
 
 // Keep descriptive search metadata separate from the short storefront heading.
@@ -23,6 +24,7 @@ const displayTitles: Record<string, string> = {
   "casual-wear": "Daily Dose",
   "work-wear": "Chill Vibes",
   "occasional-wear": "Pretty Little Plans",
+  "twin-tales": "Twin Tales",
 };
 
 export async function generateMetadata({

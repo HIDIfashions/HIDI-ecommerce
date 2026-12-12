@@ -101,7 +101,8 @@
    busy=false;syncing=false;quote=result;choice=result.choice;activeCode=choice.code;codeDraft=activeCode;
    notice=result.selectionRequired?'GET1 unlocked. Choose a dress and size to finish applying it.':result.gift?'GET1 applied. '+result.gift.name+' · Size '+result.gift.size+' added for ₹1.':activeCode+' applied. You saved '+money(result.discountPaise)+'.';noticeError=false;render();
    if(openPicker&&result.selectionRequired){openPicker=false;queueMicrotask(picker);}
-   const data={...cart,subtotalPaise:result.netSubtotalPaise,shippingPaise:result.shippingPaise,totalPaise:result.totalPaise};
+   const silverGift=p=>{const s=Number(p)||0;return s>=1500000?{code:'SILVER_10G',grams:10,label:'10g Silver Coin',minSubtotalPaise:1500000,automatic:true}:s>=1000000?{code:'SILVER_5G',grams:5,label:'5g Silver Coin',minSubtotalPaise:1000000,automatic:true}:s>=500000?{code:'SILVER_2G',grams:2,label:'2g Silver Coin',minSubtotalPaise:500000,automatic:true}:null;};
+   const data={...cart,subtotalPaise:result.netSubtotalPaise,shippingPaise:result.shippingPaise,totalPaise:result.totalPaise,silverCoinGift:silverGift(result.netSubtotalPaise)};
    if(result.gift){data.itemCount+=1;data.items=[...data.items,{id:'hidi-offer-'+result.gift.id,quantity:1,lineTotalPaise:100,product:{name:result.gift.name+' (GET1 · ₹1)',slug:result.gift.slug,image:result.gift.image},variant:{id:result.gift.id,size:result.gift.size,color:result.gift.color}}];}
    return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   }

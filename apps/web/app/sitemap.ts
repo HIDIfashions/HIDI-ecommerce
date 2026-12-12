@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = [
   { path: "/collections/work-wear", priority: 0.8, changeFrequency: "weekly" as const },
   { path: "/collections/occasional-wear", priority: 0.8, changeFrequency: "weekly" as const },
   { path: "/collections/ananyas-pick", priority: 0.8, changeFrequency: "weekly" as const },
+  { path: "/collections/twin-tales", priority: 0.8, changeFrequency: "weekly" as const },
   { path: "/collections/all", priority: 0.8, changeFrequency: "daily" as const },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" as const },
   { path: "/shipping", priority: 0.4, changeFrequency: "monthly" as const },

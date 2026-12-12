@@ -126,7 +126,7 @@ function checkoutHarness({ sdk = true, userId = "customer-a", enabled = true } =
   };
   const jsx = (type, props, key) => ({ type, props: props ?? {}, key });
   const checkout = loadModule("apps/web/components/checkout-client.tsx", {
-    react, "@/lib/checkout-pin": loadModule("apps/web/lib/checkout-pin.ts", {}, {window, document, ...timers}), "@/lib/checkout-phone": loadModule("apps/web/lib/checkout-phone.ts"), "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
+    react, "@/lib/checkout-pin": loadModule("apps/web/lib/checkout-pin.ts", {}, {window, document, ...timers}), "@/lib/checkout-phone": loadModule("apps/web/lib/checkout-phone.ts"), "@/lib/silver-coin-gift": loadModule("apps/web/lib/silver-coin-gift.ts"), "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "next/link": "Link", "next/script": "Script", "next/navigation": { useRouter: () => ({ push: (url) => state.redirects.push(url) }) },
     "@/lib/cart-session": {
       getCartSession: () => "bag-a",

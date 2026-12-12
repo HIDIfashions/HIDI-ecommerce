@@ -4,6 +4,7 @@ import { DelhiveryService } from "../delhivery/delhivery.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import type { AdminActor } from "./admin-auth.js";
+import { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";
 
 const ALLOWED_STATUSES = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"] as const;
 const ACTIVE_RETURN_STATUSES = ["REQUESTED", "APPROVED", "PICKUP_SCHEDULED", "RECEIVED", "REFUND_PROCESSING", "EXCHANGE_SHIPPED"];
@@ -32,6 +33,7 @@ export class AdminService {
       subtotalPaise: order.subtotalPaise,
       shippingPaise: order.shippingPaise,
       discountPaise: order.discountPaise,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
       taxPaise: order.taxPaise,
       totalPaise: order.totalPaise,
       customerEmail: order.customerEmail,

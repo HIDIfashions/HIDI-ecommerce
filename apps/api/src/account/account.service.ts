@@ -6,6 +6,7 @@ import { WalletService } from "../wallet/wallet.service.js";
 import { withSerializableRetry } from "../wallet/wallet-transaction.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import { ReviewsService } from "../reviews/reviews.service.js";
+import { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";
 
 const RETURN_WINDOW_DAYS = 7;
 const RETURN_REASONS = new Set([
@@ -152,6 +153,7 @@ export class AccountService {
           subtotalPaise: order.subtotalPaise,
           discountPaise: order.discountPaise,
           shippingPaise: order.shippingPaise,
+          silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
           taxPaise: order.taxPaise,
           totalPaise: order.totalPaise,
           walletAppliedPaise: order.walletAppliedPaise,

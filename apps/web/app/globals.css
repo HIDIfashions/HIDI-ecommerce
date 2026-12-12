@@ -4181,6 +4181,8 @@ body {
 .checkout-guest-status a { color: var(--hidi-mulberry-clay); text-decoration: underline; }
 .checkout-shipping-policy { color: var(--muted); font-size: var(--type-meta); line-height: 1.65; margin: 12px 0; }
 @media(max-width:640px) { .checkout-signin-card { padding: 18px; } }
+.silver-coin-gift-row strong { color: #591d20; }
+.silver-coin-notice { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid #d9c7b4; background: #fffaf5; color: #591d20; font-size: .82rem; line-height: 1.45; text-transform: none !important; letter-spacing: 0 !important; }
 
 .checkout-payment-methods { display:grid; gap:12px; margin:20px 0; }
 .checkout-payment-methods label { display:flex; align-items:center; gap:12px; padding:16px; border:1px solid var(--border, #d9cfca); border-radius:8px; cursor:pointer; }

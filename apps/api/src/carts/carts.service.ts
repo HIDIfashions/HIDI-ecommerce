@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { shippingQuote } from "../checkout/shipping-policy.js";
+import { qualifyingSilverCoinGift } from "../checkout/silver-coin-gift.js";
 
 const cartInclude = {
   items: {
@@ -29,7 +30,7 @@ export class CartsService {
       include: cartInclude,
     });
     if (!cart) {
-      return { id: null, sessionId, currency: "INR", items: [], itemCount: 0, subtotalPaise: 0, ...shippingQuote(0) };
+      return { id: null, sessionId, currency: "INR", items: [], itemCount: 0, subtotalPaise: 0, silverCoinGift: null, ...shippingQuote(0) };
     }
     return this.toView(cart);
   }
@@ -187,6 +188,7 @@ export class CartsService {
       items,
       itemCount: items.reduce((sum: number, item: any) => sum + item.quantity, 0),
       subtotalPaise,
+      silverCoinGift: qualifyingSilverCoinGift(subtotalPaise),
       ...shippingQuote(subtotalPaise),
     };
   }

@@ -6,6 +6,7 @@ import styles from "./order-detail.module.css";
 import { AdminReturnRequests, type AdminReturnRequest } from "./admin-return-requests";
 import { AdminSupport } from "./admin-support";
 import { useAdminStaff } from "@/components/admin/admin-workspace";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 
 type Address = {
   firstName?: string;
@@ -29,6 +30,7 @@ type AdminOrder = {
   subtotalPaise: number;
   shippingPaise: number;
   discountPaise: number;
+  silverCoinGift?: SilverCoinGift | null;
   taxPaise: number;
   totalPaise: number;
   customerEmail?: string | null;
@@ -395,6 +397,7 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
               <span>Subtotal <strong>{money(order.subtotalPaise)}</strong></span>
               <span>Shipping <strong>{order.shippingPaise ? money(order.shippingPaise) : "Free"}</strong></span>
               {order.discountPaise > 0 && <span>Discount <strong>−{money(order.discountPaise)}</strong></span>}
+              {order.silverCoinGift && <span className="silver-coin-gift-row">Silver coin gift <strong>{order.silverCoinGift.label} · ₹0</strong></span>}
               <span className={styles.total}>Total <strong>{money(order.totalPaise)}</strong></span>
             </div>
           </section>

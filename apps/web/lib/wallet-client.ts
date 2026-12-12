@@ -1,6 +1,7 @@
 import { getAccessToken, getStoredSession } from "@/lib/supabase-auth";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 const API = BROWSER_API_URL;
 export const walletEnabled = process.env.NEXT_PUBLIC_WALLET_ENABLED === "true";
 export const WALLET_UPDATED_EVENT = "hidi-wallet-updated";
@@ -74,6 +75,7 @@ export type PreparedCheckout = {
   totalPaise: number;
   subtotalPaise: number;
   shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   walletAppliedPaise: number;
   currency: string;
   razorpayKeyId?: string;

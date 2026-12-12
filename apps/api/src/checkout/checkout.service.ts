@@ -9,6 +9,7 @@ import { WalletService } from "../wallet/wallet.service.js";
 import { withSerializableRetry } from "../wallet/wallet-transaction.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import { shippingQuote } from "./shipping-policy.js";
+import { encodeOrderGiftNotes, parseSilverCoinGiftFromNotes, qualifyingSilverCoinGift } from "./silver-coin-gift.js";
 import { DelhiveryService } from "../delhivery/delhivery.service.js";
 
 const RESERVATION_MINUTES = 15;
@@ -196,6 +197,7 @@ export class CheckoutService {
       const hidiPricing = await applyChoice(tx, cart, subtotalPaise, hidiPromotion);
             const { shippingPaise, totalPaise, discountPaise } = hidiPricing;
             subtotalPaise = hidiPricing.subtotalPaise;
+            const silverCoinGift = qualifyingSilverCoinGift(subtotalPaise, discountPaise);
       if (input.expectedPayableTotalPaise !== undefined && input.expectedPayableTotalPaise !== totalPaise) throw new ConflictException("Shipping or prices changed. Refresh your bag and review the total before paying.");
       if (walletPaise > totalPaise) throw new BadRequestException("Wallet amount cannot exceed the order total");
       if (totalPaise - walletPaise > 0 && totalPaise - walletPaise < 100) throw new BadRequestException("The remaining online payment must be at least ₹1. Use the wallet for the full total or reduce the wallet amount.");
@@ -208,7 +210,7 @@ export class CheckoutService {
           status: "PENDING_PAYMENT",
           userId,                subtotalPaise,
                 discountPaise,
-                notes: hidiPricing.snapshot ? JSON.stringify({ hidiOffer: hidiPricing.snapshot }) : null,
+                notes: encodeOrderGiftNotes({ hidiOffer: hidiPricing.snapshot, silverCoinGift }),
                 shippingPaise,
           totalPaise,
           walletAppliedPaise: walletPaise,
@@ -397,6 +399,7 @@ export class CheckoutService {
       orderNumber: order.orderNumber,
       status: order.status,
       createdAt: order.createdAt,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
       totalPaise: order.totalPaise,
       walletAppliedPaise: order.walletAppliedPaise,
       cashPaidPaise: ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(order.payments[0]?.status ?? "") ? order.totalPaise - order.walletAppliedPaise : 0,
@@ -454,6 +457,7 @@ export class CheckoutService {
       subtotalPaise: order.subtotalPaise,
       discountPaise: order.discountPaise,
       shippingPaise: order.shippingPaise,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
       taxPaise: order.taxPaise,
       totalPaise: order.totalPaise,
       walletAppliedPaise: order.walletAppliedPaise,
@@ -551,6 +555,7 @@ export class CheckoutService {
       subtotalPaise: order.subtotalPaise,
             discountPaise: order.discountPaise || 0,
             shippingPaise: order.shippingPaise ?? 0,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
       totalPaise: order.totalPaise,
       walletAppliedPaise: order.walletAppliedPaise ?? 0,
       status: order.status,

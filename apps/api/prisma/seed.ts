@@ -159,6 +159,7 @@ const collectionDefs = [
   ["Work Edit", "work-edit", "Polished Indian wear for meetings, commutes and everything after."],
   ["Everyday", "everyday", "Easy silhouettes designed for repeat wear."],
   ["Occasion", "occasion", "Elevated colour and detail, without the noise."],
+  ["Twin Tales", "twin-tales", "Coordinated sets and twin-style Indian wear made to pair effortlessly."],
 ] as const;
 
 function skuPart(value: string) {

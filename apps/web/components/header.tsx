@@ -15,6 +15,7 @@ const mobileLinks = [
   ["Chill Vibes", "/collections/work-wear"],
   ["Pretty Little Plans", "/collections/occasional-wear"],
   ["Ananya’s Closet", "/collections/ananyas-pick"],
+  ["Twin Tales", "/collections/twin-tales"],
 ] as const;
 
 export function Header() {

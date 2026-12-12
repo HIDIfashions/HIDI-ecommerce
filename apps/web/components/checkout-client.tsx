@@ -9,6 +9,7 @@ import { getAccessToken, getStoredSession } from "@/lib/supabase-auth";
 import { useWalletSummary } from "@/components/wallet-balance";
 import { CatalogImage } from "@/components/catalog-image";
 import { checkoutFingerprint, formatWalletPaise, parsePreparedCheckout, walletAccountId, walletAmountPaise, walletEnabled, WALLET_UPDATED_EVENT, type PreparedCheckout } from "@/lib/wallet-client";
+import { qualifyingSilverCoinGift, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
 import walletStyles from "./wallet.module.css";
 import { sanitizeCheckoutPhone } from "@/lib/checkout-phone";
 import { observeCheckoutPin } from "@/lib/checkout-pin";
@@ -24,6 +25,7 @@ type CheckoutCart = {
   subtotalPaise: number;
   totalPaise?: number;
   shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   itemCount: number;
   items: Array<{
     id: string;
@@ -359,6 +361,8 @@ export function CheckoutClient() {
   const complimentaryShipping = cart.shippingPaise === 0;
   const shippingPaise = prepared?.shippingPaise ?? cart.shippingPaise;
   const shippingLabel = shippingPaise !== undefined ? formatWalletPaise(shippingPaise) : "Confirming shipping…";
+  const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : (cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise));
+  const silverProgress = silverCoinProgress(cart.subtotalPaise);
 
   return <>
     <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
@@ -387,6 +391,7 @@ export function CheckoutClient() {
           </Link>
         ))}
         <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>{shippingLabel}</strong></div>
+        {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
         <Link href="/cart" className="checkout-edit-bag">Edit bag</Link>
       </div>
@@ -640,7 +645,18 @@ export function CheckoutClient() {
           ))}
         </div>
 
-        <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
+        <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
+        {!prepared && (silverCoinGift || silverProgress.nextTier) && (
+          <p className="silver-coin-notice">
+            {silverCoinGift && silverProgress.nextTier
+              ? `${silverCoinGift.label} included automatically. Add ${formatWalletPaise(silverProgress.remainingPaise)} more to upgrade to ${silverProgress.nextTier.label}.`
+              : silverCoinGift
+                ? `${silverCoinGift.label} included automatically with this order.`
+                : silverProgress.nextTier
+                  ? `Add ${formatWalletPaise(silverProgress.remainingPaise)} more to unlock a free ${silverProgress.nextTier.label} gift (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                  : null}
+          </p>
+        )}
         {useWallet && !prepared && <p className={walletStyles.note}>Rewards are applied only after server confirmation.</p>}
         {!!prepared?.walletAppliedPaise && prepared.provider === "RAZORPAY" && <p className={walletStyles.note}>{formatWalletPaise(prepared.walletAppliedPaise)} is reserved for this checkout while the remaining payment is completed.</p>}
         <div className="checkout-payment-action">

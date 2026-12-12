@@ -94,6 +94,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       "occasional-wear": { slug: "occasional-wear", name: "Pretty Little Plans" },
       occasion: { slug: "occasional-wear", name: "Pretty Little Plans" },
       "ananyas-pick": { slug: "ananyas-pick", name: "Ananya’s Closet" },
+      "twin-tales": { slug: "twin-tales", name: "Twin Tales" },
     };
     return groups[product.category?.slug ?? ""]
       ?? product.collections.map(item => groups[item.slug]).find(Boolean)
