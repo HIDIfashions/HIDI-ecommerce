@@ -4,14 +4,18 @@ import { join, resolve } from "node:path";
 
 export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
+  '.hidi-page:has(.hero--campaign img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-header::before{opacity:1}' +
   '.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])){height:auto;min-height:0}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .hero-media{position:relative;inset:auto;width:100%;height:auto}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) picture{display:block !important;width:100%}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) img.hero-live-media[data-hero-image-fit="contain"]{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:min(100svh,920px);object-fit:contain}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:var(--header-height,72px)}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) picture{display:block !important;width:100% !important}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) img.hero-live-media[data-hero-image-fit="contain"]{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain}' +
   '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]) .hero-shade{display:none}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:#591e22}' +
-  '@media (max-width:760px){.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action{left:14px;right:auto;bottom:10px;transform:none}.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-shop-button{min-height:36px;padding:7px 14px;font-size:.72rem}.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:10px;right:10px;transform:scale(.78);transform-origin:bottom right}}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action{bottom:clamp(8px,1.8vw,22px);z-index:6}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:#591e22;min-width:clamp(112px,13vw,166px);min-height:clamp(34px,3.6vw,46px);padding:clamp(7px,.85vw,12px) clamp(14px,1.7vw,24px);font-size:clamp(.7rem,.95vw,.82rem)}' +
+  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(8px,1.8vw,22px);right:clamp(8px,2vw,30px);transform:scale(clamp(.74,calc(.68 + .22vw),1));transform-origin:bottom right}' +
+  '@media (max-width:700px){.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action{left:14px;right:auto;bottom:clamp(10px,2.5vw,18px);transform:none}.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(10px,2.5vw,18px);right:10px;transform:scale(.78);transform-origin:bottom right}}' +
+  '[data-reveal].will-reveal{opacity:1 !important;transform:none !important}' +
   '</style>';
 
 export function patchHeroFitStyle(html) {
@@ -68,6 +72,11 @@ export function patchLandingBundle(source) {
       footerRe,
       `${prefix}${jsxIdent}.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>${navFn}("ananyas-pick")),children:"Ananya\u2019s Closet"}),${jsxIdent}.jsx("a",{...HidiSeoLinkProps("/collections/twin-tales",()=>${navFn}("twin-tales")),children:"Twin Tales"})]})`,
     );
+  }
+
+  // 4. Preload below-the-fold editorial/carousel images further ahead so scrolling never flashes blank placeholders.
+  if (code.includes('rootMargin:"150px"')) {
+    code = code.replace('rootMargin:"150px"', 'rootMargin:"800px"');
   }
 
   return code;

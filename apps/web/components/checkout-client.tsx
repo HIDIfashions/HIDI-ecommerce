@@ -44,6 +44,9 @@ type DeliveryCheck =
   | { status: "alternate"; pin: string; cod?: boolean; city?: string | null; district?: string | null; stateCode?: string | null }
   | { status: "unavailable"; pin: string };
 
+function formatShippingPaise(paise: number) {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(paise / 100);
+}
 function cartSignature(cart: CheckoutCart) {
   return JSON.stringify([cart.subtotalPaise, cart.totalPaise, cart.shippingPaise, cart.items.map((item) => [item.id, item.variant?.id, item.quantity, item.lineTotalPaise])]);
 }
@@ -351,8 +354,17 @@ export function CheckoutClient() {
     }
   }
 
-  if (!cart) return <div><p className="muted">Preparing secure checkout…</p>{error && <p className="form-error" role="alert">{error}</p>}</div>;
-  if (cart.items.length === 0) return <p>Your bag is empty.</p>;
+  if (!cart) return <div className="checkout-loading-card"><p className="muted">Preparing secure checkout…</p>{error && <p className="form-error" role="alert">{error}</p>}</div>;
+  if (cart.items.length === 0) return (
+    <div className="empty-state checkout-empty-card">
+      <h2>Your HIDI bag is empty.</h2>
+      <p>Discover handcrafted kurta sets and festive edits before checking out.</p>
+      <div className="checkout-empty-actions">
+        <Link href="/collections/all" className="button button-dark">Explore collections</Link>
+        <Link href="/cart" className="button button-light">View shopping bag</Link>
+      </div>
+    </div>
+  );
   const gross = cart.totalPaise ?? cart.subtotalPaise;
   const maxWallet = Math.min(wallet.summary?.enabled ? wallet.summary.availablePaise : 0, gross);
   const previewWallet = useWallet ? (walletAmountPaise(walletInput, gross, gross) ?? 0) : 0;
@@ -360,9 +372,10 @@ export function CheckoutClient() {
   const payable = prepared?.amountPaise ?? Math.max(0, gross - previewWallet);
   const complimentaryShipping = cart.shippingPaise === 0;
   const shippingPaise = prepared?.shippingPaise ?? cart.shippingPaise;
-  const shippingLabel = shippingPaise !== undefined ? formatWalletPaise(shippingPaise) : "Confirming shipping…";
+  const shippingLabel = shippingPaise !== undefined ? formatShippingPaise(shippingPaise) : "Confirming shipping…";
   const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : qualifyingSilverCoinGift(cart.subtotalPaise);
   const silverProgress = silverCoinProgress(cart.subtotalPaise);
+  const silverPercent = Math.min(100, Math.round((Math.max(0, cart.subtotalPaise) / 1_500_000) * 100));
 
   return <>
     <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
@@ -578,8 +591,8 @@ export function CheckoutClient() {
             </div>}
             {!accountId && guestConfirmed && <p className="checkout-guest-status" role="status">Continuing as guest. <Link href="/account?returnTo=%2Fcheckout">Sign in for HIDI rewards</Link></p>}
             <div className="checkout-payment-methods" role="group" aria-label="Payment method">
-              <label><input type="radio" name="paymentMethod" value="RAZORPAY" checked={paymentMethod === "RAZORPAY"} onChange={() => { invalidate(true); setPaymentMethod("RAZORPAY"); }} /><span><strong>Pay online</strong><small>UPI, cards & net banking</small></span></label>
-              <label><input type="radio" name="paymentMethod" value="COD" checked={paymentMethod === "COD"} disabled={!codEnabled || !("cod" in deliveryCheck) || !deliveryCheck.cod} onChange={() => { invalidate(true); setPaymentMethod("COD"); }} /><span><strong>Cash on delivery</strong><small>{!codEnabled ? "Temporarily unavailable" : "cod" in deliveryCheck ? deliveryCheck.cod ? "Pay the full amount when your order arrives" : "Unavailable for this PIN code" : "Enter your PIN code to check availability"}</small></span></label>
+              <label className="checkout-method-card"><input type="radio" name="paymentMethod" value="RAZORPAY" checked={paymentMethod === "RAZORPAY"} onChange={() => { invalidate(true); setPaymentMethod("RAZORPAY"); }} /><span><span className="checkout-method-title"><strong>Pay online</strong><b className="checkout-method-pill">Instant · Zero fee</b></span><small>UPI (GPay, PhonePe), Credit/Debit cards, Net banking &amp; Wallets</small></span></label>
+              <label className="checkout-method-card"><input type="radio" name="paymentMethod" value="COD" checked={paymentMethod === "COD"} disabled={!codEnabled || !("cod" in deliveryCheck) || !deliveryCheck.cod} onChange={() => { invalidate(true); setPaymentMethod("COD"); }} /><span><span className="checkout-method-title"><strong>Cash on delivery</strong><b className="checkout-method-pill">Doorstep</b></span><small>{!codEnabled ? "Temporarily unavailable" : "cod" in deliveryCheck ? deliveryCheck.cod ? "Pay the full amount when your order arrives" : "Unavailable for this PIN code" : "Enter your PIN code to check availability"}</small></span></label>
             </div>
             {walletEnabled && accountId && paymentMethod === "RAZORPAY" && <div className={walletStyles.checkoutWallet}>
               {wallet.loading && !wallet.summary ? <p role="status">Loading your rewards…</p>
@@ -647,15 +660,24 @@ export function CheckoutClient() {
 
         <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
-          <p className="silver-coin-notice">
-            {silverCoinGift && silverProgress.nextTier
-              ? `${silverCoinGift.label} included automatically. Add ${formatWalletPaise(silverProgress.remainingPaise)} more to upgrade to ${silverProgress.nextTier.label}.`
-              : silverCoinGift
-                ? `${silverCoinGift.label} included automatically with this order.`
-                : silverProgress.nextTier
-                  ? `Add ${formatWalletPaise(silverProgress.remainingPaise)} more to unlock a free ${silverProgress.nextTier.label} gift (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
-                  : null}
-          </p>
+          <div className="checkout-silver-meter">
+            <div className="checkout-silver-meter-head">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+              <strong>{silverCoinGift ? `${silverCoinGift.label} unlocked` : "Silver coin gift progress"}</strong>
+            </div>
+            <div className="checkout-silver-bar" aria-hidden="true">
+              <span style={{ width: `${silverPercent}%` }} />
+            </div>
+            <p className="silver-coin-notice">
+              {silverCoinGift && silverProgress.nextTier
+                ? `${silverCoinGift.label} included automatically. Add ${formatWalletPaise(silverProgress.remainingPaise)} more to upgrade to ${silverProgress.nextTier.label}.`
+                : silverCoinGift
+                  ? `${silverCoinGift.label} included automatically with this order.`
+                  : silverProgress.nextTier
+                    ? `Add ${formatWalletPaise(silverProgress.remainingPaise)} more to unlock a free ${silverProgress.nextTier.label} gift (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                    : null}
+            </p>
+          </div>
         )}
         {useWallet && !prepared && <p className={walletStyles.note}>Rewards are applied only after server confirmation.</p>}
         {!!prepared?.walletAppliedPaise && prepared.provider === "RAZORPAY" && <p className={walletStyles.note}>{formatWalletPaise(prepared.walletAppliedPaise)} is reserved for this checkout while the remaining payment is completed.</p>}
@@ -663,9 +685,11 @@ export function CheckoutClient() {
           <span className="checkout-action-label">Total to pay</span>
           <strong className="checkout-action-total">{formatWalletPaise(payable)}</strong>
           <button className="button checkout-pay-button" form="hidi-checkout-form" type="submit" disabled={busy || (useWallet && (wallet.loading || !wallet.summary?.enabled || !!wallet.error))}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span>{busy ? "Preparing your order…" : paymentMethod === "COD" ? "Place cash on delivery order" : payable === 0 ? "Place order with rewards" : "Pay securely"}</span>
             <strong className="checkout-mobile-pay-amount">{formatWalletPaise(payable)}</strong>
           </button>
+          <p className="checkout-action-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg> Free insured shipping · Easy 7-day exchanges</p>
         </div>
       </aside>
     </div>

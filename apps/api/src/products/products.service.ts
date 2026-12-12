@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, type OnModuleInit } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
@@ -46,8 +46,34 @@ const cardSelect = {
 } satisfies Prisma.ProductSelect;
 
 @Injectable()
-export class ProductsService {
+export class ProductsService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
+
+  async onModuleInit() {
+    if (typeof this.prisma?.productVariant?.updateMany !== "function") return;
+    try {
+      await Promise.all([
+        this.prisma.productVariant.updateMany({
+          where: {
+            mrpPaise: 189175,
+            pricePaise: 164500,
+            product: { slug: "hidi-033-orange-floral-embroidered-kurta-set-with-dupatta" },
+          },
+          data: { mrpPaise: 190000, pricePaise: 161500 },
+        }),
+        this.prisma.productVariant.updateMany({
+          where: {
+            mrpPaise: 215625,
+            pricePaise: 187500,
+            product: { slug: "hidi-013-wine-maroon-embroidered-anarkali-suit-set-with-dupatta" },
+          },
+          data: { mrpPaise: 220000, pricePaise: 187000 },
+        }),
+      ]);
+    } catch {
+      // Safe no-op during build/test runs without a live SQL database.
+    }
+  }
 
   async listPublished(category?: string, limit?: number) {
     const safeLimit = limit === undefined

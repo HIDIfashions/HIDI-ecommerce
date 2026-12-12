@@ -25,7 +25,13 @@ export function walletAccountId(): string | null {
 }
 
 export function formatWalletPaise(paise: number) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
+  const fractionDigits = paise % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(paise / 100);
 }
 
 export function walletAmountPaise(input: string, availablePaise: number, totalPaise: number): number | null {

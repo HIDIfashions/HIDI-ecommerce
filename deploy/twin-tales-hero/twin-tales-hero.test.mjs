@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { patchLandingBundle, patchLandingHtml, patchRuntime } from "./patch-runtime.mjs";
-import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService } from "./patch-api.mjs";
+import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService, patchProductsService } from "./patch-api.mjs";
 
 const SAMPLE_BUNDLE =
   'const paths=Object.freeze({"casual-wear":"/collections/casual-wear","work-wear":"/collections/work-wear","occasional-wear":"/collections/occasional-wear","ananyas-pick":"/collections/ananyas-pick"});' +
@@ -25,7 +25,8 @@ test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer lin
 test("patchLandingHtml replaces hero fit CSS cleanly and updates bundle reference", () => {
   const html = patchLandingHtml(SAMPLE_HTML, "/assets/index-87b29da8ed7b268b.js", "/assets/index-deadbeef12345678.js");
   assert.match(html, /min-height:0/);
-  assert.match(html, /height:auto !important;max-height:min\(100svh,920px\);object-fit:contain/);
+  assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
+  assert.match(html, /padding-top:var\(--header-height,72px\)/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
   assert.equal(html.includes("87b29da8ed7b268b"), false);
 });
@@ -95,5 +96,10 @@ test("patch-api helpers inject silver-coin-gift imports and fields idempotently"
   const ad1 = patchAdminService(SAMPLE_ADMIN_JS);
   assert.match(ad1, /silverCoinGift: parseSilverCoinGiftFromNotes\(order\.notes\)/);
   assert.equal(patchAdminService(ad1), ad1);
+
+  const pr1 = patchProductsService('class ProductsService { constructor(prisma) { this.prisma = prisma; } }');
+  assert.match(pr1, /mrpPaise: 190000, pricePaise: 161500/);
+  assert.match(pr1, /mrpPaise: 220000, pricePaise: 187000/);
+  assert.equal(patchProductsService(pr1), pr1);
 });
 

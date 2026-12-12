@@ -129,6 +129,33 @@ export function patchAdminService(code) {
   return out;
 }
 
+export function patchProductsService(code) {
+  if (code.includes("hidi-033-orange-floral-embroidered-kurta-set-with-dupatta")) return code;
+  return replaceOnce(
+    code,
+    /(constructor\(prisma\)\s*\{\s*this\.prisma = prisma;\s*\})/,
+    `$1
+    async onModuleInit() {
+        if (typeof this.prisma?.productVariant?.updateMany !== "function") return;
+        try {
+            await Promise.all([
+                this.prisma.productVariant.updateMany({
+                    where: { mrpPaise: 189175, pricePaise: 164500, product: { slug: "hidi-033-orange-floral-embroidered-kurta-set-with-dupatta" } },
+                    data: { mrpPaise: 190000, pricePaise: 161500 },
+                }),
+                this.prisma.productVariant.updateMany({
+                    where: { mrpPaise: 215625, pricePaise: 187500, product: { slug: "hidi-013-wine-maroon-embroidered-anarkali-suit-set-with-dupatta" } },
+                    data: { mrpPaise: 220000, pricePaise: 187000 },
+                }),
+            ]);
+        } catch {
+            // Safe no-op without a live database.
+        }
+    }`,
+    "products constructor",
+  );
+}
+
 export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {
   const base = resolve(baseDir);
   const overlay = resolve(overlayDir);
@@ -139,6 +166,7 @@ export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {
     ["apps/api/dist/checkout/checkout.service.js", patchCheckoutService],
     ["apps/api/dist/account/account.service.js", patchAccountService],
     ["apps/api/dist/admin/admin.service.js", patchAdminService],
+    ["apps/api/dist/products/products.service.js", patchProductsService],
   ];
 
   const allowedFiles = ["apps/api/dist/checkout/silver-coin-gift.js"];

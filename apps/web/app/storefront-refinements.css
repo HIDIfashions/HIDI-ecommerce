@@ -25,3 +25,41 @@
 
 .product-page .pdp-purchase .sizes button { min-width: 42px; min-height: 36px; }
 #main-content .product-page .delivery-result { border: 0; box-shadow: none; overflow: visible; }
+
+/* Consistent search bar spacing, touch height, and responsive layout across /search. */
+.search-page .collection-header h1 { margin-bottom: 14px; }
+.search-page .search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 16px;
+}
+.search-page .search-form input[type="search"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #c9bab0;
+  border-radius: 6px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.search-page .search-form button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 6px;
+}
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 420px) {
+  .search-page .search-form button {
+    width: 100%;
+  }
+}

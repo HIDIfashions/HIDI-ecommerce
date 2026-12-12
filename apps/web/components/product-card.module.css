@@ -742,7 +742,7 @@
   }
 
   .saving {
-    display: none;
+    display: inline-block;
   }
 
   .desktopQuickShop,
@@ -753,8 +753,8 @@
   .mobileImageHeart {
     top: 8px;
     right: 8px;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   .mobileImageHeart svg {

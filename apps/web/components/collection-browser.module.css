@@ -363,11 +363,11 @@
   background: currentColor;
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 960px) {
   .productGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
-    row-gap: 62px;
+    row-gap: 54px;
   }
 }
 

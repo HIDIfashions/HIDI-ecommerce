@@ -16,8 +16,8 @@ test("Twin Tales is wired across storefront navigation, routes, sitemap, and API
 
 test("uploaded hero contain images respond cleanly without fixed-height letterboxing", () => {
   const patch = repo("deploy/twin-tales-hero/patch-runtime.mjs");
-  assert.match(patch, /\.hero--campaign:has\(img\.hero-live-media\[data-hero-image-fit="contain"\].+?\)\{height:auto;min-height:0\}/);
-  assert.match(patch, /img\.hero-live-media\[data-hero-image-fit="contain"\]\{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:min\(100svh,920px\);object-fit:contain\}/);
+  assert.match(patch, /\.hero--campaign:has\(img\.hero-live-media\[data-hero-image-fit="contain"\].+?\)\{height:auto !important;min-height:0 !important;padding-top:var\(--header-height,72px\)\}/);
+  assert.match(patch, /img\.hero-live-media\[data-hero-image-fit="contain"\]\{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain\}/);
   const hotfix = repo("apps/web/app/hotfix.css");
   assert.match(hotfix, /\.hero--campaign:has\(img\.hero-live-media\[data-hero-image-fit="contain"\]/);
   assert.match(hotfix, /\.hero:has\(img\[data-hero-image-fit="contain"\]\)/);

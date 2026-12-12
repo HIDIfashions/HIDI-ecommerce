@@ -8,6 +8,18 @@
   margin-bottom: 14px;
   color: var(--muted);
   font-size: var(--type-meta);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .header {

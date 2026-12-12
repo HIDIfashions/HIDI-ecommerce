@@ -183,11 +183,12 @@ export async function getProductReviews(productId: string): Promise<ApiProductRe
   return response.json();
 }
 
-export function formatPaise(value: number, decimals: 0 | 2 = 0) {
+export function formatPaise(value: number, decimals?: 0 | 2) {
+  const fractionDigits = decimals ?? (value % 100 === 0 ? 0 : 2);
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(value / 100);
 }
