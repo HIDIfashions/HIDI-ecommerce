@@ -1,0 +1,171 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+function replaceOnce(text, pattern, replacement, label) {
+  const globalRe = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
+  const matches = [...text.matchAll(globalRe)];
+  if (matches.length !== 1) {
+    throw new Error(`Expected 1 match for ${label}, found ${matches.length}`);
+  }
+  return text.replace(pattern, replacement);
+}
+
+export function patchCartsService(code) {
+  if (code.includes("silver-coin-gift.js")) return code;
+  let out = replaceOnce(
+    code,
+    /import \{ shippingQuote \} from "\.\.\/checkout\/shipping-policy\.js";/,
+    'import { shippingQuote } from "../checkout/shipping-policy.js";\nimport { qualifyingSilverCoinGift } from "../checkout/silver-coin-gift.js";',
+    "carts import",
+  );
+  out = replaceOnce(
+    out,
+    /return \{ id: null, sessionId, currency: "INR", items: \[\], itemCount: 0, subtotalPaise: 0, \.\.\.shippingQuote\(0\) \};/,
+    'return { id: null, sessionId, currency: "INR", items: [], itemCount: 0, subtotalPaise: 0, silverCoinGift: null, ...shippingQuote(0) };',
+    "carts empty view",
+  );
+  out = replaceOnce(
+    out,
+    /(subtotalPaise,\s*\.\.\.shippingQuote\(subtotalPaise\),?)/,
+    'subtotalPaise,\n            silverCoinGift: qualifyingSilverCoinGift(subtotalPaise),\n            ...shippingQuote(subtotalPaise),',
+    "carts toView",
+  );
+  return out;
+}
+
+export function patchCheckoutService(code) {
+  if (code.includes("silver-coin-gift.js")) return code;
+  let out = replaceOnce(
+    code,
+    /import \{ shippingQuote \} from "\.\/shipping-policy\.js";/,
+    'import { shippingQuote } from "./shipping-policy.js";\nimport { encodeOrderGiftNotes, parseSilverCoinGiftFromNotes, qualifyingSilverCoinGift } from "./silver-coin-gift.js";',
+    "checkout import",
+  );
+
+  // Prepare: support both offer-patched runtimes (hidiPricing) and plain shippingQuote.
+  if (out.includes("hidiPricing.subtotalPaise")) {
+    out = replaceOnce(
+      out,
+      /(subtotalPaise = hidiPricing\.subtotalPaise;)/,
+      "$1\n            const silverCoinGift = qualifyingSilverCoinGift(subtotalPaise, discountPaise);",
+      "checkout prepare silverCoinGift (hidiPricing)",
+    );
+    out = replaceOnce(
+      out,
+      /notes:\s*hidiPricing\.snapshot\s*\?\s*JSON\.stringify\(\{\s*hidiOffer:\s*hidiPricing\.snapshot\s*\}\)\s*:\s*null,/,
+      "notes: encodeOrderGiftNotes({ hidiOffer: hidiPricing.snapshot, silverCoinGift }),",
+      "checkout notes (hidiPricing)",
+    );
+  } else {
+    out = replaceOnce(
+      out,
+      /(const \{ shippingPaise, totalPaise \} = shippingQuote\(subtotalPaise\);)/,
+      "$1\n            const silverCoinGift = qualifyingSilverCoinGift(subtotalPaise, 0);",
+      "checkout prepare silverCoinGift (plain)",
+    );
+    out = replaceOnce(
+      out,
+      /(\buserId,\s*subtotalPaise,\s*shippingPaise,)/,
+      "userId,\n                    subtotalPaise,\n                    notes: encodeOrderGiftNotes({ silverCoinGift }),\n                    shippingPaise,",
+      "checkout notes (plain)",
+    );
+  }
+
+  // orders()
+  out = replaceOnce(
+    out,
+    /(createdAt: order\.createdAt,\s*)(totalPaise: order\.totalPaise)/,
+    "$1silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),\n            $2",
+    "checkout orders",
+  );
+  // confirmation()
+  out = replaceOnce(
+    out,
+    /(shippingPaise: order\.shippingPaise,\s*)(taxPaise: order\.taxPaise)/,
+    "$1silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),\n            $2",
+    "checkout confirmation",
+  );
+  // checkoutView()
+  out = replaceOnce(
+    out,
+    /(shippingPaise: order\.shippingPaise \?\? 0,\s*)(totalPaise: order\.totalPaise)/,
+    "$1silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),\n            $2",
+    "checkout checkoutView",
+  );
+  return out;
+}
+
+export function patchAccountService(code) {
+  if (code.includes("silver-coin-gift.js")) return code;
+  let out = replaceOnce(
+    code,
+    /import \{ ReviewsService \} from "\.\.\/reviews\/reviews\.service\.js";/,
+    'import { ReviewsService } from "../reviews/reviews.service.js";\nimport { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";',
+    "account import",
+  );
+  out = replaceOnce(
+    out,
+    /(shippingPaise: order\.shippingPaise,\s*)(taxPaise: order\.taxPaise)/,
+    "$1silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),\n                    $2",
+    "account orders",
+  );
+  return out;
+}
+
+export function patchAdminService(code) {
+  if (code.includes("silver-coin-gift.js")) return code;
+  let out = replaceOnce(
+    code,
+    /import \{ appendOrderAudit \} from "\.\.\/audit\/order-audit\.js";/,
+    'import { appendOrderAudit } from "../audit/order-audit.js";\nimport { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";',
+    "admin import",
+  );
+  out = replaceOnce(
+    out,
+    /(discountPaise: order\.discountPaise,\s*)(taxPaise: order\.taxPaise)/,
+    "$1silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),\n            $2",
+    "admin serializeOrder",
+  );
+  return out;
+}
+
+export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {
+  const base = resolve(baseDir);
+  const overlay = resolve(overlayDir);
+  const silverCode = readFileSync(resolve(silverModulePath), "utf8");
+
+  const targets = [
+    ["apps/api/dist/carts/carts.service.js", patchCartsService],
+    ["apps/api/dist/checkout/checkout.service.js", patchCheckoutService],
+    ["apps/api/dist/account/account.service.js", patchAccountService],
+    ["apps/api/dist/admin/admin.service.js", patchAdminService],
+  ];
+
+  const allowedFiles = ["apps/api/dist/checkout/silver-coin-gift.js"];
+  const silverOut = join(overlay, "apps/api/dist/checkout/silver-coin-gift.js");
+  mkdirSync(dirname(silverOut), { recursive: true });
+  writeFileSync(silverOut, silverCode, "utf8");
+
+  for (const [rel, transform] of targets) {
+    const srcPath = join(base, rel);
+    if (!existsSync(srcPath)) {
+      throw new Error(`Missing API runtime file: ${rel}`);
+    }
+    const updated = transform(readFileSync(srcPath, "utf8"));
+    const destPath = join(overlay, rel);
+    mkdirSync(dirname(destPath), { recursive: true });
+    writeFileSync(destPath, updated, "utf8");
+    allowedFiles.push(rel);
+  }
+
+  return { passed: true, allowedFiles: allowedFiles.sort() };
+}
+
+if (
+  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}` ||
+  (process.argv[1] && process.argv[1].endsWith("patch-api.mjs") && process.argv[2] && process.argv[3] && process.argv[4])
+) {
+  if (process.argv[2] && process.argv[3] && process.argv[4]) {
+    console.log(JSON.stringify(patchApiRuntime(process.argv[2], process.argv[3], process.argv[4]), null, 2));
+  }
+}

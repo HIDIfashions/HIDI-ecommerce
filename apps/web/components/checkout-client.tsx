@@ -361,7 +361,7 @@ export function CheckoutClient() {
   const complimentaryShipping = cart.shippingPaise === 0;
   const shippingPaise = prepared?.shippingPaise ?? cart.shippingPaise;
   const shippingLabel = shippingPaise !== undefined ? formatWalletPaise(shippingPaise) : "Confirming shipping…";
-  const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : (cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise));
+  const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : qualifyingSilverCoinGift(cart.subtotalPaise);
   const silverProgress = silverCoinProgress(cart.subtotalPaise);
 
   return <>

@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { patchLandingBundle, patchLandingHtml, patchRuntime } from "./patch-runtime.mjs";
+import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService } from "./patch-api.mjs";
 
 const SAMPLE_BUNDLE =
   'const paths=Object.freeze({"casual-wear":"/collections/casual-wear","work-wear":"/collections/work-wear","occasional-wear":"/collections/occasional-wear","ananyas-pick":"/collections/ananyas-pick"});' +
@@ -47,3 +48,52 @@ test("patchRuntime outputs hashed bundle and updated html cleanly", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+const SAMPLE_CARTS_JS =
+  'import { shippingQuote } from "../checkout/shipping-policy.js";\n' +
+  'function f(cart, sessionId) {\n' +
+  '  if (!cart) return { id: null, sessionId, currency: "INR", items: [], itemCount: 0, subtotalPaise: 0, ...shippingQuote(0) };\n' +
+  '  const subtotalPaise = 1000;\n' +
+  '  return { id: cart.id, subtotalPaise, ...shippingQuote(subtotalPaise) };\n' +
+  '}\n';
+
+const SAMPLE_CHECKOUT_JS =
+  'import { shippingQuote } from "./shipping-policy.js";\n' +
+  'async function p() {\n' +
+  '  const hidiPricing = await applyChoice(tx, cart, subtotalPaise, hidiPromotion);\n' +
+  '  const { shippingPaise, totalPaise, discountPaise } = hidiPricing;\n' +
+  '  subtotalPaise = hidiPricing.subtotalPaise;\n' +
+  '  const created = { data: { userId, subtotalPaise, discountPaise, notes: hidiPricing.snapshot ? JSON.stringify({ hidiOffer: hidiPricing.snapshot }) : null, shippingPaise, totalPaise } };\n' +
+  '}\n' +
+  'function o(order) { return { orderNumber: order.orderNumber, createdAt: order.createdAt, totalPaise: order.totalPaise }; }\n' +
+  'function c(order) { return { subtotalPaise: order.subtotalPaise, shippingPaise: order.shippingPaise, taxPaise: order.taxPaise, totalPaise: order.totalPaise }; }\n' +
+  'function v(order) { return { subtotalPaise: order.subtotalPaise, discountPaise: order.discountPaise || 0, shippingPaise: order.shippingPaise ?? 0, totalPaise: order.totalPaise }; }\n';
+
+const SAMPLE_ACCOUNT_JS =
+  'import { ReviewsService } from "../reviews/reviews.service.js";\n' +
+  'const x = { subtotalPaise: order.subtotalPaise, discountPaise: order.discountPaise, shippingPaise: order.shippingPaise, taxPaise: order.taxPaise };\n';
+
+const SAMPLE_ADMIN_JS =
+  'import { appendOrderAudit } from "../audit/order-audit.js";\n' +
+  'const x = { subtotalPaise: order.subtotalPaise, shippingPaise: order.shippingPaise, discountPaise: order.discountPaise, taxPaise: order.taxPaise };\n';
+
+test("patch-api helpers inject silver-coin-gift imports and fields idempotently", () => {
+  const c1 = patchCartsService(SAMPLE_CARTS_JS);
+  assert.match(c1, /silverCoinGift: qualifyingSilverCoinGift\(subtotalPaise\)/);
+  assert.equal(patchCartsService(c1), c1);
+
+  const ch1 = patchCheckoutService(SAMPLE_CHECKOUT_JS);
+  assert.match(ch1, /const silverCoinGift = qualifyingSilverCoinGift\(subtotalPaise, discountPaise\);/);
+  assert.match(ch1, /encodeOrderGiftNotes\(\{ hidiOffer: hidiPricing\.snapshot, silverCoinGift \}\)/);
+  assert.equal(ch1.match(/parseSilverCoinGiftFromNotes\(order\.notes\)/g)?.length, 3);
+  assert.equal(patchCheckoutService(ch1), ch1);
+
+  const a1 = patchAccountService(SAMPLE_ACCOUNT_JS);
+  assert.match(a1, /silverCoinGift: parseSilverCoinGiftFromNotes\(order\.notes\)/);
+  assert.equal(patchAccountService(a1), a1);
+
+  const ad1 = patchAdminService(SAMPLE_ADMIN_JS);
+  assert.match(ad1, /silverCoinGift: parseSilverCoinGiftFromNotes\(order\.notes\)/);
+  assert.equal(patchAdminService(ad1), ad1);
+});
+

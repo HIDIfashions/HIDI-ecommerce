@@ -1,0 +1,271 @@
+"""Guarded Azure rollout for Twin Tales, responsive Hero, and automatic Silver Coin Gifts."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+
+HERE = Path(__file__).resolve().parent
+PRIVATE = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "hidi-twin-tales-private"
+EVIDENCE = Path("evidence/twin-tales-hero")
+REGISTRY = "acrhidiprod0927.azurecr.io"
+ACR_NAME = "acrhidiprod0927"
+GROUP = "rg-hidi-prod"
+BASE_URL = "https://hidiindia.com"
+
+
+def setup():
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+
+
+def run_key():
+    return f"{os.environ['GITHUB_RUN_ID']}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
+
+
+def docker(*args):
+    return subprocess.check_output(["docker", *args], text=True)
+
+
+def az_show(app):
+    raw = subprocess.check_output(
+        ["az", "containerapp", "show", "-g", GROUP, "-n", app, "--only-show-errors", "-o", "json"],
+        text=True,
+    )
+    data = json.loads(raw)
+    p = data["properties"]
+    container = p["template"]["containers"][0]
+    import copy
+    tmpl = copy.deepcopy(p["template"])
+    tmpl.pop("revisionSuffix", None)
+    tmpl["containers"][0].pop("image", None)
+    tmpl["containers"][0]["env"] = sorted(container.get("env", []), key=lambda x: x["name"])
+    cfg = copy.deepcopy(p["configuration"])
+    cfg.get("ingress", {}).pop("traffic", None)
+    settings_hash = hashlib.sha256(
+        json.dumps({"template": tmpl, "configuration": cfg, "identity": data.get("identity", {})}, sort_keys=True).encode()
+    ).hexdigest()
+    return {
+        "image": container["image"],
+        "containers": len(p["template"]["containers"]),
+        "mode": p["configuration"]["activeRevisionsMode"],
+        "latest": p["latestRevisionName"],
+        "ready": p.get("latestReadyRevisionName"),
+        "traffic": p["configuration"].get("ingress", {}).get("traffic", []),
+        "settingsHash": settings_hash,
+    }
+
+
+def wait_ready(app, expected_image):
+    for _ in range(60):
+        st = az_show(app)
+        if st["image"] == expected_image and st["latest"] and st["latest"] == st["ready"]:
+            if st["mode"] == "Multiple":
+                subprocess.run(
+                    [
+                        "az", "containerapp", "ingress", "traffic", "set",
+                        "-g", GROUP, "-n", app, "--revision-weight", f"{st['ready']}=100",
+                        "--only-show-errors", "-o", "none",
+                    ],
+                    check=True,
+                )
+            return az_show(app)
+        time.sleep(10)
+    raise RuntimeError(f"{app} did not become ready with {expected_image}")
+
+
+def extract(image, root):
+    docker("pull", image)
+    cid = docker("create", image).strip()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["docker", "cp", f"{cid}:/app/.", str(root)], check=True)
+    finally:
+        docker("rm", cid)
+
+
+def fingerprints(root):
+    res = {}
+    for item in root.rglob("*"):
+        if item.is_symlink():
+            res[item.relative_to(root).as_posix()] = ("link", os.readlink(item))
+        elif item.is_file():
+            res[item.relative_to(root).as_posix()] = ("file", hashlib.sha256(item.read_bytes()).hexdigest())
+    return res
+
+
+def auth_file():
+    return Path(os.environ.get("DOCKER_CONFIG", str(Path.home() / ".docker"))) / "config.json"
+
+
+def capture():
+    setup()
+    before = {}
+    backups = {}
+    key = run_key()
+    for app_key, app_name in [("api", "hidi-api"), ("web", "hidi-web")]:
+        st = az_show(app_name)
+        assert st["containers"] == 1 and st["latest"] == st["ready"] and st["ready"], f"{app_name} is not settled"
+        if st["mode"] == "Multiple":
+            assert len(st["traffic"]) == 1 and st["traffic"][0].get("weight") == 100
+        before[app_name] = st
+        backup_tag = f"{REGISTRY}/{app_name}:backup-twin-tales-{key}"
+        subprocess.run(
+            ["skopeo", "copy", "--all", "--preserve-digests", "--authfile", str(auth_file()), f"docker://{st['image']}", f"docker://{backup_tag}"],
+            check=True,
+        )
+        backups[app_name] = backup_tag
+    (PRIVATE / "before.json").write_text(json.dumps(before, indent=2))
+    (EVIDENCE / "before.json").write_text(json.dumps({"backups": backups, "images": {k: v["image"] for k, v in before.items()}}, indent=2))
+    print("CAPTURED:", json.dumps({k: v["image"] for k, v in before.items()}))
+
+
+def compose():
+    setup()
+    before = json.loads((PRIVATE / "before.json").read_text())
+    key = run_key()
+    images_out = {}
+
+    # 1. Compose API overlay preserving all live non-target runtime overlays (offers-engine.mjs, controller, etc.)
+    api_base_img = before["hidi-api"]["image"]
+    api_dir = PRIVATE / "api"
+    api_base, api_overlay, api_cand = api_dir / "base", api_dir / "overlay", api_dir / "cand"
+    extract(api_base_img, api_base)
+    plan_raw = subprocess.check_output(
+        ["node", str(HERE / "patch-api.mjs"), str(api_base), str(api_overlay), "apps/api/dist/checkout/silver-coin-gift.js"],
+        text=True,
+    )
+    api_plan = json.loads(plan_raw)
+    assert api_plan["passed"]
+    for rel in api_plan["allowedFiles"]:
+        subprocess.run(["node", "--check", str(api_overlay / rel)], check=True)
+    api_tag = f"{REGISTRY}/hidi-api:twin-tales-{key}"
+    (api_dir / "Dockerfile").write_text(f"FROM {api_base_img}\nCOPY --chown=node:node overlay/ /app/\n")
+    subprocess.run(["docker", "build", "--pull=false", "-t", api_tag, str(api_dir)], check=True)
+    extract(api_tag, api_cand)
+    old_fp, new_fp = fingerprints(api_base), fingerprints(api_cand)
+    delta_api = {k for k in old_fp.keys() | new_fp.keys() if old_fp.get(k) != new_fp.get(k)}
+    assert delta_api <= set(api_plan["allowedFiles"]), f"Unexpected API changes: {sorted(delta_api)}"
+    subprocess.run(["docker", "push", api_tag], check=True)
+    api_digest = subprocess.check_output(
+        ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", f"hidi-api:twin-tales-{key}", "--query", "digest", "-o", "tsv", "--only-show-errors"],
+        text=True,
+    ).strip()
+    images_out["hidi-api"] = f"{REGISTRY}/hidi-api@{api_digest}"
+
+    # 2. Compose Web overlay preserving dist/, server.mjs, hero-media.mjs, offers/, typography/, pricing/, admin-tools/
+    web_base_img = before["hidi-web"]["image"]
+    web_dir = PRIVATE / "web"
+    web_base, web_overlay, web_cand = web_dir / "base", web_dir / "overlay", web_dir / "cand"
+    extract(web_base_img, web_base)
+
+    # Fresh Next.js standalone build output
+    standalone_web = Path("apps/web/.next/standalone/apps/web")
+    static_web = Path("apps/web/.next/static")
+    assert (standalone_web / "server.js").is_file() and (standalone_web / ".next").is_dir(), "Missing Next build"
+    next_target = web_overlay / "apps/web"
+    next_target.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(standalone_web / ".next", next_target / ".next", symlinks=True, dirs_exist_ok=True)
+    shutil.copyfile(standalone_web / "server.js", next_target / "server.js")
+    shutil.copytree(static_web, next_target / ".next/static", symlinks=True, dirs_exist_ok=True)
+
+    # Patch live dist/ (Twin Tales drawer/footer/routes + Responsive uploaded hero CSS)
+    web_plan_raw = subprocess.check_output(["node", str(HERE / "patch-runtime.mjs"), str(web_base), str(web_overlay)], text=True)
+    web_plan = json.loads(web_plan_raw)
+    assert web_plan["passed"]
+    for rel in web_plan["allowedFiles"]:
+        if rel.endswith((".js", ".mjs")):
+            subprocess.run(["node", "--check", str(web_overlay / rel)], check=True)
+
+    web_tag = f"{REGISTRY}/hidi-web:twin-tales-{key}"
+    (web_dir / "Dockerfile").write_text(f"FROM {web_base_img}\nCOPY --chown=node:node overlay/ /app/\n")
+    subprocess.run(["docker", "build", "--pull=false", "-t", web_tag, str(web_dir)], check=True)
+    extract(web_tag, web_cand)
+    for protected in ["server.mjs", "hero-media.mjs"]:
+        assert (web_base / protected).read_bytes() == (web_cand / protected).read_bytes(), f"{protected} changed unexpectedly"
+    subprocess.run(["docker", "push", web_tag], check=True)
+    web_digest = subprocess.check_output(
+        ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", f"hidi-web:twin-tales-{key}", "--query", "digest", "-o", "tsv", "--only-show-errors"],
+        text=True,
+    ).strip()
+    images_out["hidi-web"] = f"{REGISTRY}/hidi-web@{web_digest}"
+
+    (PRIVATE / "published.json").write_text(json.dumps(images_out, indent=2))
+    (EVIDENCE / "published.json").write_text(json.dumps(images_out, indent=2))
+    print("PUBLISHED:", json.dumps(images_out))
+
+
+def http_get(path, headers=None):
+    req = urllib.request.Request(BASE_URL + path, headers={"Cache-Control": "no-cache", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+def rollback(before, changed):
+    for app in reversed(changed):
+        try:
+            subprocess.run(
+                ["az", "containerapp", "update", "-g", GROUP, "-n", app, "--image", before[app]["image"], "--only-show-errors", "-o", "none"],
+                check=True,
+            )
+            wait_ready(app, before[app]["image"])
+        except Exception as err:
+            print(f"Rollback warning for {app}: {err}")
+
+
+def apply():
+    setup()
+    before = json.loads((PRIVATE / "before.json").read_text())
+    published = json.loads((PRIVATE / "published.json").read_text())
+    changed = []
+    try:
+        for app in ["hidi-api", "hidi-web"]:
+            cur = az_show(app)
+            assert cur["image"] == before[app]["image"] and cur["settingsHash"] == before[app]["settingsHash"], f"{app} changed externally"
+            changed.append(app)
+            subprocess.run(
+                ["az", "containerapp", "update", "-g", GROUP, "-n", app, "--image", published[app], "--only-show-errors", "-o", "none"],
+                check=True,
+            )
+            st = wait_ready(app, published[app])
+            assert st["settingsHash"] == before[app]["settingsHash"], f"{app} settingsHash changed"
+
+        # Live verification against https://hidiindia.com
+        for attempt in range(12):
+            s_home, home_html = http_get("/")
+            s_twin, twin_html = http_get("/collections/twin-tales")
+            s_offers, offers_html = http_get("/offers")
+            s_prod, prod_body = http_get("/api/store/products/featured")
+            s_admin, _ = http_get("/api/admin/dashboard/overview", headers={"Cookie": "hidi_admin_access=invalid-probe"})
+            ok = (
+                s_home == 200 and "max-height:min(100svh,920px)" in home_html
+                and s_twin == 200 and "Twin Tales" in twin_html
+                and s_offers == 200 and "10g Silver Coin" in offers_html
+                and s_prod == 200 and prod_body.startswith("[")
+                and s_admin in (401, 403)
+            )
+            if ok:
+                break
+            if attempt == 11:
+                raise RuntimeError(f"Live verification failed: home={s_home} twin={s_twin} offers={s_offers} prod={s_prod} admin={s_admin}")
+            time.sleep(10)
+
+        (EVIDENCE / "after.json").write_text(json.dumps({"passed": True, "images": published}, indent=2))
+        print("PASS: Deployed Twin Tales, responsive Hero, and Silver Coin Gifts to https://hidiindia.com")
+    except Exception:
+        rollback(before, changed)
+        raise
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["capture", "compose", "apply"])
+    getattr(__import__("__main__"), parser.parse_args().mode)()

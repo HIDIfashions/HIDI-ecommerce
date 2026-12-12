@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       DATABASE_URL: 'sqlserver://localhost:1433;database=hidi;user=build;password=build;encrypt=true'
@@ -126,7 +126,7 @@ jobs:
   containers:
     if: github.event_name == 'push'
     needs: source-and-test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -175,7 +175,7 @@ jobs:
   update-existing-admin:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-admin]')
     needs: containers
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -198,7 +198,7 @@ jobs:
   deploy-shopping-ux:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-shopping-ux]')
     needs: containers
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -269,7 +269,7 @@ jobs:
 
   deploy-landing-overlay:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-landing]')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
