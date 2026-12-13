@@ -16,9 +16,13 @@ test("Twin Tales is wired across storefront navigation, routes, sitemap, and API
 
 test("uploaded single hero images scale proportionally across viewports without fixed-height letterboxing", () => {
   const patch = repo("deploy/twin-tales-hero/patch-runtime.mjs");
-  assert.match(patch, /\.hero--campaign:has\(img\.hero-live-media:not\(\[style\*="visibility: hidden"\]\)\)\{height:auto !important;min-height:0 !important;padding-top:var\(--header-height,72px\)\}/);
+  assert.match(patch, /\.hero--campaign:has\(img\.hero-live-media:not\(\[style\*="visibility: hidden"\]\)\)\{height:auto !important;min-height:0 !important;padding-top:var\(--header-height,72px\);background:#f8efe0\}/);
   assert.match(patch, /img\.hero-live-media\{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain\}/);
   const hotfix = repo("apps/web/app/hotfix.css");
   assert.match(hotfix, /\.hero--campaign:has\(img\.hero-live-media\[data-hero-image-fit="contain"\]/);
   assert.match(hotfix, /\.hero:has\(img\[data-hero-image-fit="contain"\]\)/);
+  const globals = repo("apps/web/app/globals.css");
+  assert.match(globals, /\.mobile-nav-links a\[aria-current="page"\]/);
+  assert.match(globals, /outline-offset:\s*-3px/);
+  assert.doesNotMatch(globals, /\.mobile-nav-links a\[aria-current="page"\]\s*\{\s*text-decoration:\s*underline/);
 });

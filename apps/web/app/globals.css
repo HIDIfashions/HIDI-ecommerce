@@ -4072,7 +4072,13 @@ body {
 
 .footer :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
 .mobile-nav-panel :where(a, button):focus-visible {
-  outline-color: #f3c875;
+  outline: 2px solid #f3c875;
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+.mobile-nav-panel:focus {
+  outline: none;
 }
 
 #main-content:focus {
@@ -4094,11 +4100,26 @@ body {
   cursor: pointer;
 }
 
-.desktop-nav a[aria-current="page"],
-.mobile-nav-links a[aria-current="page"] {
+.desktop-nav a[aria-current="page"] {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-thickness: 1px;
+}
+
+.mobile-nav-links a,
+.mobile-nav-links a[aria-current="page"],
+.mobile-nav-links a span {
+  text-decoration: none !important;
+}
+
+.mobile-nav-links a[aria-current="page"] {
+  color: #f1c36e !important;
+  font-weight: 700 !important;
+}
+
+.mobile-nav-links a[aria-current="page"] span {
+  border-color: #f1c36e !important;
+  color: #f1c36e !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
