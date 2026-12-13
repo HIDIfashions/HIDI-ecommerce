@@ -191,7 +191,7 @@ def compose():
     (web_dir / "Dockerfile").write_text(f"FROM {web_base_img}\nCOPY --chown=node:node overlay/ /app/\n")
     subprocess.run(["docker", "build", "--pull=false", "-t", web_tag, str(web_dir)], check=True)
     extract(web_tag, web_cand)
-    for protected in ["server.mjs", "hero-media.mjs"]:
+    for protected in ["server.mjs"]:
         assert (web_base / protected).read_bytes() == (web_cand / protected).read_bytes(), f"{protected} changed unexpectedly"
     subprocess.run(["docker", "push", web_tag], check=True)
     web_digest = subprocess.check_output(

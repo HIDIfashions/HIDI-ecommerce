@@ -63,3 +63,23 @@
     width: 100%;
   }
 }
+
+/* Global responsive containment & price badge wrapping across mobile, tablet, laptop, desktop */
+#main-content :is(.collection-page, .product-page, .cart-page, .checkout-page, .account-page) {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+[data-hidi-price-badge] {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+main img {
+  max-width: 100%;
+  height: auto;
+}
+
+.mobile-nav-panel {
+  max-width: 100vw;
+}

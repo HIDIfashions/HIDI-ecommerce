@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { formatPaise } from "@/lib/api";
 import { getCartSession } from "@/lib/cart-session";
-import { qualifyingSilverCoinGift, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
+import { qualifyingSilverCoinGift, SILVER_COIN_TIERS, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
 import { CartSizeEditor } from "./cart-size-editor";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
@@ -224,17 +224,40 @@ export function CartClient() {
         {(() => {
           const gift = cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise);
           const progress = silverCoinProgress(cart.subtotalPaise);
+          const pct = Math.min(100, Math.round((Math.max(0, cart.subtotalPaise) / 1_500_000) * 100));
+          const milestones = [...SILVER_COIN_TIERS].reverse();
           return <>
             {gift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{gift.label} · ₹0</strong></div>}
-            <p className="silver-coin-notice">
-              {progress.unlocked && progress.nextTier
-                ? `${progress.unlocked.label} unlocked automatically at checkout. Add ${formatPaise(progress.remainingPaise)} more to upgrade to ${progress.nextTier.label}.`
-                : progress.unlocked
-                  ? `${progress.unlocked.label} unlocked — included automatically at checkout.`
-                  : progress.nextTier
-                    ? `Add ${formatPaise(progress.remainingPaise)} more for an automatic ${progress.nextTier.label} gift at checkout (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
-                    : null}
-            </p>
+            <div className="checkout-silver-meter cart-silver-meter">
+              <div className="checkout-silver-meter-head">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+                <strong>{gift ? `${gift.label} Unlocked` : "Free Silver Coin Rewards"}</strong>
+                {progress.nextTier && <span className="checkout-silver-next-tag">Next: {progress.nextTier.grams}g</span>}
+              </div>
+              <div className="silver-coin-tiers" role="list" aria-label="Silver coin gift tiers">
+                {milestones.map((tier) => {
+                  const unlockedTier = cart.subtotalPaise >= tier.minSubtotalPaise;
+                  const currentTier = gift?.code === tier.code;
+                  return (
+                    <div key={tier.code} role="listitem" className={`silver-coin-tier ${unlockedTier ? "is-unlocked" : ""} ${currentTier ? "is-current" : ""}`}>
+                      <strong>{unlockedTier ? "✓ " : ""}{tier.grams}g Coin</strong>
+                      <span>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="checkout-silver-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
+              <p className="silver-coin-notice">
+                {progress.unlocked && progress.nextTier
+                  ? `${progress.unlocked.label} unlocked automatically at checkout. Add ${formatPaise(progress.remainingPaise)} more to upgrade to ${progress.nextTier.label}.`
+                  : progress.unlocked
+                    ? `Top tier unlocked — ${progress.unlocked.label} is included automatically at checkout.`
+                    : progress.nextTier
+                      ? `Add ${formatPaise(progress.remainingPaise)} more for a free ${progress.nextTier.label} (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                      : null}
+              </p>
+              {progress.nextTier && <Link href="/collections/new-arrivals" className="checkout-silver-cta">Add more to unlock {progress.nextTier.label} →</Link>}
+            </div>
           </>;
         })()}
         <div className="summary-total"><span>Total</span><strong>{formatPaise(cart.totalPaise ?? cart.subtotalPaise)}</strong></div>

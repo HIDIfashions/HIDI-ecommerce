@@ -1,20 +1,27 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SINGLE_IMAGE_HERO_MJS = readFileSync(
+  resolve(HERE, "../home-first-render/image-hero.mjs"),
+  "utf8",
+).replace(/\r\n/g, "\n");
 
 export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
-  '.hidi-page:has(.hero--campaign img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-header::before{opacity:1}' +
-  '.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:var(--header-height,72px)}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) picture{display:block !important;width:100% !important}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) img.hero-live-media[data-hero-image-fit="contain"]{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]) .hero-shade{display:none}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action{bottom:clamp(8px,1.8vw,22px);z-index:6}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:#591e22;min-width:clamp(112px,13vw,166px);min-height:clamp(34px,3.6vw,46px);padding:clamp(7px,.85vw,12px) clamp(14px,1.7vw,24px);font-size:clamp(.7rem,.95vw,.82rem)}' +
-  '.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(8px,1.8vw,22px);right:clamp(8px,2vw,30px);transform:scale(clamp(.74,calc(.68 + .22vw),1));transform-origin:bottom right}' +
-  '@media (max-width:700px){.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action{left:14px;right:auto;bottom:clamp(10px,2.5vw,18px);transform:none}.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(10px,2.5vw,18px);right:10px;transform:scale(.78);transform-origin:bottom right}}' +
+  '.hidi-page:has(.hero--campaign img.hero-live-media:not([style*="visibility: hidden"])) .campaign-header::before{opacity:1}' +
+  '.hero-media:has(img.hero-live-media){background:#f7f3ed}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:var(--header-height,72px)}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) picture{display:block !important;width:100% !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) img.hero-live-media{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain}' +
+  '.hero--campaign:has(img.hero-live-media) .hero-shade{display:none}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{bottom:clamp(8px,1.8vw,22px);z-index:6}' +
+  '.hero--campaign:has(img.hero-live-media) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:#591e22;min-width:clamp(100px,13vw,166px);min-height:clamp(30px,3.6vw,46px);padding:clamp(6px,.85vw,12px) clamp(12px,1.7vw,24px);font-size:clamp(.66rem,.95vw,.82rem)}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(8px,1.8vw,22px);right:clamp(8px,2vw,30px);transform:scale(clamp(.74,calc(.68 + .22vw),1));transform-origin:bottom right}' +
+  '@media (max-width:700px){.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:12px;right:auto;bottom:clamp(8px,2.2vw,16px);transform:none}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(88px,26vw,132px);min-height:clamp(28px,6vw,38px);padding:clamp(5px,1.3vw,9px) clamp(10px,2.6vw,16px);font-size:clamp(.62rem,1.9vw,.76rem)}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .media-sequence-controls{bottom:clamp(8px,2.2vw,16px);right:8px;transform:scale(clamp(.64,calc(.56 + .04vw),.78));transform-origin:bottom right}}' +
   '[data-reveal].will-reveal{opacity:1 !important;transform:none !important}' +
   '</style>';
 
@@ -79,15 +86,101 @@ export function patchLandingBundle(source) {
     code = code.replace('rootMargin:"150px"', 'rootMargin:"800px"');
   }
 
+  // 5. Enforce a single responsive hero image across all viewports (no separate mobile <source> artwork).
+  const deviceCreateBranch =
+    'return mobileUrl ? React.createElement(HidiHeroDeviceImage,{key:props.key,React,MediaCreate,original:props,mobileUrl}) : MediaCreate(React.createElement,tag,props);';
+  if (code.includes(deviceCreateBranch)) {
+    code = code.replaceAll(deviceCreateBranch, "return MediaCreate(React.createElement,tag,props);");
+  }
+  const mobileUrlNorm = ',mobileUrl:e.type==="image"?Qe(e.mobileUrl):""';
+  if (code.includes(mobileUrlNorm)) {
+    code = code.replaceAll(mobileUrlNorm, ',mobileUrl:""');
+  }
+
   return code;
 }
 
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
+  // Remove any baked-in mobile-only <source> or mobileUrl bootstrap fields from SSR HTML.
+  out = out.replace(/<source\s+media=["']\(max-width:\s*700px\)["'][^>]*>\s*/gi, "");
+  out = out.replace(/,"mobile(?:Url|AssetId|OriginalName)":"[^"]*"/g, "");
   if (oldBundlePath && newBundlePath && oldBundlePath !== newBundlePath) {
     out = out.replaceAll(oldBundlePath, newBundlePath);
   }
   return out;
+}
+
+export function patchHeroMediaServer(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  const publicMobileBlock =
+    'desktopPosition: normalizePosition(raw.desktopPosition), mobilePosition: normalizePosition(raw.mobilePosition), fitMode: normalizeFitMode(raw.fitMode),\n' +
+    '    ...(!imagesOnly && raw.type === "image" && typeof raw.mobileAssetId === "string" && raw.mobileAssetId && typeof raw.mobileUrl === "string" && raw.mobileUrl\n' +
+    '      ? { mobileAssetId: raw.mobileAssetId, mobileUrl: canonicalMediaUrl(raw.mobileUrl), mobileOriginalName: typeof raw.mobileOriginalName === "string" ? raw.mobileOriginalName : "" } : {}) };';
+  if (code.includes(publicMobileBlock)) {
+    code = code.replaceAll(
+      publicMobileBlock,
+      "desktopPosition: normalizePosition(raw.desktopPosition), mobilePosition: normalizePosition(raw.mobilePosition), fitMode: normalizeFitMode(raw.fitMode) };",
+    );
+  }
+  const reqMobileBlock =
+    '    used.add(asset.id);\n' +
+    '    let mobile = {};\n' +
+    '    if (item.mobileAssetId != null && item.mobileAssetId !== "") {\n' +
+    '      if (imagesOnly || asset.type !== "image" || typeof item.mobileAssetId !== "string") throw new Error("Choose media of type image for mobile hero artwork");\n' +
+    '      const match = library.assets.find(row => row.id === item.mobileAssetId && row.type === "image");\n' +
+    '      if (!match) throw new Error("Choose media from the hero image library for mobile artwork");\n' +
+    '      mobile = { mobileAssetId: match.id, mobileUrl: match.url, mobileOriginalName: match.originalName };\n' +
+    '    }\n' +
+    '    return { ...publicMediaItem({ ...asset, ...mobile, assetId: asset.id, desktopPosition: item.desktopPosition, mobilePosition: item.mobilePosition,\n' +
+    '      fitMode: item.fitMode, altText: typeof item.altText === "string" ? item.altText.trim().slice(0, 220) : "" }, imagesOnly) };';
+  if (code.includes(reqMobileBlock)) {
+    code = code.replaceAll(
+      reqMobileBlock,
+      "    used.add(asset.id);\n" +
+        '    return { ...publicMediaItem({ ...asset, assetId: asset.id, desktopPosition: item.desktopPosition, mobilePosition: item.mobilePosition,\n' +
+        '      fitMode: item.fitMode, altText: typeof item.altText === "string" ? item.altText.trim().slice(0, 220) : "" }, imagesOnly) };',
+    );
+  }
+  return code;
+}
+
+export function patchLandingAdminHtml(source) {
+  let html = source.replace(/\r\n/g, "\n");
+  const singleHeroSection =
+    '<section id="heroDeviceImages" class="hero-device-images" hidden aria-labelledby="heroDeviceTitle">\n' +
+    '  <h3 id="heroDeviceTitle">Hero banner image</h3>\n' +
+    '  <p class="hint">Upload one image for this slide. It automatically adjusts and scales proportionally across mobile, tablet, and desktop screens.</p>\n' +
+    '  <div class="hero-device-grid" style="grid-template-columns:1fr">\n' +
+    '    <div><strong>Single responsive image</strong><p class="hint">Recommended 1920 × 1080 px · scales without distortion or cropping</p><p id="heroDesktopName" class="hero-device-name"></p><button id="heroReplaceDesktop" type="button" class="btn secondary">Replace hero image</button><input id="heroDesktopFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden></div>\n' +
+    '    <div hidden aria-hidden="true"><p id="heroMobileName" class="hero-device-name"></p><button id="heroReplaceMobile" type="button" hidden></button><input id="heroMobileFile" type="file" hidden><button id="heroRemoveMobile" type="button" hidden></button></div>\n' +
+    '  </div>\n' +
+    '  <p class="hint">Review both previews above using this single image, then <strong>Publish banner</strong>.</p>\n' +
+    '</section>';
+  if (html.includes('id="heroDeviceImages"')) {
+    html = html.replace(/<section id="heroDeviceImages"[\s\S]*?<\/section>/, singleHeroSection);
+  }
+  if (html.includes("function renderHeroDeviceImages()")) {
+    html = html.replace(
+      "  $('heroDesktopName').textContent=item.originalName || 'Desktop image';",
+      "  item.mobileAssetId=null;delete item.mobileUrl;delete item.mobileOriginalName;\n  $('heroDesktopName').textContent=item.originalName || 'Hero image';",
+    );
+  }
+  const previewMobileLine =
+    "const deviceAsset=isHero() && side===\"mobile\" && asset.type===\"image\" && asset.mobileUrl ? {...asset,url:asset.mobileUrl} : asset;";
+  if (html.includes(previewMobileLine)) {
+    html = html.replaceAll(previewMobileLine, "const deviceAsset=asset;");
+  }
+  return html;
+}
+
+export function patchPaintPerformanceHero(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  const mobileSpread = ',...(item.type==="image"&&item.mobileUrl?{mobileAssetId:item.mobileAssetId,mobileUrl:item.mobileUrl}:{})';
+  if (code.includes(mobileSpread)) {
+    code = code.replaceAll(mobileSpread, "");
+  }
+  return code;
 }
 
 export function patchRuntime(baseDir, overlayDir) {
@@ -110,6 +203,21 @@ export function patchRuntime(baseDir, overlayDir) {
     "dist/index.html": patchedHtml,
     [`dist${newBundlePath}`]: patchedBundle,
   };
+  const optionalTransforms = [
+    ["hero-media.mjs", patchHeroMediaServer],
+    ["dist/landing-media-control.html", patchLandingAdminHtml],
+    ["paint-performance/hero.mjs", patchPaintPerformanceHero],
+    ["paint-performance/image-hero.mjs", () => SINGLE_IMAGE_HERO_MJS],
+  ];
+  for (const [rel, transformFn] of optionalTransforms) {
+    const srcPath = join(base, rel);
+    if (!existsSync(srcPath)) continue;
+    const prev = readFileSync(srcPath, "utf8");
+    const next = transformFn(prev);
+    if (next !== prev) {
+      files[rel] = next;
+    }
+  }
   for (const [rel, content] of Object.entries(files)) {
     const dest = join(overlay, rel);
     mkdirSync(resolve(dest, ".."), { recursive: true });
