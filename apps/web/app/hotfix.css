@@ -290,17 +290,17 @@
   }
 
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action {
-    left: clamp(8px, 3vw, 18px);
+    left: 50%;
     right: auto;
-    bottom: clamp(6px, 2vw, 14px);
-    transform: none;
+    bottom: clamp(5px, 1.6vw, 14px);
+    transform: translateX(-50%);
   }
 
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-shop-button {
-    min-width: clamp(84px, 31vw, 176px);
-    min-height: clamp(26px, 7.5vw, 44px);
-    padding: clamp(5px, 1.4vw, 11px) clamp(10px, 3vw, 24px);
-    font-size: clamp(.55rem, 2.2vw, .84rem);
+    min-width: clamp(124px, 38vw, 196px);
+    min-height: clamp(30px, 8vw, 46px);
+    padding: clamp(6px, 1.8vw, 12px) clamp(16px, 4vw, 28px);
+    font-size: clamp(.68rem, 2.2vw, .88rem);
     border-radius: 999px;
   }
 
