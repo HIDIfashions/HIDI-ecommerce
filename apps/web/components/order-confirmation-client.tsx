@@ -136,6 +136,18 @@ export function OrderConfirmationClient({ orderNumber, initialStatus }: { orderN
             </div>
             <strong>{formatPaise(item.totalPaise)}</strong>
           </article>)}
+          {receipt.silverCoinGift && (
+            <article className="confirmation-item checkout-silver-gift-card" aria-label={`Free ${receipt.silverCoinGift.label} gift`}>
+              <span className="checkout-silver-medallion" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c.8-.9 2-.9 2.5-.9 1.4 0 2.2.7 2.2 1.8 0 1.4-1.4 2-2.2 2.4v.7"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
+              </span>
+              <div className="confirmation-item-copy">
+                <strong className="confirmation-item-name">Free {receipt.silverCoinGift.label}</strong>
+                <p>999 Pure Silver · Auto-included gift</p>
+              </div>
+              <strong className="silver-coin-free-pill">FREE · ₹0</strong>
+            </article>
+          )}
         </div>
         <div className="confirmation-totals">
           <div><span>Subtotal</span><strong>{formatPaise(receipt.subtotalPaise)}</strong></div>

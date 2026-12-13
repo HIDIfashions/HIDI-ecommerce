@@ -3,48 +3,102 @@ import test from "node:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { patchLandingBundle, patchLandingHtml, patchRuntime } from "./patch-runtime.mjs";
+import {
+  patchHeroMediaServer,
+  patchLandingAdminHtml,
+  patchLandingBundle,
+  patchLandingHtml,
+  patchPaintPerformanceHero,
+  patchRuntime,
+} from "./patch-runtime.mjs";
 import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService, patchProductsService } from "./patch-api.mjs";
 
 const SAMPLE_BUNDLE =
+  'function HidiHeroDeviceCreate(React,MediaCreate,tag,props,mobileUrl){return mobileUrl ? React.createElement(HidiHeroDeviceImage,{key:props.key,React,MediaCreate,original:props,mobileUrl}) : MediaCreate(React.createElement,tag,props);}\n' +
   'const paths=Object.freeze({"casual-wear":"/collections/casual-wear","work-wear":"/collections/work-wear","occasional-wear":"/collections/occasional-wear","ananyas-pick":"/collections/ananyas-pick"});' +
+  'const slide={type:e.type,url:Qe(e.url),mobileUrl:e.type==="image"?Qe(e.mobileUrl):""};' +
   'function Nav(){return H.jsxs("div",{children:[H.jsx("h2",{id:"dialog-title",className:"campaign-menu-title",children:"The world of HIDI."}),H.jsxs("nav",{className:"campaign-panel-nav","aria-label":"Explore HIDI",children:[H.jsxs("a",{href:"/collections/casual-wear",children:["Daily Dose ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:["Chill Vibes ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:["Pretty Little Plans ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya\\u2019s Closet ",H.jsx(ie,{name:"arrow"})]})]}),H.jsxs("div",{className:"campaign-panel-links"})]})} ' +
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})}';
 
 const SAMPLE_HTML =
-  '<!doctype html><html><head><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body></body></html>';
+  '<!doctype html><html><head><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
 
-test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently", () => {
+test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently and removes mobile swap", () => {
   const once = patchLandingBundle(SAMPLE_BUNDLE);
   assert.match(once, /"twin-tales":"\/collections\/twin-tales"\}/);
   assert.match(once, /href:"\/collections\/twin-tales",children:\["Twin Tales ",H\.jsx\(ie,\{name:"arrow"\}\)\]/);
   assert.match(once, /HidiSeoLinkProps\("\/collections\/twin-tales",\(\)=>o\("twin-tales"\)\),children:"Twin Tales"/);
+  assert.equal(once.includes("HidiHeroDeviceImage"), false);
+  assert.match(once, /,mobileUrl:""/);
   assert.equal(patchLandingBundle(once), once);
 });
 
-test("patchLandingHtml replaces hero fit CSS cleanly and updates bundle reference", () => {
+test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, and updates bundle reference", () => {
   const html = patchLandingHtml(SAMPLE_HTML, "/assets/index-87b29da8ed7b268b.js", "/assets/index-deadbeef12345678.js");
   assert.match(html, /min-height:0/);
   assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
   assert.match(html, /padding-top:var\(--header-height,72px\)/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
   assert.equal(html.includes("87b29da8ed7b268b"), false);
+  assert.equal(html.includes('<source media="(max-width: 700px)"'), false);
+  assert.equal(html.includes("mobileUrl"), false);
 });
 
-test("patchRuntime outputs hashed bundle and updated html cleanly", () => {
+test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero enforce single hero upload", () => {
+  const serverSrc =
+    'desktopPosition: normalizePosition(raw.desktopPosition), mobilePosition: normalizePosition(raw.mobilePosition), fitMode: normalizeFitMode(raw.fitMode),\n' +
+    '    ...(!imagesOnly && raw.type === "image" && typeof raw.mobileAssetId === "string" && raw.mobileAssetId && typeof raw.mobileUrl === "string" && raw.mobileUrl\n' +
+    '      ? { mobileAssetId: raw.mobileAssetId, mobileUrl: canonicalMediaUrl(raw.mobileUrl), mobileOriginalName: typeof raw.mobileOriginalName === "string" ? raw.mobileOriginalName : "" } : {}) };\n' +
+    '    used.add(asset.id);\n' +
+    '    let mobile = {};\n' +
+    '    if (item.mobileAssetId != null && item.mobileAssetId !== "") {\n' +
+    '      if (imagesOnly || asset.type !== "image" || typeof item.mobileAssetId !== "string") throw new Error("Choose media of type image for mobile hero artwork");\n' +
+    '      const match = library.assets.find(row => row.id === item.mobileAssetId && row.type === "image");\n' +
+    '      if (!match) throw new Error("Choose media from the hero image library for mobile artwork");\n' +
+    '      mobile = { mobileAssetId: match.id, mobileUrl: match.url, mobileOriginalName: match.originalName };\n' +
+    '    }\n' +
+    '    return { ...publicMediaItem({ ...asset, ...mobile, assetId: asset.id, desktopPosition: item.desktopPosition, mobilePosition: item.mobilePosition,\n' +
+    '      fitMode: item.fitMode, altText: typeof item.altText === "string" ? item.altText.trim().slice(0, 220) : "" }, imagesOnly) };';
+  const serverOut = patchHeroMediaServer(serverSrc);
+  assert.equal(serverOut.includes("mobileUrl"), false);
+  assert.equal(serverOut.includes("mobileAssetId"), false);
+  assert.equal(patchHeroMediaServer(serverOut), serverOut);
+
+  const adminSrc =
+    '<section id="heroDeviceImages" class="hero-device-images"><h3>Desktop &amp; mobile images</h3><button id="heroReplaceMobile"></button></section>' +
+    "<script>function renderHeroDeviceImages() {\n  $('heroDesktopName').textContent=item.originalName || 'Desktop image';\n}\n" +
+    'const deviceAsset=isHero() && side==="mobile" && asset.type==="image" && asset.mobileUrl ? {...asset,url:asset.mobileUrl} : asset;</script>';
+  const adminOut = patchLandingAdminHtml(adminSrc);
+  assert.match(adminOut, /Single responsive image/);
+  assert.match(adminOut, /Replace hero image/);
+  assert.match(adminOut, /<div hidden aria-hidden="true">.*heroReplaceMobile/);
+  assert.match(adminOut, /const deviceAsset=asset;/);
+  assert.equal(patchLandingAdminHtml(adminOut), adminOut);
+
+  const perfOut = patchPaintPerformanceHero(
+    'const publicItem=item=>({type:item.type,url:item.url,assetId:item.assetId,desktopPosition:position(item.desktopPosition),mobilePosition:position(item.mobilePosition),...(item.type==="image"&&item.mobileUrl?{mobileAssetId:item.mobileAssetId,mobileUrl:item.mobileUrl}:{})});',
+  );
+  assert.equal(perfOut.includes("mobileUrl"), false);
+});
+
+test("patchRuntime outputs hashed bundle and single-image runtime files cleanly", () => {
   const root = mkdtempSync(join(tmpdir(), "hidi-twin-hero-"));
   try {
     const base = join(root, "base");
     const overlay = join(root, "overlay");
     mkdirSync(join(base, "dist/assets"), { recursive: true });
+    mkdirSync(join(base, "paint-performance"), { recursive: true });
     writeFileSync(join(base, "dist/index.html"), SAMPLE_HTML, "utf8");
     writeFileSync(join(base, "dist/assets/index-87b29da8ed7b268b.js"), SAMPLE_BUNDLE, "utf8");
+    writeFileSync(join(base, "paint-performance/image-hero.mjs"), "// old responsive", "utf8");
 
     const plan = patchRuntime(base, overlay);
     assert.equal(plan.passed, true);
-    assert.equal(plan.allowedFiles.length, 2);
+    assert.equal(plan.allowedFiles.length, 3);
     const outHtml = readFileSync(join(overlay, "dist/index.html"), "utf8");
     assert(outHtml.includes(plan.newBundlePath));
+    const imageHero = readFileSync(join(overlay, "paint-performance/image-hero.mjs"), "utf8");
+    assert.equal(imageHero.includes("<source"), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
