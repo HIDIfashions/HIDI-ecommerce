@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CartLink } from "./cart-link";
 import { HeaderSearch } from "./header-search";
 import iconStyles from "./header-icons.module.css";
-import { focusFirst, trapFocus } from "@/lib/focus-management";
+import { trapFocus } from "@/lib/focus-management";
 
 const mobileLinks = [
   ["Daily Dose", "/collections/casual-wear"],
@@ -78,7 +78,7 @@ export function Header() {
     if (!menuOpen) return;
     const previous = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
-    const timer = window.setTimeout(() => focusFirst(menuPanelRef.current), 0);
+    const timer = window.setTimeout(() => menuPanelRef.current?.focus({ preventScroll: true }), 0);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -126,7 +126,7 @@ export function Header() {
         </nav>
       </div>
       {menuOpen && <><button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-hidden="true" onClick={() => closeMenu(true)} />
-        <nav ref={menuPanelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation" aria-modal="true" role="dialog">
+        <nav ref={menuPanelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation" aria-modal="true" role="dialog" tabIndex={-1}>
           <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}>{label}<span aria-hidden="true">→</span></Link>)}</div>
           <div className="mobile-nav-account"><Link prefetch={false} href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link prefetch={false} href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist</Link></div>
         </nav>

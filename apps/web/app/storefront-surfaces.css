@@ -41,9 +41,19 @@ body {
 #main-content .wishlist-button-compact,
 #main-content .sizes button:not(.selected):not(:disabled),
 #main-content .colour-options button:not(.selected):not(:disabled),
-#main-content .delivery-box button,
+#main-content .delivery-box button {
+  background-color: var(--hidi-page-bg);
+}
+
 #main-content .button-light {
   background-color: var(--hidi-page-bg);
+  color: var(--hidi-mulberry-clay, #591d20);
+  border-color: var(--hidi-mulberry-clay, #591d20);
+}
+
+#main-content .button-light:hover:not(:disabled) {
+  background-color: var(--hidi-mulberry-clay, #591d20);
+  color: #fff8ef;
 }
 
 /* An older gallery rule is important, so the matching surface fix must be too. */

@@ -116,6 +116,7 @@
     overscroll-behavior: contain !important;
     gap: 0 !important;
     margin: 0 !important;
+    padding: 4px 2px !important;
     border: 0 !important;
   }
 
@@ -133,6 +134,7 @@
     font-weight: 500 !important;
     line-height: 1.35 !important;
     letter-spacing: 0 !important;
+    text-decoration: none !important;
   }
 
   .mobile-nav-links a:first-child {

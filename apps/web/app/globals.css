@@ -4072,7 +4072,13 @@ body {
 
 .footer :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
 .mobile-nav-panel :where(a, button):focus-visible {
-  outline-color: #f3c875;
+  outline: 2px solid #f3c875;
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+.mobile-nav-panel:focus {
+  outline: none;
 }
 
 #main-content:focus {
@@ -4094,11 +4100,26 @@ body {
   cursor: pointer;
 }
 
-.desktop-nav a[aria-current="page"],
-.mobile-nav-links a[aria-current="page"] {
+.desktop-nav a[aria-current="page"] {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-thickness: 1px;
+}
+
+.mobile-nav-links a,
+.mobile-nav-links a[aria-current="page"],
+.mobile-nav-links a span {
+  text-decoration: none !important;
+}
+
+.mobile-nav-links a[aria-current="page"] {
+  color: #f1c36e !important;
+  font-weight: 700 !important;
+}
+
+.mobile-nav-links a[aria-current="page"] span {
+  border-color: #f1c36e !important;
+  color: #f1c36e !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4194,17 +4215,27 @@ body {
 }
 
 /* One HIDI primary action palette on desktop and mobile. */
-.button, .button-dark, .button-light,
+.button, .button-dark,
 .mobile-cart-checkout > a, .checkout-pay-button,
 .footer .newsletter button {
   background: var(--hidi-mulberry-clay, #591d20);
   border-color: var(--hidi-mulberry-clay, #591d20);
   color: #fff8ef;
 }
+.button-light {
+  background: transparent;
+  border: 1px solid var(--hidi-mulberry-clay, #591d20);
+  color: var(--hidi-mulberry-clay, #591d20);
+}
 .button:hover:not(:disabled), .mobile-cart-checkout > a:hover,
 .footer .newsletter button:hover:not(:disabled) {
   background: var(--hidi-mulberry-clay-lift, #69282a);
   border-color: var(--hidi-mulberry-clay-lift, #69282a);
+  color: #fff8ef;
+}
+.button-light:hover:not(:disabled) {
+  background: var(--hidi-mulberry-clay, #591d20);
+  border-color: var(--hidi-mulberry-clay, #591d20);
   color: #fff8ef;
 }
 .button:disabled { opacity: .48; cursor: not-allowed; }
