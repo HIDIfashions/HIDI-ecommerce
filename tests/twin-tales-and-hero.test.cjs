@@ -25,4 +25,6 @@ test("uploaded single hero images scale proportionally across viewports without 
   assert.match(globals, /\.mobile-nav-links a\[aria-current="page"\]/);
   assert.match(globals, /outline-offset:\s*-3px/);
   assert.doesNotMatch(globals, /\.mobile-nav-links a\[aria-current="page"\]\s*\{\s*text-decoration:\s*underline/);
+  const surfaces = repo("apps/web/app/storefront-surfaces.css");
+  assert.match(surfaces, /#main-content \.button-light\s*\{[^}]*color:\s*var\(--hidi-mulberry-clay/);
 });

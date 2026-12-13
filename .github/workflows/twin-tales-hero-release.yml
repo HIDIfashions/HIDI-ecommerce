@@ -4,6 +4,8 @@ on:
     branches: [migration/azure-sql-blob]
     paths:
       - deploy/twin-tales-hero/**
+      - apps/web/**
+      - apps/api/**
       - .github/workflows/twin-tales-hero-release.yml
   workflow_dispatch:
 permissions:

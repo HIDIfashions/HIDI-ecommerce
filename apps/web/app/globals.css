@@ -4215,17 +4215,27 @@ body {
 }
 
 /* One HIDI primary action palette on desktop and mobile. */
-.button, .button-dark, .button-light,
+.button, .button-dark,
 .mobile-cart-checkout > a, .checkout-pay-button,
 .footer .newsletter button {
   background: var(--hidi-mulberry-clay, #591d20);
   border-color: var(--hidi-mulberry-clay, #591d20);
   color: #fff8ef;
 }
+.button-light {
+  background: transparent;
+  border: 1px solid var(--hidi-mulberry-clay, #591d20);
+  color: var(--hidi-mulberry-clay, #591d20);
+}
 .button:hover:not(:disabled), .mobile-cart-checkout > a:hover,
 .footer .newsletter button:hover:not(:disabled) {
   background: var(--hidi-mulberry-clay-lift, #69282a);
   border-color: var(--hidi-mulberry-clay-lift, #69282a);
+  color: #fff8ef;
+}
+.button-light:hover:not(:disabled) {
+  background: var(--hidi-mulberry-clay, #591d20);
+  border-color: var(--hidi-mulberry-clay, #591d20);
   color: #fff8ef;
 }
 .button:disabled { opacity: .48; cursor: not-allowed; }
