@@ -1,7 +1,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { InventoryMovementType, Prisma, StockReceiptStatus } from "../generated/prisma/client.js";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "../generated/prisma/client.js";
+import { InventoryMovementType, StockReceiptStatus } from "../prisma/domain-enums.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { productMediaKeys, isDeletedProduct, deletedProductPredicate } from "./products/product-input.js";
 
 type InventoryStatus = "ALL" | "HEALTHY" | "LOW" | "OUT";
 type AdjustmentOperation = "RECEIVE" | "REMOVE" | "SET";
@@ -36,6 +38,7 @@ export type VariantImageInput = {
   storagePath?: string;
   alt?: string;
   applyToColor?: boolean;
+  isMain?: boolean;
 };
 
 export type VariantImageUploadTicketInput = {
@@ -56,9 +59,9 @@ export class AdminInventoryService {
         ...(q
           ? {
               OR: [
-                { sku: { contains: q, mode: "insensitive" as const } },
-                { product: { name: { contains: q, mode: "insensitive" as const } } },
-                { color: { contains: q, mode: "insensitive" as const } },
+                { sku: { contains: q } },
+                { product: { name: { contains: q } } },
+                { color: { contains: q } },
               ],
             }
           : {}),
@@ -127,9 +130,9 @@ export class AdminInventoryService {
         reorderLevel: number;
       }>>`
         SELECT "id", "onHand", "reserved", "safetyStock", "reorderLevel"
-        FROM "Inventory"
+        FROM "Inventory" WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
         WHERE "variantId" = ${variantId}
-        FOR UPDATE
+        
       `;
       const current = locked[0];
       if (!current) throw new NotFoundException("Inventory variant not found");
@@ -234,9 +237,9 @@ export class AdminInventoryService {
     return this.prisma.$transaction(async (tx) => {
       const lockedReceipt = await tx.$queryRaw<Array<{ id: string; status: StockReceiptStatus }>>`
         SELECT "id", "status"
-        FROM "StockReceipt"
+        FROM "StockReceipt" WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
         WHERE "id" = ${receiptId}
-        FOR UPDATE
+        
       `;
       if (!lockedReceipt[0]) throw new NotFoundException("Stock receipt not found");
       if (lockedReceipt[0].status === StockReceiptStatus.POSTED) return this.receipt(receiptId, tx);
@@ -257,9 +260,9 @@ export class AdminInventoryService {
       for (const line of receipt.lines) {
         const lockedInventory = await tx.$queryRaw<Array<{ id: string; onHand: number; reserved: number }>>`
           SELECT "id", "onHand", "reserved"
-          FROM "Inventory"
+          FROM "Inventory" WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
           WHERE "variantId" = ${line.variantId}
-          FOR UPDATE
+          
         `;
         const inventory = lockedInventory[0];
         if (!inventory) throw new BadRequestException(`Inventory is missing for variant ${line.variantId}`);
@@ -304,21 +307,23 @@ export class AdminInventoryService {
     const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
     if (!allowed.has(mimeType)) throw new BadRequestException("Use a JPEG, PNG, WebP or AVIF image");
-    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 8 * 1024 * 1024) {
-      throw new BadRequestException("Image must be smaller than 8 MB");
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 12 * 1024 * 1024) {
+      throw new BadRequestException("Image must be no larger than 12 MB");
     }
 
     const variant = await this.prisma.productVariant.findUnique({
       where: { id: variantId },
-      select: { id: true },
+      select: { id: true, productId: true, product: { select: { status: true, slug: true } } },
     });
     if (!variant) throw new NotFoundException("Product variant not found");
+    if (isDeletedProduct(variant.product)) throw new ConflictException("Photos cannot be uploaded to a deleted product.");
 
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
     await this.prisma.$transaction(async (tx) => {
+      await this.lockPhotoProduct(tx, variant.productId);
       await tx.adminMediaUploadTicket.deleteMany({
         where: { expiresAt: { lt: new Date(Date.now() - 10 * 60 * 1000) } },
       });
@@ -331,20 +336,22 @@ export class AdminInventoryService {
           expiresAt,
         },
       });
-    });
+    }, { isolationLevel: "Serializable" });
 
     return { token, expiresAt };
   }
 
   async addVariantImage(variantId: string, input: VariantImageInput) {
+    if (input.isMain !== undefined && typeof input.isMain !== "boolean") throw new BadRequestException("Main photo must be true or false");
     const url = input.url?.trim() ?? "";
     if (!this.validImageUrl(url)) throw new BadRequestException("Enter a valid HTTPS or local image URL");
 
     const source = await this.prisma.productVariant.findUnique({
       where: { id: variantId },
-      select: { id: true, productId: true, product: { select: { name: true } }, color: true, size: true },
+      select: { id: true, productId: true, product: { select: { name: true, status: true, slug: true } }, color: true, size: true },
     });
     if (!source) throw new NotFoundException("Product variant not found");
+    if (isDeletedProduct(source.product)) throw new ConflictException("Photos cannot be attached to a deleted product.");
 
     const targets = input.applyToColor
       ? await this.prisma.productVariant.findMany({
@@ -355,9 +362,11 @@ export class AdminInventoryService {
       : [{ id: source.id, size: source.size }];
 
     await this.prisma.$transaction(async (tx) => {
+      await this.lockPhotoProduct(tx, source.productId);
+      await this.requirePhotoNotPendingDeletion(tx, url, input.storagePath?.trim() || null);
       for (const target of targets) {
         const count = await tx.productVariantImage.count({ where: { variantId: target.id } });
-        await tx.productVariantImage.upsert({
+        const attached = await tx.productVariantImage.upsert({
           where: { variantId_url: { variantId: target.id, url } },
           create: {
             variantId: target.id,
@@ -371,13 +380,48 @@ export class AdminInventoryService {
             alt: input.alt?.trim() || `${source.product.name} · ${source.color} · ${target.size}`,
           },
         });
+        if (input.isMain) {
+          const gallery = await tx.productVariantImage.findMany({
+            where: { variantId: target.id },
+            select: { id: true, position: true },
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          });
+          const ordered = [attached, ...gallery.filter(image => image.id !== attached.id)];
+          for (const [position, image] of ordered.entries()) {
+            if (image.position !== position) await tx.productVariantImage.update({ where: { id: image.id }, data: { position } });
+          }
+        }
       }
-    });
+    }, { isolationLevel: "Serializable" });
 
     return this.prisma.productVariant.findUnique({
       where: { id: variantId },
       select: { id: true, sku: true, images: { orderBy: { position: "asc" } } },
     });
+  }
+
+  private async lockPhotoProduct(tx: Prisma.TransactionClient, productId: string) {
+    await tx.$queryRaw`SELECT "id" FROM "Product" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "id" = ${productId}`;
+    const product = await tx.product.findUnique({ where: { id: productId }, select: { status: true, slug: true } });
+    if (!product) throw new NotFoundException("Product not found");
+    if (isDeletedProduct(product)) throw new ConflictException("Photos cannot be changed for a deleted product.");
+  }
+
+  private async requirePhotoNotPendingDeletion(tx: Prisma.TransactionClient, url: string, storagePath: string | null) {
+    const keys = productMediaKeys(url, storagePath);
+    const [products, variants] = await Promise.all([
+      tx.productImage.findMany({ where: { product: { is: deletedProductPredicate() } }, select: { url: true } }),
+      tx.productVariantImage.findMany({
+        where: { variant: { is: { product: { is: deletedProductPredicate() } } } },
+        select: { url: true, storagePath: true },
+      }),
+    ]);
+    if ([...products, ...variants].some(image => {
+      const path = "storagePath" in image && typeof image.storagePath === "string" ? image.storagePath : null;
+      return image.url === url || Boolean(storagePath && path === storagePath) || productMediaKeys(image.url, path).some(key => keys.includes(key));
+    })) {
+      throw new ConflictException("This photo belongs to a product awaiting deletion cleanup. Upload a new photo instead.");
+    }
   }
 
   async removeVariantImage(variantId: string, imageId: string, applyToColor = false) {
@@ -387,10 +431,11 @@ export class AdminInventoryService {
         id: true,
         url: true,
         storagePath: true,
-        variant: { select: { id: true, productId: true, color: true, sku: true } },
+        variant: { select: { id: true, productId: true, color: true, sku: true, product: { select: { status: true, slug: true } } } },
       },
     });
     if (!image) throw new NotFoundException("Product photo not found");
+    if (isDeletedProduct(image.variant.product)) throw new ConflictException("Deleted-product photos must be removed through product deletion cleanup.");
 
     const targetVariants = applyToColor
       ? await this.prisma.productVariant.findMany({
@@ -401,6 +446,7 @@ export class AdminInventoryService {
     const targetIds = targetVariants.map((target) => target.id);
 
     const removed = await this.prisma.$transaction(async (tx) => {
+      await this.lockPhotoProduct(tx, image.variant.productId);
       const result = await tx.productVariantImage.deleteMany({
         where: { variantId: { in: targetIds }, url: image.url },
       });
@@ -422,7 +468,7 @@ export class AdminInventoryService {
         }
       }
       return result.count;
-    });
+    }, { isolationLevel: "Serializable" });
 
     return {
       removed,
@@ -609,3 +655,4 @@ export class AdminInventoryService {
     } satisfies Record<InventoryMovementType, string>)[reason];
   }
 }
+

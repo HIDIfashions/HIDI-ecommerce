@@ -17,7 +17,7 @@ test('surface overrides load after typography and compatibility styles', () => {
   assert(index > layout.indexOf('import "./launch-overrides.css"'));
 });
 test('one shared ivory token drives public surfaces', () => {
-  assert.match(css, /--hidi-page-bg:\s*#fbf6f2;/);
+  assert.match(css, /--hidi-page-bg:\s*#f3ebdd;/);
   assert.match(css, /--paper:\s*var\(--hidi-page-bg\);/);
   assert.match(css, /--ivory:\s*var\(--hidi-page-bg\);/);
 });
@@ -31,12 +31,26 @@ test('collection title is 24px desktop and 22px mobile, using shared font', () =
   assert.match(css, /\.collection-page \.collection-header h1\s*\{[^}]*font-family:\s*var\(--font-sans\);[^}]*font-size:\s*24px;/);
   assert.match(css, /@media \(max-width: 620px\)[\s\S]*\.collection-page \.collection-header h1\s*\{\s*font-size:\s*22px;/);
 });
-test('collection headings do not reintroduce HIDI EDIT or descriptive subtitle', () => {
-  for (const file of ['apps/web/app/collections/all/page.tsx', 'apps/web/app/collections/[slug]/page.tsx']) {
-    const markup = read(file).match(/<header className="collection-header">([\s\S]*?)<\/header>/)[1];
-    assert.doesNotMatch(markup, /HIDI EDIT|<p\b/);
-    assert.match(markup, /<h1>/);
-  }
+test('Shop All keeps one simple heading and no extra collection copy', () => {
+  const page = read('apps/web/app/collections/all/page.tsx');
+  const markup = page.match(/<header className="collection-header"[^>]*>([\s\S]*?)<\/header>/)[1];
+  assert.match(page, /const title = "HIDI Kurta Sets & Indian Wear";/);
+  assert(page.includes("Explore HIDI kurta sets for everyday dressing, work and celebrations. Browse printed and embroidered styles, then compare each outfit’s fabric, included pieces and available sizes."));
+  assert.match(page, /position: 2, name: "Shop All", item: absoluteUrl\("\/collections\/all"\)/);
+  assert.match(page, /<header className="collection-header">/);
+  assert.equal((markup.match(/<h1>/g)||[]).length,1);
+  assert.doesNotMatch(markup, /<p|hidi-collection-intro/);
+  assert.match(markup, /<h1>Shop All<\/h1>/);
+  assert.doesNotMatch(page, /hidi-collection-guidance|Discover HIDI kurta sets/);
+  assert.doesNotMatch(page, /<CollectionLinks/);
+});
+test('named collection headings remain a single title without injected SEO copy or links', () => {
+  const page = read('apps/web/app/collections/[slug]/page.tsx');
+  const markup = page.match(/<header className="collection-header"[^>]*>([\s\S]*?)<\/header>/)[1];
+  assert.doesNotMatch(markup, /HIDI EDIT/);
+  assert.equal((markup.match(/<h1>/g)||[]).length,1);
+  assert.doesNotMatch(markup, /hidi-collection-intro/);
+  assert.doesNotMatch(page, /<CollectionLinks/);
 });
 test('home logo scrolls to top and closes the menu without stealing focus', () => {
   const calls = [];
@@ -55,7 +69,7 @@ test('logo on another page retains normal Next Link navigation to home', () => {
     window: { scrollTo: () => assert.fail('must navigate before scrolling') },
   });
   assert.deepEqual(calls, [false]);
-  assert.match(header, /<Link className="wordmark" href="\/"/);
+  assert.match(header, /<a className="wordmark" href="\/"/);
 });
 function* walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

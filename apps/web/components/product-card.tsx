@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Heart, LoaderCircle, ShoppingBag, ArrowUpRight, Share2, X } from "lucide-react";
+import { Check, Heart, LoaderCircle, ShoppingBag, ArrowUpRight, Share2, X, Plus } from "lucide-react";
 import type { ApiProduct, ApiVariant } from "@/lib/api";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, validColourHex, variantsForColour } from "@/lib/product-card-utils";
@@ -16,10 +16,10 @@ import { WhatsAppIcon } from "./whatsapp-icon";
 import styles from "./product-card.module.css";
 import { focusFirst, trapFocus } from "@/lib/focus-management";
 
-type Props = { product: ApiProduct; initialVariantId?: string; priorityMedia?: boolean; imageSizes?: string };
+type Props = { product: ApiProduct; initialVariantId?: string; priorityMedia?: boolean; imageSizes?: string; showExpand?: boolean };
 type Phase = "idle" | "adding" | "added";
 
-export function ProductCard({ product, initialVariantId, priorityMedia = false, imageSizes }: Props) {
+export function ProductCard({ product, initialVariantId, priorityMedia = false, imageSizes, showExpand = true }: Props) {
   const router = useRouter();
   const uid = useId();
   const initial = product.variants.find((entry) => entry.id === initialVariantId && entry.available > 0);
@@ -183,7 +183,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
     if (adding.current || !canBuy || phase === "added") return;
     setError(""); setMessage(""); setBagLink(false);
     if (!selected) {
-      setChooseSize(true); setError("Choose your size above to continue.");
+      setChooseSize(true); setError("Select a size to continue.");
       const mobileVisible = typeof window !== "undefined" && window.matchMedia("(max-width: 620px)").matches;
       const sizeHost = mobileQuickOpen
         ? sizesRef.current
@@ -231,6 +231,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
         href={href}
         priority={priorityMedia}
         sizes={imageSizes}
+        showExpand={showExpand}
       />
 
       <button
@@ -251,8 +252,10 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
         disabled={!canBuy || busy}
         onClick={() => setMobileQuickOpen(true)}
         aria-label={`Quick add — ${product.name}`}
+        title={soldOut ? "Sold out" : "Quick add"}
+        aria-haspopup="dialog"
       >
-        {soldOut ? "Sold out" : "Quick add"}
+        {soldOut ? "Sold out" : <Plus size={22} strokeWidth={1.5} aria-hidden="true" />}
       </button>
 
     </div>
@@ -311,19 +314,19 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
           <button
             type="button"
             className={`${styles.mobileAddButton} ${phase === "added" ? styles.added : ""}`}
-            disabled={busy || !canBuy || !selected || phase === "added"}
+            disabled={busy || !canBuy || phase === "added"}
             aria-busy={phase === "adding"}
             onClick={() => void add("bag")}
           >
             {phase === "adding" ? <LoaderCircle className={styles.spinner} size={16} aria-hidden="true" />
               : phase === "added" ? <Check size={16} aria-hidden="true" />
               : <ShoppingBag size={16} aria-hidden="true" />}
-            <span>{phase === "adding" ? "Adding…" : phase === "added" ? "Added" : !canBuy ? "Sold out" : "Add to cart"}</span>
+            <span>{phase === "adding" ? "Adding…" : phase === "added" ? "Added" : !canBuy ? "Sold out" : "Add to Cart"}</span>
           </button>
           <button
             type="button"
             className={styles.mobileBuyButton}
-            disabled={busy || !canBuy || !selected || phase === "added"}
+            disabled={busy || !canBuy || phase === "added"}
             aria-busy={buying}
             onClick={() => void add("checkout")}
           >
@@ -332,8 +335,8 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
           </button>
         </div>
 
-        <p className={styles.mobileInlineFeedback} role={error ? "alert" : "status"}>
-          {error || message || (!selected ? "Choose a size to add this piece." : "")}
+        <p className={`${styles.mobileInlineFeedback} ${error ? styles.error : ""}`} role={error ? "alert" : "status"}>
+          {error || message}
         </p>
       </div>
 
@@ -369,16 +372,16 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
         </div>
         <div className={styles.actions}>
           <button type="button" className={`${styles.addButton} ${phase === "added" ? styles.added : ""}`}
-            disabled={busy || !canBuy || !selected || phase === "added"} aria-busy={phase === "adding"}
-            onClick={() => void add("bag")} aria-label={`${!canBuy ? "Sold out" : "Add to Bag"} — ${product.name}`}>
+            disabled={busy || !canBuy || phase === "added"} aria-busy={phase === "adding"}
+            onClick={() => void add("bag")} aria-label={`${!canBuy ? "Sold out" : "Add to Cart"} — ${product.name}`}>
             {phase === "adding" ? <LoaderCircle className={styles.spinner} size={17} aria-hidden="true" />
               : phase === "added" ? <Check size={17} aria-hidden="true" /> : <ShoppingBag size={17} aria-hidden="true" />}
-            <span>{phase === "adding" ? "Adding…" : phase === "added" ? "Added" : !canBuy ? "Sold out" : "Add to Bag"}</span>
+            <span>{phase === "adding" ? "Adding…" : phase === "added" ? "Added" : !canBuy ? "Sold out" : "Add to Cart"}</span>
           </button>
           <button
             type="button"
             className={styles.buyButton}
-            disabled={busy || !canBuy || !selected || phase === "added"}
+            disabled={busy || !canBuy || phase === "added"}
             aria-busy={buying}
             onClick={() => void add("checkout")}
             aria-label={`Buy now — ${product.name}`}
@@ -498,13 +501,13 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
             {busy ? <LoaderCircle className={styles.spinner} size={17} aria-hidden="true" />
               : phase === "added" ? <Check size={17} aria-hidden="true" />
               : <ShoppingBag size={17} aria-hidden="true" />}
-            {busy ? "Adding…" : phase === "added" ? "Added to bag" : "Add to bag"}
+            {busy ? "Adding…" : phase === "added" ? "Added to bag" : "Add to Cart"}
           </button>
 
           <button
             type="button"
             className={styles.mobileSheetBuy}
-            disabled={busy || !canBuy || !selected || phase === "added"}
+            disabled={busy || !canBuy || phase === "added"}
             aria-busy={buying}
             onClick={() => void add("checkout")}
           >

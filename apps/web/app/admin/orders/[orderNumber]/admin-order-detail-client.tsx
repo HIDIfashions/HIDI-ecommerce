@@ -4,6 +4,9 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./order-detail.module.css";
 import { AdminReturnRequests, type AdminReturnRequest } from "./admin-return-requests";
+import { AdminSupport } from "./admin-support";
+import { useAdminStaff } from "@/components/admin/admin-workspace";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 
 type Address = {
   firstName?: string;
@@ -27,6 +30,7 @@ type AdminOrder = {
   subtotalPaise: number;
   shippingPaise: number;
   discountPaise: number;
+  silverCoinGift?: SilverCoinGift | null;
   taxPaise: number;
   totalPaise: number;
   customerEmail?: string | null;
@@ -37,12 +41,14 @@ type AdminOrder = {
     method?: string | null;
     provider: string;
     providerPaymentId?: string | null;
+    amountPaise: number;
   };
   shipment: null | {
     status: string;
     provider?: string | null;
     awb?: string | null;
     trackingUrl?: string | null;
+    deliveredAt?: string | null;
   };
   itemCount: number;
   returnCount?: number;
@@ -91,7 +97,8 @@ function money(value: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value / 100);
 }
 
@@ -111,6 +118,7 @@ function auditTitle(eventType: string) {
     ORDER_CREATED: "Order created",
     CURRENT_STATE_BASELINE: "Existing order state recorded",
     PAYMENT_CAPTURED: "Payment captured",
+    COD_COLLECTION_REVIEW_REQUIRED: "COD collection needs review",
     ORDER_CONFIRMED: "Order confirmed",
     PAYMENT_REVIEW_REQUIRED: "Payment review required",
     ORDER_PACKED: "Order packed",
@@ -159,6 +167,8 @@ function auditDetail(event: NonNullable<AdminOrder["auditEvents"]>[number]) {
 
 export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string }) {
   const [order, setOrder] = useState<AdminOrder | null>(null);
+  const role = useAdminStaff()?.role;
+  const canManage = role === "OWNER" || role === "OPERATIONS";
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [savingShipment, setSavingShipment] = useState(false);
@@ -170,6 +180,8 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
   const [provider, setProvider] = useState("");
   const [awb, setAwb] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
+  const [codCollected, setCodCollected] = useState(false);
+  const [confirmingCod, setConfirmingCod] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -180,6 +192,7 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
       if (!response.ok) throw new Error(body?.message ?? "Unable to load order");
       const loaded = body.order ?? null;
       setOrder(loaded);
+      setCodCollected(false);
       if (loaded?.shipment) {
         setProvider(loaded.shipment.provider ?? "");
         setAwb(loaded.shipment.awb ?? "");
@@ -296,6 +309,25 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
     }
   }
 
+  async function confirmCodCollection() {
+    if (!order?.payment || !codCollected) return;
+    setConfirmingCod(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.orderNumber)}/cod-collection`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirmed: true, amountPaise: order.payment.amountPaise }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body?.message ?? "Unable to confirm COD collection");
+      setNotice("COD collection recorded. This does not confirm bank remittance.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to confirm COD collection");
+    } finally { setConfirmingCod(false); }
+  }
+
   if (loading) {
     return <main className={styles.page}><div className={styles.state}>Loading order…</div></main>;
   }
@@ -365,11 +397,15 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
               <span>Subtotal <strong>{money(order.subtotalPaise)}</strong></span>
               <span>Shipping <strong>{order.shippingPaise ? money(order.shippingPaise) : "Free"}</strong></span>
               {order.discountPaise > 0 && <span>Discount <strong>−{money(order.discountPaise)}</strong></span>}
+              {order.silverCoinGift && <span className="silver-coin-gift-row">Silver coin gift <strong>{order.silverCoinGift.label} · ₹0</strong></span>}
               <span className={styles.total}>Total <strong>{money(order.totalPaise)}</strong></span>
             </div>
           </section>
 
+          <AdminSupport orderNumber={order.orderNumber} role={role} />
+
           <AdminReturnRequests
+            canManage={canManage}
             orderNumber={order.orderNumber}
             requests={order.returns ?? []}
             items={order.items}
@@ -399,12 +435,26 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
         <aside className={styles.sideColumn}>
           <section className={styles.card}>
             <p className={styles.eyebrow}>PAYMENT</p>
-            <h2>{order.payment ? label(order.payment.status) : "No payment"}</h2>
+            <h2>{order.payment?.provider === "COD" && order.payment.status === "CREATED" ? "Collection pending"
+              : order.payment?.provider === "COD" && order.payment.status === "CAPTURED" ? "COD collected"
+              : order.payment ? label(order.payment.status) : "No payment"}</h2>
             <dl className={styles.metaList}>
               <div><dt>Provider</dt><dd>{order.payment?.provider ?? "—"}</dd></div>
               <div><dt>Method</dt><dd>{order.payment?.method?.toUpperCase() ?? "—"}</dd></div>
-              <div><dt>Amount</dt><dd>{money(order.totalPaise)}</dd></div>
+              <div><dt>Amount</dt><dd>{money(order.payment?.amountPaise ?? order.totalPaise)}</dd></div>
             </dl>
+            {order.payment?.provider === "COD" && <p className={styles.shipmentHint}>Customer collection and bank remittance are separate. Collection confirmation does not confirm a bank transfer.</p>}
+            {canManage && order.payment?.provider === "COD" && order.payment.status === "CREATED" && order.status === "DELIVERED" && (
+              <div className={styles.shippingForm}>
+                {(order.auditEvents ?? []).some(event => event.eventType === "COD_COLLECTION_REVIEW_REQUIRED") && (
+                  <p className={styles.error}>Courier COD details are missing or do not match the amount due. Verify collection before confirming.</p>
+                )}
+                <label className={styles.codConfirmation}><input type="checkbox" checked={codCollected} onChange={event => setCodCollected(event.target.checked)} /> I verified that the full COD amount of {money(order.payment.amountPaise)} was collected.</label>
+                <button className={styles.secondaryAction} type="button" disabled={!codCollected || confirmingCod} onClick={() => void confirmCodCollection()}>
+                  {confirmingCod ? "Confirming…" : "Confirm COD collection"}
+                </button>
+              </div>
+            )}
           </section>
 
           <section className={styles.card}>
@@ -419,7 +469,7 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
               ))}
             </div>
 
-            {order.status === "PACKED" && !order.shipment?.awb && (
+            {canManage && order.status === "PACKED" && !order.shipment?.awb && (
               <div className={styles.shippingForm}>
                 <div className={styles.shippingHeader}>
                   <div>
@@ -438,7 +488,7 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
               </div>
             )}
 
-            {order.status === "PACKED" && !order.shipment?.awb && (
+            {canManage && order.status === "PACKED" && !order.shipment?.awb && (
               <form className={styles.shippingForm} onSubmit={saveShipment}>
                 <div className={styles.shippingHeader}>
                   <div>
@@ -476,11 +526,12 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
                 <span>Courier: <strong>{order.shipment.provider ?? "—"}</strong></span>
                 <span>AWB: <strong>{order.shipment.awb ?? "—"}</strong></span>
                 <span>Status: <strong>{label(order.shipment.status)}</strong></span>
+                {order.shipment.deliveredAt && <span>Delivered: <strong>{dateTime(order.shipment.deliveredAt)}</strong></span>}
                 {order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open tracking ↗</a>}
               </div>
             )}
 
-            {next ? (
+            {canManage && (next ? (
               <button
                 className={styles.primaryAction}
                 type="button"
@@ -492,7 +543,7 @@ export function AdminOrderDetailClient({ orderNumber }: { orderNumber: string })
               </button>
             ) : (
               <div className={styles.complete}>Fulfilment complete</div>
-            )}
+            ))}
           </section>
 
           <section className={styles.card}>

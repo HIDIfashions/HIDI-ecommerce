@@ -5,23 +5,23 @@ import { absoluteUrl, safeJsonLd } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
-const title = "Shop All";
-const description = "Shop HIDI women's kurta sets and Indian wear for work, everyday dressing and special occasions. Explore colours, sizes and the complete collection.";
+const title = "HIDI Kurta Sets & Indian Wear";
+const description = "Explore HIDI kurta sets for everyday dressing, work and celebrations. Browse printed and embroidered styles, then compare each outfit’s fabric, included pieces and available sizes.";
 
 export const metadata: Metadata = {
-  title: "Women's Kurta Sets & Indian Wear",
+  title: { absolute: "HIDI Kurta Sets & Indian Wear for Women | Official Store" },
   description,
   alternates: { canonical: "/collections/all" },
   openGraph: {
     type: "website",
     url: "/collections/all",
-    title: "Women's Kurta Sets & Indian Wear | HIDI",
+    title: `${title} | HIDI`,
     description,
     images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Women's Kurta Sets & Indian Wear | HIDI",
+    title: `${title} | HIDI`,
     description,
     images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
   },
@@ -34,7 +34,7 @@ export default async function ShopAllPage() {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-      { "@type": "ListItem", position: 2, name: title, item: absoluteUrl("/collections/all") },
+      { "@type": "ListItem", position: 2, name: "Shop All", item: absoluteUrl("/collections/all") },
     ],
   };
 
@@ -42,7 +42,7 @@ export default async function ShopAllPage() {
     <div className="container collection-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <header className="collection-header">
-        <h1>{title}</h1>
+        <h1>Shop All</h1>
       </header>
 
       <CollectionBrowser products={products} />

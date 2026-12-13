@@ -1,33 +1,42 @@
 "use client";
 import Link from "next/link";
-import { ChevronDown, ClipboardList, Shirt, SquareCheckBig, Truck } from "lucide-react";
+import { ProductCopy } from "./product-copy";
+import { ChevronDown } from "lucide-react";
 import type { ApiProduct } from "@/lib/api";
-import { productFacts } from "@/lib/product-facts";
+import { pdpInformation, type ProductSpecification } from "@/lib/pdp-information";
 import { useProductSelection } from "@/lib/use-product-selection";
-import { SHIPPING_COPY, RETURN_COPY, EXCHANGE_COPY } from "@/lib/shopping-guidance";
+import { compareSizes } from "@/lib/product-card-utils";
 import styles from "./product-info-accordion.module.css";
-export function ProductInfoAccordion({ product }: { product: ApiProduct }) {
-  const facts = productFacts(product), { color } = useProductSelection(product);
+export function ProductInfoAccordion({ product, specifications = [] }: { product: ApiProduct; specifications?: ProductSpecification[] }) {
+  const facts = pdpInformation(product, specifications);
+  const { color } = useProductSelection(product);
+  const sizes = product.inStock ? [...new Set(product.variants.filter(v => v.color === color && v.available > 0).map(v => v.size))].sort(compareSizes) : [];
+  const designRows = [["Fabric", facts.fabric], ["Lining", facts.lining], ["Colour", color], ...facts.specifications.map(s => [s.label, s.value])].filter(([, value]) => value);
   const sections = [
-    { title: "Material & Care", icon: Shirt, content: <>
-      <p><strong>Fabric:</strong> {facts.fabric || "Fabric information is not published for this style yet."}</p>
-      <p><strong>Care:</strong> {facts.care || "Follow the care label attached to the garment."}</p>
+    { key: "fabric", title: "Fabric & design", content: <>
+      <dl className={styles.facts}>{designRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><ProductCopy text={value} /></dd></div>)}</dl>
+      {facts.narrative && <ProductCopy text={facts.narrative} />}
     </> },
-    { title: "Specifications", icon: SquareCheckBig, content: <>
-      {color && <p><strong>Colour:</strong> {color}</p>}
-      <p><strong>Included pieces:</strong> {facts.includes || "Not specified. Do not infer included items from photography."}</p>
-      {facts.fit && <p><strong>Fit:</strong> {facts.fit}</p>}
-      {facts.lining && <p><strong>Lining:</strong> {facts.lining}</p>}
-      {facts.model && <p><strong>Model:</strong> {facts.model}</p>}
+    { key: "pieces", title: "What’s included", content: facts.includes && <ProductCopy text={facts.includes} /> },
+    { key: "sizing", title: "Size & fit", content: <>
+      {facts.fit && <ProductCopy text={facts.fit} />}
+      {facts.model && <ProductCopy text={facts.model} />}
+      {sizes.length > 0 && <p>{sizes.join(" · ")}</p>}
+      <button type="button" className={styles.guideLink} onClick={() => {
+        const trigger = document.querySelector<HTMLButtonElement>('.pdp-purchase .size-row-title button[aria-controls]');
+        if (trigger?.getAttribute("aria-expanded") !== "true") trigger?.click();
+        trigger?.scrollIntoView({ block: "center", behavior: "smooth" });
+        trigger?.focus({ preventScroll: true });
+      }}>Size &amp; fit guide</button>
     </> },
-    { title: "Shipping & Returns", icon: Truck, content: <>
-      <p>{SHIPPING_COPY}</p><p>{RETURN_COPY}</p><p>{EXCHANGE_COPY}</p>
-      <p><Link href="/shipping">Delivery and tracking guidance</Link> · <Link href="/returns">Return and exchange details</Link></p>
+    { key: "care", title: "Care instructions", content: <ProductCopy text={facts.care || "Follow the care label attached to the garment."} /> },
+    { key: "delivery", title: "Delivery & returns", content: <>
+      <p>Free shipping. Eligible items can be returned within 7 days of delivery, subject to HIDI’s return policy. Exchange eligibility, charges and availability follow the exchange policy.</p>
+      <Link className={styles.guideLink} href="/returns#shipping-returns-exchange">View Shipping, Returns &amp; Exchange Policy</Link>
     </> },
-    { title: "Photography & Colour", icon: ClipboardList, content: <p>Photographic lighting and screen settings may affect how colours appear. Use the listed product information and garment care label alongside the images.</p> },
   ];
-  return <div className={styles.wrap}>{sections.map(({ title, icon: Icon, content }) => <details className={styles.section} key={title}>
-    <summary className={styles.summary}><span className={styles.titleWrap}><Icon size={22} strokeWidth={1.5} aria-hidden="true" /><span>{title}</span></span><ChevronDown className={styles.chevron} size={21} strokeWidth={1.5} aria-hidden="true" /></summary>
+  return <div className={styles.wrap} data-hidi-product-details>{sections.map(({ key, title, content }) => <details className={styles.section} key={key} data-product-detail={key} open={key === "fabric"}>
+    <summary className={styles.summary}><span className={styles.titleWrap}>{title}</span><ChevronDown className={styles.chevron} size={18} strokeWidth={1.5} aria-hidden="true" /></summary>
     <div className={styles.content}>{content}</div>
   </details>)}</div>;
 }

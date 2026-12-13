@@ -1,0 +1,15 @@
+/* Approved compact collection heading and spacing. */
+main .container.collection-page { padding-top: 32px !important; }
+.collection-page .collection-header { display: block; width: 100%; max-width: none; margin: 0 auto 22px; padding: 0; }
+.collection-page .collection-header h1 { margin: 0; font-family: var(--font-sans); font-size: 27px; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
+.collection-page [class*="collection-browser_toolbar__"] { margin-bottom: 22px; }
+@media (min-width: 961px) {
+  .container.collection-page .collection-header,
+  .container.collection-page [class*="collection-browser_content__"] { max-width: calc(1080px + clamp(48px, 6vw, 104px)); margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  main .container.collection-page { padding-top: 22px !important; }
+  .collection-page .collection-header { display: block; margin-bottom: 17px; }
+  .collection-page .collection-header h1 { font-size: 22px; }
+  .collection-page [class*="collection-browser_toolbar__"] { margin-bottom: 16px; }
+}

@@ -1,12 +1,14 @@
 import type { ApiProduct } from "./api";
 
+const INDEXABLE_PRODUCTION_HOST = "hidiindia.com";
+
 export function isSearchIndexingEnabled(env: Record<string, string | undefined> = process.env): boolean {
   // Launch is explicit. A validation/preview deployment can never opt in.
   if (env.DEPLOYMENT_STAGE === "validation" || env.VERCEL_ENV === "preview") return false;
   if (env.ALLOW_PUBLIC_DOMAIN !== "true") return false;
   try {
     const url = new URL(env.SITE_URL || env.NEXT_PUBLIC_SITE_URL || "");
-    return url.protocol === "https:" && ["thehidi.com", "www.thehidi.com"].includes(url.hostname);
+    return url.protocol === "https:" && url.hostname.toLowerCase() === INDEXABLE_PRODUCTION_HOST;
   } catch {
     return false;
   }

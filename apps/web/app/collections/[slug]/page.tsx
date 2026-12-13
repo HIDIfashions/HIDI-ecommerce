@@ -8,10 +8,23 @@ export const dynamic = "force-dynamic";
 
 const labels: Record<string, { title: string; copy: string }> = {
   all: { title: "Shop All", copy: "Explore the complete HIDI edit in one place." },
-  "new-arrivals": { title: "New Arrivals", copy: "Fresh HIDI pieces, added in small considered edits." },
-  "work-edit": { title: "Work Edit", copy: "Polished Indian wear for meetings, commutes and everything after." },
-  everyday: { title: "Everyday", copy: "Easy silhouettes designed to earn their place in your weekly rotation." },
-  occasion: { title: "Occasion", copy: "Elevated colour and detail, without the noise." },
+  "new-arrivals": { title: "All Products", copy: "Explore the complete HIDI edit in one place." },
+  "work-edit": { title: "Chill Vibes", copy: "Considered Indian wear for your working week." },
+  everyday: { title: "Daily Dose", copy: "Easy HIDI styles for everyday plans." },
+  occasion: { title: "Pretty Little Plans", copy: "HIDI styles for celebrations and special occasions." },
+  "casual-wear": {"title": "Casual Kurta Sets for Women", "copy": "Explore casual kurta sets and Indian wear for everyday dressing. Browse printed and embroidered designs, then compare each style’s fabric, garment measurements, included pieces and available sizes. Check whether your chosen outfit includes pants, a dupatta or both."},
+  "work-wear": {"title": "Office Wear Kurta Sets for Women", "copy": "Build your working wardrobe with HIDI’s office wear kurta sets. Compare straight and coordinated silhouettes, floral designs and embroidery. Check the fabric, garment measurements, included pieces and available sizes on each product before choosing your work outfit."},
+  "occasional-wear": {"title": "Occasion Wear Kurta & Anarkali Sets", "copy": "Explore occasion wear kurta and Anarkali sets for celebrations and festive plans. Discover embroidered designs and outfits with dupattas, with the exact included pieces listed on each product. Compare fabric, garment measurements and available sizes before choosing your outfit."},
+  "ananyas-pick": { title: "Ananya’s Closet", copy: "Ananya’s selected styles across the HIDI collections." },
+  "twin-tales": { title: "Twin Tales", copy: "Coordinated sets and twin-style Indian wear made to pair effortlessly." },
+};
+
+// Keep descriptive search metadata separate from the short storefront heading.
+const displayTitles: Record<string, string> = {
+  "casual-wear": "Daily Dose",
+  "work-wear": "Chill Vibes",
+  "occasional-wear": "Pretty Little Plans",
+  "twin-tales": "Twin Tales",
 };
 
 export async function generateMetadata({
@@ -55,7 +68,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const collection = labels[slug];
   if (!collection) notFound();
-  const products = await getProducts(slug === "all" ? undefined : slug);
+  const products = await getProducts(slug === "all" || slug === "new-arrivals" ? undefined : slug);
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -72,7 +85,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
 
   return <div className="container collection-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
-    <header className="collection-header"><h1>{collection.title}</h1></header>
+    <header className="collection-header"><h1>{displayTitles[slug] || collection.title}</h1></header>
     <CollectionBrowser products={products} />
   </div>;
 }

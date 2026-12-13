@@ -52,23 +52,51 @@ test('product-level sold-out flag cannot be bypassed by stale variant counts', (
 test('matchingVariants retains exact SKU identifiers and does not select a size', () => assert.deepEqual(Array.from(matchingVariants(a,{...base,colors:['Wine']}),v=>v.id),['a-xl']));
 test('overlay and full search accept reversed multiword queries', () => {assert(matchesProductSearch(a,'wine kurta'));assert(matchesProductSearch(a,'kurta wine'));assert(!matchesProductSearch(b,'kurta peach'));});
 test('search handles case, punctuation, repeated spaces and accent folding', () => {for(const q of ['AARA cafe','café   kurta','WORK-EDIT','Kurta, Ivory'])assert(matchesProductSearch(a,q),q);});
+test('Workwear Edit search retains the original Work Edit catalogue name and route', () => {
+ const workwear = {...a, collections:[{slug:'work-edit',name:'Work Edit'}]};
+ const original = JSON.stringify(workwear);
+ for(const query of ['Workwear Edit','workwear','Work Edit'])assert(matchesProductSearch(workwear,query),query);
+ assert.equal(JSON.stringify(workwear),original);
+ assert(!matchesProductSearch({...a,collections:[{slug:'everyday',name:'Everyday'}]},'workwear'));
+});
 test('empty and punctuation-only search never matches the entire store', () => {for(const q of ['', '   ', '***'])assert.equal(matchesProductSearch(a,q),false);});
 test('SKU search works without a product name', () => assert(matchesProductSearch(a,'HIDI a-xl')));
 test('unknown price/sort controls do not mutate or discard catalogue', () => assert.deepEqual(ids(filterCatalogue(products,{...base,sort:'unrecognized'})),ids(products)));
 
-const {productFacts, productContentGaps, productNarrative} = load('lib/product-facts.ts');
+const {productFacts, productContentGaps, productNarrative} = load('lib/product-facts.ts', {'../../../deploy/admin-tools/product-detail-fields.mjs':require('../deploy/admin-tools/product-detail-fields.mjs')});
 const guidance = load('lib/shopping-guidance.ts');
 const factsProduct = {...a,description:'A studio piece.\nIncludes: Kurta and trousers\nFit: Relaxed\nLining: Unlined\nModel: 174 cm, wearing M',care:'Gentle hand wash',images:[{url:'owned.jpg'}],variants:[{...a.variants[0],bustMm:1100,garmentLengthMm:1120}]};
 test('explicit labelled catalogue facts are used without inferring from the name', () => {const f=productFacts(factsProduct);assert.equal(f.includes,'Kurta and trousers');assert.equal(f.fit,'Relaxed');assert.equal(f.lining,'Unlined');assert.equal(f.model,'174 cm, wearing M');});
 test('photography and the word set never invent included pieces or fabric', () => {const f=productFacts({...factsProduct,name:'Silk three piece set',fabric:null,description:'A beautiful set.',shortDescription:null});assert.equal(f.includes,null);assert.equal(f.fabric,null);assert.equal(f.fit,null);});
 test('labels are case-insensitive and tolerate CRLF and spaces',()=>assert.equal(productFacts({...a,description:'  INCLUDES : Kurta only\r\nFIT: Straight'}).includes,'Kurta only'));
 test('empty or misleading in-sentence labels do not become garment facts',()=>assert.equal(productFacts({...a,description:'Our vision includes: imagination'}).includes,null));
+test('explicit piece-count catalogue descriptions are retained verbatim instead of contradicted as missing',()=>{
+ for(const statement of ['2-Piece Set Kurta Set with Straight-Fit Pants, Embroidered Kurta and Matching Pants','3-Piece Set Embroidered Kurta Set with Bottom and Dupatta.'])
+  assert.equal(productFacts({...a,description:null,shortDescription:statement}).includes,statement);
+});
+test('explicit component descriptions without a piece count stay verbatim',()=>{
+ for(const statement of ['Printed Kurta Set with Bottom and Dupatta','Designer Embroidered Kurta Set with Bottom and Dupatta','Designer Kurti Set with Palazzo','Embroidered Kurta Set with Bottom','Printed Co-Ord Kurti Set with Palazzo','Designer Embroidered Suit Set with Bottom and Dupatta','Coord Set with Top and Bottom','Embroidered Anarkali Kurta Set with Bottom and Dupatta'])
+  assert.equal(productFacts({...a,description:null,shortDescription:statement}).includes,statement);
+});
+test('bullet Includes labels are explicit without interpreting a malformed Model bullet',()=>{
+ const result=productFacts({...a,description:'- Includes: Kurta, Bottom and Dupatta\n- Model: 3 Piece Kurtha Set',shortDescription:null});
+ assert.equal(result.includes,'Kurta, Bottom and Dupatta');assert.equal(result.model,null);
+});
+test('extra components and incomplete or qualified set descriptions stay unresolved',()=>{
+ for(const statement of ['Embroidered Kurta Set with Dupatta','Kurta Set','Kurta Set with Bottom and optional Dupatta','Kurta Set with Bottom or Palazzo','Kurta Set with Bottom and an accessory','Designer Suit Set with Bottom and Dupatta available separately'])
+  assert.equal(productFacts({...a,description:null,shortDescription:statement}).includes,null);
+});
+test('ambiguous component statements do not turn into included-piece promises',()=>{
+ for(const statement of ['3-Piece Set Kurta with Bottom','2-Piece Set Kurta with Bottom and optional Dupatta','3-Piece Set Kurta with Bottom or Dupatta','2-Piece Set with unknown contents'])
+  assert.equal(productFacts({...a,description:null,shortDescription:statement}).includes,null);
+ assert.equal(productFacts({...a,name:'3-Piece Set Kurta with Bottom and Dupatta',description:null,shortDescription:null}).includes,null);
+});
 test('complete catalogue evidence clears all readiness gaps',()=>assert.equal(productContentGaps(factsProduct).length,0));
 test('each available variant needs usable measurements, not only the first size',()=>assert(productContentGaps({...factsProduct,variants:[...factsProduct.variants,{...b.variants[0]}]}).includes('Measurements for every available size')));
 test('invalid and zero garment measurements remain a content gap',()=>{for(const value of [0,-1,NaN,Infinity,null])assert(productContentGaps({...factsProduct,variants:[{...factsProduct.variants[0],bustMm:value}]}).includes('Measurements for every available size'));});
 test('unavailable variant missing measurements does not prevent complete available stock',()=>assert.equal(productContentGaps({...factsProduct,variants:[...factsProduct.variants,{...b.variants[0],available:0}]}).length,0));
-test('published shipping threshold is inclusive and seven-day eligibility is consistent',()=>{assert.equal(guidance.SHIPPING_THRESHOLD_PAISE,149900);assert.equal(guidance.RETURN_WINDOW_DAYS,7);assert.match(guidance.SHIPPING_COPY,/1,499 and above/);});
-test('unapproved exchange, dispatch and refund timelines remain explicit gaps',()=>{assert.equal(guidance.LAUNCH_CONTENT_GAPS.length,5);assert.match(guidance.EXCHANGE_COPY,/confirmed/);assert.match(guidance.SHIPPING_TIMELINE,/No delivery date/);assert.match(guidance.REFUND_TIMELINE,/awaiting confirmation/);});
+test('shipping is zero without a threshold and seven-day eligibility is consistent',()=>{assert.equal(guidance.SHIPPING_THRESHOLD_PAISE,0);assert.equal(guidance.RETURN_WINDOW_DAYS,7);assert.match(guidance.SHIPPING_COPY,/₹0\.00 on every order/);});
+test('approved exchange and refund terms are published while dispatch estimates remain courier supplied',()=>{assert.match(guidance.EXCHANGE_COPY,/free of charge/);assert.match(guidance.EXCHANGE_COPY,/stock availability/);assert.match(guidance.SHIPPING_TIMELINE,/estimate supplied by the courier/);assert.match(guidance.REFUND_TIMELINE,/3–5 days after inspection/);assert.match(guidance.REFUND_TIMELINE,/unused and undamaged/);assert(guidance.LAUNCH_CONTENT_GAPS.some(gap=>gap.includes('Dispatch')));});
 const share = load('lib/product-sharing.ts');
 const {publicSupport}=load('lib/public-support.ts',{'./product-sharing':share});
 test('public support never falls back to private SMTP or owner email',()=>{const result=publicSupport({SMTP_USER:'owner@example.com',ADMIN_EMAIL:'owner@example.com'});assert.equal(result.email,null);assert.equal(result.phone,null);});

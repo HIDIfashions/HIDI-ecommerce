@@ -9,6 +9,7 @@ type ServiceabilityResult = {
   city?: string;
   district?: string;
   stateCode?: string;
+  estimatedDeliveryDate?: string | null;
   raw: unknown;
 };
 
@@ -135,8 +136,27 @@ export class DelhiveryService {
       city: postal.city,
       district: postal.district,
       stateCode: postal.state_code,
+      // Availability alone is not an arrival-date estimate. Pass through only an explicit courier date.
+      estimatedDeliveryDate: typeof postal.estimated_delivery_date === "string" ? postal.estimated_delivery_date : null,
       raw: body,
     };
+  }
+
+  /** Delhivery B2C Expected TAT is measured from courier handover, not checkout. */
+  async estimateTransitDays(pin: string): Promise<number | null> {
+    const origin = process.env.DELHIVERY_ORIGIN_PIN || "500081";
+    const mode = process.env.DELHIVERY_TRANSPORT_MODE || "S";
+    if (!this.token() || !/^[1-9]\d{5}$/.test(pin) || !/^[1-9]\d{5}$/.test(origin) || !["S", "E", "N"].includes(mode)) return null;
+    const query = new URLSearchParams({ origin_pin: origin, destination_pin: pin, mot: mode, pdt: "B2C" });
+    try {
+      const response = await fetch(`${this.baseUrl()}/api/dc/expected_tat?${query}`, {
+        headers: this.headers(), signal: AbortSignal.timeout(3000), redirect: "error",
+      });
+      if (!response.ok) return null;
+      const body = await response.json();
+      const days = body?.data?.tat;
+      return body?.success === true && Number.isSafeInteger(days) && days >= 0 && days <= 60 ? days : null;
+    } catch { return null; }
   }
 
   async createForwardShipment(input: ManifestInput): Promise<ManifestResult> {
@@ -214,8 +234,13 @@ export class DelhiveryService {
     return { waybill, status, remarks, raw: body };
   }
 
+  trackingConfigured() {
+    // Production reconciliation must never consume staging delivery simulations.
+    return Boolean(this.token()) && this.baseUrl() === "https://track.delhivery.com";
+  }
+
   async track(waybill: string) {
-    this.assertBaseConfig();
+    if (!this.token()) throw new BadRequestException("Missing Delhivery configuration: DELHIVERY_API_TOKEN");
     if (!waybill.trim()) throw new BadRequestException("AWB is required");
 
     const url = `${this.baseUrl()}/api/v1/packages/json/?waybill=${encodeURIComponent(waybill.trim())}`;
@@ -224,6 +249,7 @@ export class DelhiveryService {
       response = await fetch(url, {
         method: "GET",
         headers: this.headers({ "Content-Type": "application/json" }),
+        signal: AbortSignal.timeout(20_000),
       });
     } catch {
       throw new BadGatewayException("Unable to connect to Delhivery tracking API");

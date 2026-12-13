@@ -70,6 +70,14 @@
   margin-top: 12px !important;
 }
 
+.policyRows { display: grid; gap: 22px; }
+.policyRow { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 16px; }
+.policyRow > svg { color: var(--ink); margin-top: 3px; }
+.policyRow > .shippingCheck { color: #239b48; }
+.policyRow strong { display: block; margin-bottom: 8px; font-size: var(--type-lead); }
+.policyRow p { margin: 0; }
+.policyLink { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+
 .note svg {
   flex: 0 0 auto;
   margin-top: 4px;
@@ -138,3 +146,25 @@
   }
 }
 
+
+/* Match description and details headings without oversized accordion rows. */
+.wrap { margin-top: 0; border-top: 0; }
+.summary { min-height: 56px; padding: 16px 0; box-sizing: border-box; }
+.titleWrap { gap: 12px; font-size: 16px; line-height: 1.4; font-weight: 500; }
+.titleWrap svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.content { padding: 0 0 16px 32px; font-size: 14px; line-height: 1.6; }
+@media (max-width: 640px) { .content { padding-left: 32px; } }
+
+.wrap .section { margin: 0; padding: 0; }
+
+/* Approved five-section detail layout. */
+.wrap { margin-top: 16px; border-top: 1px solid var(--line); }
+.summary { min-height: 52px; padding: 16px 0; gap: 16px; }
+.titleWrap { font-size: 14px; }
+.content { padding: 0 0 17px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.facts { margin: 0 0 14px; display: grid; gap: 8px; }
+.facts > div { display: grid; grid-template-columns: minmax(90px, 28%) minmax(0, 1fr); gap: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; color: var(--ink); }
+.guideLink { display: inline-block; border: 0; background: transparent; padding: 0; color: var(--ink); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (max-width: 640px) { .content { padding-left: 0; font-size: 13px; } .guideLink { min-height: 44px; } }

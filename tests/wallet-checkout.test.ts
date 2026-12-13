@@ -10,7 +10,7 @@ const input = (changes: Record<string, unknown> = {}) => ({
   expectedTotalPaise: 200000, ...changes,
 });
 
-function fixture(options: { enabled?: boolean; gatewayFailure?: boolean; price?: number; quantity?: number; balance?: number; ownedCart?: string } = {}) {
+function fixture(options: { enabled?: boolean; gatewayFailure?: boolean; price?: number; quantity?: number; balance?: number; ownedCart?: string; cod?: boolean; carrierFailure?: boolean } = {}) {
   const calls: { action: string; input?: any }[] = [];
   let state: any = {
     orders: [], payments: [], reservations: [], holds: [], auditEvents: [],
@@ -125,7 +125,7 @@ function fixture(options: { enabled?: boolean; gatewayFailure?: boolean; price?:
     createOrder: async (q: any) => { record("razorpay.createOrder", q); if (options.gatewayFailure) throw new Error("Gateway unavailable"); return { id: "rzp-order-1", amount: q.amountPaise, currency: "INR" }; },
     publicKey: () => { record("razorpay.publicKey"); return "rzp_test_key"; },
   };
-  return { service: new CheckoutService(db, razorpay, wallet), db, wallet, razorpay, calls, state: () => state };
+  return { service: new CheckoutService(db, razorpay, wallet, { checkServiceability: async () => { record("carrier.check"); if (options.carrierFailure) throw new Error("Carrier unavailable"); return { cod: options.cod !== false }; } } as any), db, wallet, razorpay, calls, state: () => state };
 }
 
 test("full-wallet checkout is confirmed atomically without gateway creation or public-key lookup", async () => {
@@ -242,11 +242,11 @@ test("checkout trims customer and delivery text before saving the order", async 
   const order = f.state().orders[0];
   assert.equal(order.customerEmail, "guest@example.test");
   assert.equal(order.customerPhone, "9876543210");
-  assert.equal(order.shippingAddress.firstName, "Customer");
-  assert.equal(order.shippingAddress.lastName, "Test");
-  assert.equal(order.shippingAddress.line1, "12 Test Street");
-  assert.equal(order.shippingAddress.city, "Hyderabad");
-  assert.equal(order.shippingAddress.state, "Telangana");
+  assert.equal(JSON.parse(order.shippingAddress).firstName, "Customer");
+  assert.equal(JSON.parse(order.shippingAddress).lastName, "Test");
+  assert.equal(JSON.parse(order.shippingAddress).line1, "12 Test Street");
+  assert.equal(JSON.parse(order.shippingAddress).city, "Hyderabad");
+  assert.equal(JSON.parse(order.shippingAddress).state, "Telangana");
 });
 
 test("checkout delivery serviceability returns only sanitized carrier fields and caches PIN results", async () => {
@@ -269,6 +269,7 @@ test("checkout delivery serviceability returns only sanitized carrier fields and
           raw: { secretCarrierPayload: true },
         };
       },
+      estimateTransitDays: async () => 1,
     } as any,
   );
 
@@ -279,9 +280,12 @@ test("checkout delivery serviceability returns only sanitized carrier fields and
   assert.deepEqual(first, {
     pin: "500001",
     serviceable: true,
+    cod: false,
     city: "Hyderabad",
     district: "Hyderabad",
     stateCode: "TG",
+    estimatedDeliveryDate: null,
+    estimatedTransitDays: 1,
   });
   assert.deepEqual(second, first);
   assert.equal(calls, 1);
@@ -381,4 +385,69 @@ test("a verified customer can adopt the same browser-session cart at purchase", 
   assert.equal(f.state().orders[0].userId, "user-1");
   assert.equal(f.state().cart.userId, "user-1");
   assert.equal(f.state().wallet.reservedPaise, 4000);
+});
+
+
+for (const [price, shipping] of [[100,0],[99900,0],[149899,0],[149900,0],[149901,0],[200000,0]]) {
+  test(`zero shipping at ${price} paise persists and charges Razorpay once`, async () => {
+    const f = fixture({ price });
+    const payload = input({ expectedTotalPaise: price, expectedPayableTotalPaise: price + shipping });
+    const first = await f.service.prepare(payload); const second = await f.service.prepare(payload);
+    assert.equal(first.shippingPaise, shipping); assert.equal(first.totalPaise, price + shipping); assert.equal(first.amountPaise, price + shipping);
+    assert.equal(second.orderNumber, first.orderNumber); assert.equal(f.state().orders[0].shippingPaise, shipping);
+    assert.equal(f.state().payments[0].amountPaise, price + shipping);
+    assert.equal(f.calls.filter(c => c.action === 'razorpay.createOrder').length, 1);
+  });
+}
+test('quantity total keeps shipping zero using the whole merchandise subtotal', async () => {
+  const f = fixture({ price: 74950, quantity: 2 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 149900, expectedPayableTotalPaise: 149900 }));
+  assert.equal(result.shippingPaise, 0); assert.equal(result.totalPaise, 149900);
+});
+test('rewards do not change free shipping eligibility', async () => {
+  const f = fixture({ price: 149900 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 149900, expectedPayableTotalPaise: 149900, walletPaise: 50000 }), auth);
+  assert.equal(result.shippingPaise, 0); assert.equal(result.amountPaise, 99900);
+});
+test('rewards can cover the entire order with zero shipping atomically', async () => {
+  const f = fixture({ price: 100000 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 100000, walletPaise: 100000 }), auth);
+  assert.equal(result.provider, 'WALLET'); assert.equal(result.shippingPaise, 0); assert.equal(result.amountPaise, 0);
+  assert.equal(f.calls.some(c => c.action === 'razorpay.createOrder'), false);
+});
+test('omitted or manipulated client shipping never controls the server charge', async () => {
+  const f = fixture({ price: 100000 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, shippingPaise: 9900, totalPaise: 109900 }));
+  assert.equal(result.amountPaise, 100000); assert.equal(result.shippingPaise, 0);
+});
+test('stale payable quote is rejected before stock or payment writes', async () => {
+  const f = fixture({ price: 100000 });
+  await assert.rejects(f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 109900 })), /Shipping or prices changed/);
+  assert.equal(f.state().orders.length, 0); assert.equal(f.state().inventory.reserved, 0);
+  assert.equal(f.calls.some(c => c.action === 'razorpay.createOrder'), false);
+});
+for (const phone of ['abc9876543210','98+76543210','++919876543210','987 6543210','(987)6543210','1234567','1234567890123456','+']) {
+  test(`invalid phone ${phone} is rejected without order writes`, async () => {
+    const f = fixture(); await assert.rejects(f.service.prepare(input({ customerPhone: phone })), /valid mobile number/);
+    assert.equal(f.state().orders.length, 0);
+  });
+}
+
+async function withCod(run: () => Promise<void>) { const before=process.env.HIDI_COD_ENABLED; process.env.HIDI_COD_ENABLED="true"; try { await run(); } finally { if(before===undefined) delete process.env.HIDI_COD_ENABLED; else process.env.HIDI_COD_ENABLED=before; } }
+test("COD confirms unpaid order with shipping and consumes inventory once without gateway", () => withCod(async () => {
+ const f=fixture({price:100000}); const payload=input({paymentMethod:"COD",expectedTotalPaise:100000,expectedPayableTotalPaise:100000});
+ const first=await f.service.prepare(payload); const second=await f.service.prepare(payload);
+ assert.equal(first.provider,"COD"); assert.equal(first.confirmed,true); assert.equal(first.captured,false); assert.equal(first.amountPaise,100000); assert.equal(first.shippingPaise,0); assert.equal(second.orderNumber,first.orderNumber);
+ assert.equal(f.state().payments[0].status,"CREATED"); assert.equal(f.state().orders.length,1); assert.equal(f.state().payments.length,1); assert.equal(f.state().inventory.onHand,9); assert.equal(f.state().inventory.reserved,0); assert.equal(f.state().reservations[0].status,"CONSUMED"); assert.equal(f.state().cart.items.length,0); assert(!f.calls.some(c=>c.action.startsWith("razorpay.")));
+}));
+test("COD fails before order or stock mutation for unserviceable or unavailable carrier", () => withCod(async () => {
+ for (const options of [{cod:false},{carrierFailure:true}]) { const f=fixture(options); await assert.rejects(f.service.prepare(input({paymentMethod:"COD"})),/Cash on delivery/); assert.equal(f.state().orders.length,0); assert.equal(f.state().inventory.onHand,10); }
+}));
+test("COD cannot redeem rewards or reuse an online payment token", () => withCod(async () => {
+ const f=fixture(); await assert.rejects(f.service.prepare(input({paymentMethod:"COD",walletPaise:4000}),auth),/online payment/);
+ await f.service.prepare(input()); await assert.rejects(f.service.prepare(input({paymentMethod:"COD"})),/Payment method changed/);
+}));
+test("COD switch off and unsupported payment method are rejected", async () => {
+ const before=process.env.HIDI_COD_ENABLED; delete process.env.HIDI_COD_ENABLED;
+ try { const f=fixture(); await assert.rejects(f.service.prepare(input({paymentMethod:"COD"})),/temporarily unavailable/); await assert.rejects(f.service.prepare(input({paymentMethod:"BAD"})),/supported payment/); assert.equal(f.state().orders.length,0); } finally {if(before!==undefined) process.env.HIDI_COD_ENABLED=before;}
 });

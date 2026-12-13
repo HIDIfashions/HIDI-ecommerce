@@ -1,6 +1,7 @@
-import type { ProductRecord, ProductVariant } from "@/lib/admin-products-contract";
-import { productSlug, rupeesToPaise } from "@/lib/admin-products-contract";
-import type { SheetRow } from "@/lib/hidi-spreadsheet";
+import type { ProductRecord, ProductVariant } from "./admin-products-contract";
+import { productSlug, rupeesToPaise } from "./admin-products-contract";
+import type { SheetRow } from "./hidi-spreadsheet";
+import { validateImageSkuRows } from "../../../deploy/admin-tools/image-sku-client.mjs";
 
 export type BulkProductMode = "NEW" | "STOCK";
 export type BulkProductRow = {
@@ -21,6 +22,7 @@ export type BulkProductRow = {
   weightGrams: string;
   openingQty: number;
   sku: string;
+  imageSku?: string;
   errors: string[];
 };
 export type ReceiptCsvRow = { rowNumber: number; sku: string; acceptedQuantity: string; rejectedQuantity: string; unitCostRupees: string; errors: string[] };
@@ -41,6 +43,15 @@ function canonical(value: string) { return value.normalize("NFKC").trim().replac
 export function comboKey(color: string, size: string) { return `${canonical(color)}\u0000${canonical(size)}`; }
 export function skuKey(value: string) { return value.normalize("NFKC").trim().toUpperCase(); }
 
+export function importDetails(row: BulkProductRow, product: ProductRecord, categoryId: string | null) {
+  const payload = { name: row.productName, slug: product.slug, categoryId: row.category ? categoryId : product.categoryId,
+    collectionIds: product.collections.map(value => value.collectionId), expectedUpdatedAt: product.updatedAt,
+    shortDescription: row.shortDescription || product.shortDescription || null, description: row.description || product.description || null,
+    fabric: row.fabric || product.fabric || null, care: row.care || product.care || null };
+  return payload.name !== product.name || payload.categoryId !== product.categoryId || payload.shortDescription !== product.shortDescription ||
+    payload.description !== product.description || payload.fabric !== product.fabric || payload.care !== product.care ? payload : null;
+}
+
 export function normalizeProductRows(sheet: SheetRow[]): BulkProductRow[] {
   const rows = sheet.map((raw, index) => {
     const productName = take(raw, "product_name", "product");
@@ -54,7 +65,7 @@ export function normalizeProductRows(sheet: SheetRow[]): BulkProductRow[] {
       description: take(raw, "description"), fabric: take(raw, "fabric"), care: take(raw, "care", "wash_care"),
       color: take(raw, "color", "colour"), colorHex: take(raw, "color_hex", "colour_hex"), size: take(raw, "size").toUpperCase(),
       sellingPrice: take(raw, "selling_price", "price"), mrp: take(raw, "mrp"), weightGrams: take(raw, "weight_grams", "weight"),
-      openingQty: 0, sku, errors: [],
+      openingQty: 0, sku, imageSku: skuKey(take(raw, "image_sku", "photo_sku", "image_code", "photo_code")), errors: [],
     };
     try { row.openingQty = whole(take(raw, "opening_qty", "quantity", "qty"), "Opening quantity"); } catch (e) { row.errors.push(e instanceof Error ? e.message : "Invalid opening quantity."); }
     if (mode === "STOCK") {
@@ -73,12 +84,12 @@ export function normalizeProductRows(sheet: SheetRow[]): BulkProductRow[] {
     }
     return row;
   });
-  const productShape = new Map<string, { row: number; name: string; category: string; shortDescription: string; fabric: string; care: string }>();
+  const productShape = new Map<string, { row: number; name: string; category: string; shortDescription: string; description: string; fabric: string; care: string }>();
   for (const row of rows) if (row.mode === "NEW" && row.productSlug) {
     const existing = productShape.get(row.productSlug);
-    const shape = { row: row.rowNumber, name: canonical(row.productName), category: canonical(row.category), shortDescription: canonical(row.shortDescription), fabric: canonical(row.fabric), care: canonical(row.care) };
+    const shape = { row: row.rowNumber, name: canonical(row.productName), category: canonical(row.category), shortDescription: canonical(row.shortDescription), description: row.description.trim(), fabric: canonical(row.fabric), care: canonical(row.care) };
     if (!existing) productShape.set(row.productSlug, shape);
-    else if (existing.name !== shape.name || existing.category !== shape.category || existing.shortDescription !== shape.shortDescription || existing.fabric !== shape.fabric || existing.care !== shape.care) row.errors.push(`Product-level fields differ from row ${existing.row} for the same product_slug.`);
+    else if (existing.name !== shape.name || existing.category !== shape.category || existing.shortDescription !== shape.shortDescription || existing.description !== shape.description || existing.fabric !== shape.fabric || existing.care !== shape.care) row.errors.push(`Product-level fields differ from row ${existing.row} for the same product_slug.`);
   }
   const combinations = new Map<string, number>(); const stockSkus = new Map<string, number>();
   for (const row of rows) {
@@ -92,7 +103,7 @@ export function normalizeProductRows(sheet: SheetRow[]): BulkProductRow[] {
       else stockSkus.set(key, row.rowNumber);
     }
   }
-  return rows;
+  return validateImageSkuRows(rows);
 }
 
 export function normalizeReceiptRows(sheet: SheetRow[]): ReceiptCsvRow[] {

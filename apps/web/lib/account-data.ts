@@ -1,4 +1,5 @@
 import { BROWSER_API_URL } from "@/lib/browser-api";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 import { getAccessToken } from "@/lib/supabase-auth";
 
 export type AccountCustomer = {
@@ -65,6 +66,7 @@ export type AccountOrder = {
   subtotalPaise?: number;
   discountPaise?: number;
   shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   taxPaise?: number;
   totalPaise: number;
   walletAppliedPaise?: number;

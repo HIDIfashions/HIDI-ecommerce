@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { type ApiProduct } from "@/lib/api";
 import { WishlistButton } from "@/components/wishlist-button";
 import Link from "next/link";
+import { ShoppingBag, X } from "lucide-react";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, compareSizes } from "@/lib/product-card-utils";
 import { PRODUCT_VARIANT_EVENT, publishProductSelection, type ProductVariantSelection } from "@/lib/product-sharing";
 import styles from "./add-to-cart.module.css";
+import { pdpInformation } from "@/lib/pdp-information";
 
 export { PRODUCT_VARIANT_EVENT } from "@/lib/product-sharing";
 
@@ -42,9 +44,12 @@ export function AddToCart({ product }: { product: ApiProduct }) {
   const [variantId, setVariantId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [pickerIntent, setPickerIntent] = useState<"bag" | "checkout" | null>(null);
+  const pickerRef = useRef<HTMLDialogElement>(null);
   const [unavailable, setUnavailable] = useState<string[]>([]);
   const writing = useRef(false);
   const selected = sizes.find(v => v.id === variantId && v.available > 0 && !unavailable.includes(v.id));
+  const canChooseSize = product.inStock && sizes.some(v => v.available > 0 && !unavailable.includes(v.id));
   const price = cardPrice(sizes, selected?.id ?? "", product.minPricePaise);
   const [busyAction, setBusyAction] = useState<"add" | "buy" | null>(null);
   const [fitHelp, setFitHelp] = useState(false);
@@ -82,26 +87,41 @@ export function AddToCart({ product }: { product: ApiProduct }) {
   );
   const hasVerifiedFit = visibleFitMeasurements.length > 0;
 
-  async function add(destination: "bag" | "checkout" = "bag") {
+  useEffect(() => {
+    const dialog = pickerRef.current;
+    if (!dialog) return;
+    const previousOverflow = document.body.style.overflow;
+    if (pickerIntent) document.body.style.overflow = "hidden";
+    if (pickerIntent && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLButtonElement>("[data-size-choice]:not(:disabled)")?.focus();
+    } else if (!pickerIntent && dialog.open) dialog.close();
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [pickerIntent]);
+
+  async function add(destination: "bag" | "checkout" = "bag", requestedVariant?: ApiProduct["variants"][number]) {
     if (writing.current || !product.inStock) return;
-    if (!selected) { setError("Please select an available size."); return; }
+    const choice = requestedVariant ?? selected;
+    if (!choice) { setError(""); setPickerIntent(destination); return; }
+    if (choice.color !== color || choice.available < 1 || unavailable.includes(choice.id)) return;
     writing.current = true;
     setBusyAction(destination === "checkout" ? "buy" : "add"); setMessage(""); setError("");
     try {
-      await addCatalogueVariant(selected.id);
+      await addCatalogueVariant(choice.id);
       if (destination === "checkout") router.push("/checkout");
-      else setMessage(`Size ${selected.size} · ${selected.color} added to your bag.`);
+      else setMessage(`Size ${choice.size} · ${choice.color} added to your bag.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn’t confirm the update. Check your bag before trying again.");
       if (cause instanceof CatalogCartError && cause.refreshCatalogue) {
-        setUnavailable(current => [...current, selected.id]); setVariantId("");
+        setUnavailable(current => [...current, choice.id]); setVariantId("");
         publishProductSelection({ slug: product.slug, variantId: "", color }); router.refresh();
       }
     } finally { writing.current = false; setBusyAction(null); }
   }
 
   return (
-    <div>
+    <div className="pdp-purchase">
+      <p className={styles.selectionSummary} aria-hidden="true">{color}{selected ? ` · Size ${selected.size}` : " · Select a size below"}</p>
       {colors.length > 1 && <>
         <div className="size-row-title"><strong>Colour</strong></div>
         <div className="colour-options">
@@ -116,7 +136,7 @@ export function AddToCart({ product }: { product: ApiProduct }) {
         </div>
       </>}
       <div className="size-row-title">
-        <strong>HIDI Fit</strong>
+        <strong>Select size</strong>
         <button type="button" aria-expanded={fitHelp} aria-controls={fitHelpId} onClick={() => setFitHelp((value) => !value)}>
           Size &amp; fit guide
         </button>
@@ -164,13 +184,23 @@ export function AddToCart({ product }: { product: ApiProduct }) {
             </>
           ) : (
             <div className={styles.fitPending}>
-              <strong>Verified measurements are not published for this style yet.</strong>
-              <p>HIDI will not estimate garment measurements. Compare a similar garment you own with the measurements when available. Size labels alone do not confirm fit.</p>
+              <strong>Size measurements are awaiting confirmation.</strong>
+              <p>For help choosing a size, compare a garment that fits you well and contact HIDI with your preferred fit.</p>
             </div>
           )}
+          <div className={styles.fitAdvice}>
+            <h3>How to compare your fit</h3>
+            <ol>
+              <li>Lay a similar, well-fitting garment flat without stretching it.</li>
+              <li>Measure chest, waist and hip widths across the garment. Double each flat width when comparing a full circumference.</li>
+              <li>Measure shoulder, sleeve and garment length directly; do not double these lengths.</li>
+              <li>Compare measurements in the same units. Body measurements and finished-garment measurements are different.</li>
+            </ol>
+            <Link href="/contact">Ask HIDI about fit</Link>
+          </div>
         </section>
       )}
-      <div className="sizes">
+      <div className="sizes" id={fitHelpId + "-sizes"} role="group" aria-label="Select size">
         {sizes.map((variant) => (
           <button
             key={variant.id}
@@ -188,15 +218,15 @@ export function AddToCart({ product }: { product: ApiProduct }) {
         <button
           className={styles.addButton}
           type="button"
-          disabled={busyAction !== null || !product.inStock || !selected}
+          disabled={busyAction !== null || !canChooseSize}
           onClick={() => void add("bag")}
         >
-          {busyAction === "add" ? "Adding…" : "Add to Cart"}
+          <ShoppingBag size={17} aria-hidden="true" />{busyAction === "add" ? "Adding…" : "Add to Cart"}
         </button>
         <button
           className={styles.buyButton}
           type="button"
-          disabled={busyAction !== null || !product.inStock || !selected}
+          disabled={busyAction !== null || !canChooseSize}
           onClick={() => void add("checkout")}
         >
           {busyAction === "buy" ? "Opening checkout…" : "Buy Now"}
@@ -208,9 +238,28 @@ export function AddToCart({ product }: { product: ApiProduct }) {
       <p className="inline-message pdp-add-message" role="status" aria-live="polite">{message}</p>
       {error && <p className="inline-message" role="alert">{error} <Link href="/cart">Review your bag</Link></p>}
 
+      <dialog ref={pickerRef} className={styles.sizePicker} aria-labelledby={fitHelpId + "-picker-title"}
+        onCancel={() => setPickerIntent(null)} onClick={event => { if (event.target === event.currentTarget) setPickerIntent(null); }}>
+        <div className={styles.pickerHeading}>
+          <h2 id={fitHelpId + "-picker-title"}>Choose your size</h2>
+          <button type="button" aria-label="Close size picker" onClick={() => setPickerIntent(null)}><X size={20} aria-hidden="true" /></button>
+        </div>
+        <p className={styles.pickerProduct}>{pdpInformation(product).title}</p>
+        <p className={styles.pickerIntent}>{pickerIntent === "checkout" ? "Select a size to continue to checkout." : "Select a size to add this item to your bag."}</p>
+        <div className={styles.pickerSizes} role="group" aria-label="Available sizes">
+          {sizes.map(variant => <button key={variant.id} type="button" data-size-choice={variant.size}
+            disabled={busyAction !== null || !product.inStock || variant.available < 1 || unavailable.includes(variant.id)}
+            aria-label={`${variant.size}, ${money(variant.pricePaise)}${variant.available < 1 || unavailable.includes(variant.id) ? ", unavailable" : ""}`}
+            onClick={() => { const destination = pickerIntent; if (!destination) return; selectVariant(variant); setPickerIntent(null); void add(destination, variant); }}>
+            <strong>{variant.size}</strong><small>{money(variant.pricePaise)}</small>
+          </button>)}
+        </div>
+        <p className={styles.pickerHelp}>Choose your size before continuing. No size is selected automatically.</p>
+      </dialog>
+
       <div className={styles.mobileBar} aria-label="Mobile purchase actions">
         <div className={styles.mobilePrice}>
-          <span>{selected ? "Selected" : price.from ? "From" : "Price"}</span>
+          <span>{selected ? `Size ${selected.size}` : price.from ? "From" : "Price"}</span>
           <strong>{money(price.pricePaise)}</strong>
         </div>
         <div className={styles.mobileWishlist}>
@@ -220,15 +269,15 @@ export function AddToCart({ product }: { product: ApiProduct }) {
           <button
             className={styles.mobileAdd}
             type="button"
-            disabled={busyAction !== null || !product.inStock || !selected}
+            disabled={busyAction !== null || !canChooseSize}
             onClick={() => void add("bag")}
           >
-            {busyAction === "add" ? "Adding…" : "Add to Cart"}
+            <ShoppingBag size={17} aria-hidden="true" />{busyAction === "add" ? "Adding…" : !canChooseSize ? "Sold out" : "Add to Cart"}
           </button>
           <button
             className={styles.mobileBuy}
             type="button"
-            disabled={busyAction !== null || !product.inStock || !selected}
+            disabled={busyAction !== null || !canChooseSize}
             onClick={() => void add("checkout")}
           >
             {busyAction === "buy" ? "Opening…" : "Buy Now"}

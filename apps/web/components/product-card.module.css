@@ -114,10 +114,11 @@
   min-height: 24px;
   margin-top: 5px;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 7px;
-  white-space: nowrap;
+  gap: 3px 7px;
+  white-space: normal;
+  max-width: 100%;
   font-family: var(--font-sans);
   font-size: var(--type-ui);
   line-height: 1.4;
@@ -308,8 +309,8 @@
 }
 
 .added {
-  background: #8f6531 !important;
-  border-color: #8f6531 !important;
+  background: var(--card-brand) !important;
+  border-color: var(--card-brand) !important;
   color: #fff8ef !important;
 }
 
@@ -425,6 +426,8 @@
 }
 
 .mobileSheet {
+  --card-brand: var(--hidi-mulberry-clay, #591d20);
+  --card-brand-deep: var(--hidi-mulberry-clay-deep, #461416);
   position: relative;
   width: 100%;
   max-height: 88dvh;
@@ -657,8 +660,8 @@
 
 .mobileSheetAdd {
   margin-right: 6px;
-  background: #fffaf5;
-  color: var(--card-brand);
+  background: var(--card-brand);
+  color: #fff8ef;
 }
 
 .mobileSheetBuy {
@@ -740,7 +743,7 @@
   }
 
   .saving {
-    display: none;
+    display: inline-block;
   }
 
   .desktopQuickShop,
@@ -751,8 +754,8 @@
   .mobileImageHeart {
     top: 8px;
     right: 8px;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   .mobileImageHeart svg {
@@ -792,7 +795,11 @@
 
 @media (min-width: 621px) {
   .mobileSheetBackdrop {
-    display: none;
+    place-items: center;
+  }
+  .mobileSheet {
+    max-width: 520px;
+    border-radius: 8px;
   }
 }
 
@@ -879,3 +886,37 @@
 /* Product names and prices share the same scale on every viewport. */
 .card .name, .card .priceRow { font-size: var(--type-ui); }
 .card .mobileQuickAdd { width: auto; max-width: calc(100% - 20px); padding: 8px 12px; letter-spacing: .04em; }
+
+.card .mobileQuickAdd {
+  position: absolute;
+  inset: auto 10px 10px auto;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: none;
+  border: 1px solid rgba(89,29,32,.18);
+  border-radius: 4px;
+  background: rgba(255,248,239,.96);
+  color: var(--card-brand);
+  cursor: pointer;
+}
+.card .mobileQuickAdd:disabled { opacity: .55; cursor: not-allowed; }
+.card .mobileQuickAdd:focus-visible { outline: 2px solid var(--card-brand); outline-offset: 3px; }
+
+/* Approved purchase palette. */
+.addButton, .mobileAddButton, .mobileSheetAdd { background: #e8d8c4 !important; border-color: #d6c1a7 !important; color: #591d20 !important; }
+.buyButton, .mobileBuyButton, .mobileSheetBuy { background: linear-gradient(104deg, #642326 0%, #591d20 54%, #4b1719 100%) !important; border-color: #591d20 !important; color: #fff8ef !important; }
+.error, .mobileSheetError { color: #b42318 !important; font-size: 12px !important; line-height: 1.45 !important; }
+.card [role="alert"] { color: #b42318 !important; font-size: 12px !important; line-height: 1.45 !important; }
+@media (max-width: 620px) {
+  :global([class*="collection-browser_gridOne__"]) .mobileInlineShop { display: none !important; }
+  :global([class*="collection-browser_gridOne__"]) .desktopQuickShop { display: block !important; max-height: none !important; opacity: 1 !important; overflow: visible !important; transform: none !important; }
+  :global([class*="collection-browser_gridOne__"]) .actions { display: grid; grid-template-columns: 1.65fr 1fr; gap: 8px; margin-top: 15px; }
+  :global([class*="collection-browser_gridOne__"]) :is(.addButton, .buyButton) { min-width: 0; min-height: 48px; padding: 10px 8px; font-size: 13px; }
+  :global([class*="collection-browser_gridOne__"]) .wishButton { display: none !important; }
+}

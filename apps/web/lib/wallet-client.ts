@@ -1,6 +1,7 @@
 import { getAccessToken, getStoredSession } from "@/lib/supabase-auth";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
+import type { SilverCoinGift } from "@/lib/silver-coin-gift";
 const API = BROWSER_API_URL;
 export const walletEnabled = process.env.NEXT_PUBLIC_WALLET_ENABLED === "true";
 export const WALLET_UPDATED_EVENT = "hidi-wallet-updated";
@@ -24,7 +25,13 @@ export function walletAccountId(): string | null {
 }
 
 export function formatWalletPaise(paise: number) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
+  const fractionDigits = paise % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(paise / 100);
 }
 
 export function walletAmountPaise(input: string, availablePaise: number, totalPaise: number): number | null {
@@ -65,13 +72,16 @@ export async function getWalletSummary(expectedUserId: string, signal: AbortSign
 }
 
 export type PreparedCheckout = {
-  provider: "WALLET" | "RAZORPAY";
+  provider: "WALLET" | "RAZORPAY" | "COD";
+  confirmed?: boolean;
   captured: boolean;
   orderNumber: string;
   status: string;
   amountPaise: number;
   totalPaise: number;
   subtotalPaise: number;
+  shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   walletAppliedPaise: number;
   currency: string;
   razorpayKeyId?: string;
@@ -94,7 +104,8 @@ export function parsePreparedCheckout(data: unknown): PreparedCheckout {
   if (!value || typeof value.orderNumber !== "string" || !value.orderNumber || typeof value.captured !== "boolean" || typeof value.status !== "string" ||
       [value.amountPaise, value.totalPaise, value.subtotalPaise, value.walletAppliedPaise].some((amount) => !Number.isSafeInteger(amount) || (amount as number) < 0) ||
       value.amountPaise! + value.walletAppliedPaise !== value.totalPaise || value.currency !== "INR" ||
-      (value.provider !== "WALLET" && value.provider !== "RAZORPAY") ||
+      (value.provider !== "WALLET" && value.provider !== "RAZORPAY" && value.provider !== "COD") ||
+      (value.provider === "COD" && (value.confirmed !== true || !["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"].includes(value.status) || value.amountPaise! <= 0 || value.walletAppliedPaise !== 0)) ||
       (value.provider === "WALLET" && (value.captured !== true || value.amountPaise !== 0 || value.walletAppliedPaise !== value.totalPaise)) ||
       (value.provider === "RAZORPAY" && (value.amountPaise! <= 0 || typeof value.razorpayKeyId !== "string" || typeof value.providerOrderId !== "string"))) {
     throw new Error("We couldn’t confirm the payment details. Please retry this checkout before starting a new order.");

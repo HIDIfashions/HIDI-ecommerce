@@ -35,3 +35,44 @@ Create requests carry a stable request UUID so a network retry can return the al
 ## Not included in this release
 
 Bulk catalogue import, image deletion/reordering, new collection creation, tax/invoicing fields, advanced staff roles, and a persisted browser draft cache are not implemented. These are not required for the create-product → receive-stock workflow. Photos still depend on the previous upload feature and its storage configuration.
+
+
+## Product Preview & Edit
+
+Open `/admin/product-preview`, or use **Preview & edit text** on a product row or product editor. The catalogue is paginated and searchable across published, draft and archived products. Existing Quick Fill and bulk import remain available.
+
+Choose a dress to load its saved name, short description, description, material and care. The preview updates as text changes; photo thumbnails switch between the product and SKU photographs. Mobile and desktop layout modes show the formatted copy with existing prices, colours and sizes. Included pieces, fit, lining and model notes continue to use the existing labelled description lines (`Includes:`, `Fit:`, `Lining:`, `Model:`).
+
+Formatting supports paragraphs, line breaks, `**bold**`, `*italic*`, `# Heading`, `- bullets` and `1. numbered lists`. HTML and links are escaped. The admin and storefront use identical restricted renderer code, verified by a parity test. Arbitrary fonts, colours and raw HTML are intentionally outside this formatting format.
+
+**Save product text** explicitly writes the five copy fields and retains category and collection assignments, with the existing `expectedUpdatedAt` concurrency guard. Prices, SKUs, stock, photographs and publication state are omitted from this request. A conflict or expired session retains the draft for review. Switching products and leaving the page warn about unsaved changes. Saving text on an ACTIVE product changes its published copy immediately after this feature is deployed; it is not a separate content publishing workflow.
+
+For local review, run `node deploy/product-preview/preview.mjs` from the repository root and open `http://127.0.0.1:4318/admin/product-preview`. This sandbox loads the 54-product saved storefront catalogue from `../seo-preparation/merchant-products-detail.json`. If unavailable, it falls back to the 69-product supplier snapshot and its local photographs. It does not represent current production data. Edits are stored only in process memory and disappear when the sandbox restarts. The sandbox module is for local review only and must not be deployed as the production API.
+
+Validation commands:
+
+```sh
+node --test tests/product-copy.test.mjs tests/admin-quick-tools.test.mjs tests/admin-product-bulk.test.mjs tests/bulk-publication.test.mjs tests/product-upload-model.test.mjs tests/product-upload-engine.test.mjs
+node --import ./apps/api/node_modules/tsx/dist/loader.mjs --test tests/admin-rbac.test.ts tests/product-skn-collections.test.ts tests/product-skn-main-photo.test.ts
+node tests/product-preview.browser.mjs
+```
+
+The browser script defaults to Chromium. Set `HIDI_BROWSER_ENGINES=chromium,firefox,webkit` on a host where all three engines can launch. It exercises 320, 375, 768 and 1440px viewports. Browser evidence is written under `evidence/product-preview/`.
+
+The owner approved deployment after preview. The guarded release composes a small overlay onto the freshly captured production web image. It retains the compiled storefront and adds the shared copy renderer, formatted PDP layer, colour placement and editor links; matching Next source components are also included for future rebuilds. Release assets: `handler.mjs`, `navigation.js`, `product-quick-fill.html`, `product-preview.html`, `product-preview.css`, `product-preview.mjs`, `product-copy.mjs`. Retain the remaining existing admin assets. No database migration is required. Do not run an older release-specific patch or deploy the sandbox. Capture a fresh production baseline and prepare a guarded candidate with rollback before deployment.
+
+
+### Photo framing and deployment regression
+
+The individually reviewed Royal Blue main photograph uses a 3:4 portrait frame, with the image positioned at 50% horizontally and 80% vertically. This removes the preview's contain bands and tightens the background around the model. Original image files, image order and the full-photo inspection viewer are retained. In the backend preview choose **Full original photo** to inspect the entire image; all other photographs default to their original framing. **Try portrait framing** is a local preview option; applying it to another live photograph requires an individually reviewed display preset. Backend display images use the existing image optimiser rather than downloading the full-resolution files.
+
+`deploy/product-preview/release.py` captures the current ready API and web states, retains an exact-digest registry backup, composes and fingerprints an eleven-file web overlay, and requires the actual candidate to pass browser regression before publishing or changing the live revision. An owned failed rollout restores the captured image without overwriting independent application changes. The release does not change database schema, product records, Blob content, app configuration or the API image.
+
+The candidate and post-deployment browser suites cover the editor with intercepted staff API fixtures, formatting, save/reload, retained stock/pricing/collections/status, conflict recovery, paging, portrait framing, full-original inspection and public commerce pages in Chromium, Firefox and WebKit at 375px and 1440px. Live staff saves and empty-cart reads use isolated browser fixtures, so these tests do not modify real catalogue records or create shopping sessions. Public-page browser checks track fetch/XHR application API requests and explicitly verify the primary photograph. They wait for those app requests to settle before navigation; background media transfers are allowed to continue. This avoids WebKit reporting abandoned fetches as access-control errors without requiring all collection videos/images to be idle. The collection-to-product keyboard path verifies formatting across client navigation, with reduced motion for deterministic functional checks. The live HTTP checks separately verify the real API's unauthenticated access boundaries and exact deployed asset bytes.
+
+
+The same restricted renderer is used for description, material/care, the at-a-glance summary and labelled specifications. The visible selection summary stays beside fit controls; the price region retains an assistive announcement containing the exact colour, size and SKU so price/selection updates stay accessible and existing selection contracts remain intact.
+
+The initial product release recorded a pre-existing pricing-note hydration race on `/cart` and `/checkout`. The checkout-hydration repair keeps that explanation in the pricing banner outside React-owned page content, with fixed-header clearance. Its candidate and live suites require zero runtime errors, including delayed React startup; no historical warning allowance is supplied to the product regression probe. Historical baseline-reproduction helpers remain evidence for the old issue and should not be used as a pass requirement after the repair. Product DOM enhancements still wait for the native product-hydration marker.
+
+The wider Windows source-browser run passed 124/125 existing cases. WebKit `CART-01` (homepage Quick Add keyboard focus) also fails unchanged commit `8cb1bf1` in a separate production build; its component and focus helper are unchanged by this feature. This baseline issue remains documented separately from the editor release gates.

@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { productIdForSkn, productSknMap, withProductSkn } from "./product-skn.js";
 import {
   canonical, identifier, makeSku, MAX_VARIANTS, only, parseAddVariants, parseCreate, parseEdit,
-  parseStatus, parseVariantEdit, ProductInputError, record, slugify, text,
+  parseStatus, parseVariantEdit, parseDelete, parseDeleteCleanup, productMediaKeys, isDeletedProduct, deletedProductPredicate, DELETED_PRODUCT_SLUG_PREFIX, ProductInputError, record, slugify, text,
   type MatrixInput, type ProductFields,
 } from "./product-input.js";
 
@@ -67,24 +68,28 @@ export class AdminProductsService {
     const page = Number(pageValue ?? "1");
     if (!Number.isInteger(page) || page < 1 || page > 10000) throw new BadRequestException("Invalid page.");
     const search: Prisma.ProductWhereInput[] = query ? [
-      { name: { contains: query, mode: "insensitive" } },
-      { slug: { contains: query, mode: "insensitive" } },
-      { variants: { some: { sku: { contains: query, mode: "insensitive" } } } },
+      { name: { contains: query } },
+      { slug: { contains: query } },
+      { variants: { some: { sku: { contains: query } } } },
     ] : [];
     const suffix = barcodeSuffix(query);
     if (suffix) search.push({ variants: { some: { id: { endsWith: suffix } } } });
+    const sknSearch = /^\d{5}$/.test(query);
+    const sknProductId = sknSearch ? await productIdForSkn(this.prisma, query) : null;
     const where: Prisma.ProductWhereInput = {
-      ...(status && status !== "ALL" ? { status: status as "DRAFT" | "ACTIVE" | "ARCHIVED" } : {}),
-      ...(query ? { OR: search } : {}),
+      ...(status && status !== "ALL" ? { status } : {}),
+      NOT: deletedProductPredicate(),
+      ...(sknSearch ? { id: sknProductId ?? "__hidi_unknown_skn__" } : query ? { OR: search } : {}),
     };
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({ where, include: detailInclude, skip: (page - 1) * 20, take: 20, orderBy: [{ updatedAt: "desc" }, { id: "asc" }] }),
       this.prisma.product.count({ where }),
     ]);
+    const skns = await productSknMap(this.prisma, products.map(product => product.id));
     return {
       page, pageSize: 20, total,
       items: products.map(p => ({
-        id: p.id, name: p.name, slug: p.slug, status: p.status, category: p.category?.name ?? null,
+        id: p.id, skn: skns.get(p.id)!, name: p.name, slug: p.slug, status: p.status, category: p.category?.name ?? null,
         updatedAt: p.updatedAt, variantCount: p.variants.length,
         onHand: p.variants.reduce((n, v) => n + (v.inventory?.onHand ?? 0), 0),
         imageUrl: p.images[0]?.url ?? p.variants.find(v => v.images.length)?.images[0]?.url ?? null,
@@ -102,11 +107,11 @@ export class AdminProductsService {
       ...(status && status !== "ALL" ? { status: status as "DRAFT" | "ACTIVE" | "ARCHIVED" } : {}),
     };
     const search: Prisma.ProductVariantWhereInput[] = query ? [
-      { sku: { contains: query, mode: "insensitive" } },
-      { color: { contains: query, mode: "insensitive" } },
-      { size: { contains: query, mode: "insensitive" } },
-      { product: { is: { name: { contains: query, mode: "insensitive" } } } },
-      { product: { is: { slug: { contains: query, mode: "insensitive" } } } },
+      { sku: { contains: query } },
+      { color: { contains: query } },
+      { size: { contains: query } },
+      { product: { is: { name: { contains: query } } } },
+      { product: { is: { slug: { contains: query } } } },
     ] : [];
     const suffix = barcodeSuffix(query);
     if (suffix) search.push({ id: { endsWith: suffix } });
@@ -170,7 +175,103 @@ export class AdminProductsService {
     };
   }
 
-  get(productId: string) { return this.find(this.prisma, id(productId)); }
+  async get(productId: string) {
+    const product = await this.find(this.prisma, id(productId));
+    if (isDeletedProduct(product)) throw new NotFoundException("Product has been deleted.");
+    return withProductSkn(this.prisma, product);
+  }
+
+  async getDeletion(productId: string) {
+    const product = await this.find(this.prisma, id(productId));
+    if (!isDeletedProduct(product)) throw new ConflictException("This product has not been deleted.");
+    const pendingMediaCount = product.images.length + product.variants.reduce((sum, variant) => sum + variant.images.length, 0);
+    return { productId: product.id, name: product.name, status: "DELETED", updatedAt: product.updatedAt, pendingMediaCount, complete: pendingMediaCount === 0, historyPreserved: true };
+  }
+
+  private requireNotDeleted(product: ProductDetail) {
+    if (isDeletedProduct(product)) throw new ConflictException("This product has been deleted. It cannot be edited or republished.");
+  }
+
+  /** Photo rows remain the durable cleanup queue until storage confirms each result. */
+  private async deletionMedia(tx: DB, product: ProductDetail) {
+    const media = [
+      ...product.images.map(image => ({ kind: "product" as const, id: image.id, url: image.url, storagePath: null as string | null })),
+      ...product.variants.flatMap(variant => variant.images.map(image => ({ kind: "variant" as const, id: image.id, url: image.url, storagePath: image.storagePath }))),
+    ];
+    const sharedUrls = new Set<string>();
+    const sharedPaths = new Set<string>();
+    const sharedKeys = new Set<string>();
+    // Compare lightweight reference projections after decoding object keys. Filtering by
+    // a raw URL can miss a shared object referenced through another CDN or percent encoding.
+    if (media.length) {
+      const [productImages, variantImages] = await Promise.all([
+        tx.productImage.findMany({ where: { productId: { not: product.id }, product: { is: { NOT: deletedProductPredicate() } } }, select: { url: true } }),
+        tx.productVariantImage.findMany({
+          where: { variant: { is: { productId: { not: product.id }, product: { is: { NOT: deletedProductPredicate() } } } } },
+          select: { url: true, storagePath: true },
+        }),
+      ]);
+      for (const image of productImages) {
+        sharedUrls.add(image.url);
+        for (const key of productMediaKeys(image.url)) sharedKeys.add(key);
+      }
+      for (const image of variantImages) {
+        sharedUrls.add(image.url);
+        if (image.storagePath) sharedPaths.add(image.storagePath);
+        for (const key of productMediaKeys(image.url, image.storagePath)) sharedKeys.add(key);
+      }
+    }
+    return media.map(image => ({ ...image, shared: sharedUrls.has(image.url) || Boolean(image.storagePath && sharedPaths.has(image.storagePath)) || productMediaKeys(image.url, image.storagePath).some(key => sharedKeys.has(key)) }));
+  }
+
+  async beginDeletion(productId: string, value: unknown) {
+    const data = input(parseDelete, value); const key = id(productId);
+    return this.write(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Product" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "id" = ${key}`;
+      let product = await this.find(tx, key);
+      if (canonical(data.confirmName) !== canonical(product.name)) throw new BadRequestException("Type this product's name to confirm deletion.");
+      const repeated = isDeletedProduct(product);
+      if (!repeated && product.updatedAt.getTime() !== data.expectedUpdatedAt.getTime()) throw new ConflictException("This product changed after you opened it. Reload before deleting; nothing was deleted.");
+      for (const variant of [...product.variants].sort((a, b) => a.id.localeCompare(b.id))) {
+        const inventory = await tx.$queryRaw<Array<{ reserved: number }>>`SELECT "reserved" FROM "Inventory" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "variantId" = ${variant.id}`;
+        if (inventory.some(row => row.reserved > 0)) throw new ConflictException("This product has reserved pieces. Complete or release those checkouts before deleting it.");
+      }
+      if (await tx.inventoryReservation.count({ where: { variant: { is: { productId: key } }, status: "ACTIVE" } })) throw new ConflictException("This product has an active checkout. Complete or release it before deleting the product.");
+      if (await tx.adminMediaUploadTicket.count({ where: { variant: { is: { productId: key } }, expiresAt: { gt: new Date() }, usedAt: null } })) throw new ConflictException("A photo upload recently started for this product. Wait for its five-minute authorization to expire, then retry deletion.");
+      if (!repeated) {
+        await tx.productVariant.updateMany({ where: { productId: key }, data: { active: false } });
+        await tx.cartItem.deleteMany({ where: { productId: key } });
+        product = await tx.product.update({ where: { id: key }, data: { status: "ARCHIVED", slug: DELETED_PRODUCT_SLUG_PREFIX + Buffer.from(product.id, "utf8").toString("hex"), updatedAt: versionTime(product.updatedAt) }, include: detailInclude });
+      }
+      return {
+        productId: key, name: product.name, status: "DELETED", updatedAt: product.updatedAt,
+        historyPreserved: true, repeated, media: await this.deletionMedia(tx, product),
+      };
+    });
+  }
+
+  async finishDeletionCleanup(productId: string, value: unknown) {
+    const data = input(parseDeleteCleanup, value); const key = id(productId);
+    return this.write(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Product" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "id" = ${key}`;
+      const product = await this.find(tx, key);
+      if (!isDeletedProduct(product)) throw new ConflictException("Delete the product before confirming its photo cleanup.");
+      const productIds = new Set(product.images.map(image => image.id));
+      const variantIds = new Set(product.variants.flatMap(variant => variant.images.map(image => image.id)));
+      // Missing IDs are successful replays; IDs belonging to another product are denied.
+      const [foreignProductImages, foreignVariantImages] = await Promise.all([
+        tx.productImage.count({ where: { id: { in: data.productImageIds }, productId: { not: key } } }),
+        tx.productVariantImage.count({ where: { id: { in: data.variantImageIds }, variant: { is: { productId: { not: key } } } } }),
+      ]);
+      if (foreignProductImages || foreignVariantImages) throw new BadRequestException("Photo cleanup identifiers must belong to the deleted product.");
+      const [products, variants] = await Promise.all([
+        tx.productImage.deleteMany({ where: { productId: key, id: { in: data.productImageIds.filter(value => productIds.has(value)) } } }),
+        tx.productVariantImage.deleteMany({ where: { variant: { is: { productId: key } }, id: { in: data.variantImageIds.filter(value => variantIds.has(value)) } } }),
+      ]);
+      const pendingMediaCount = productIds.size + variantIds.size - products.count - variants.count;
+      return { productId: key, status: "DELETED", removedMetadataCount: products.count + variants.count, pendingMediaCount, complete: pendingMediaCount === 0, historyPreserved: true };
+    });
+  }
 
   private async find(db: Pick<DB, "product">, productId: string) {
     const product = await db.product.findUnique({ where: { id: productId }, include: detailInclude });
@@ -202,8 +303,9 @@ export class AdminProductsService {
   }
 
   private async locked(tx: DB, productId: string, expected: Date) {
-    await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id" = ${productId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "Product" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "id" = ${productId} `;
     const product = await this.find(tx, productId);
+    this.requireNotDeleted(product);
     if (product.updatedAt.getTime() !== expected.getTime()) throw new ConflictException("This product changed after you opened it. Reload the product before saving; your changes were not applied.");
     return product;
   }
@@ -228,24 +330,25 @@ export class AdminProductsService {
 
   async create(value: unknown) {
     const data = input(parseCreate, value);
-    // Idempotency for a retried creation request without adding a DB table or mutating stock.
+    // Retried creation requests keep the product identity and do not replay stock.
     const productId = `pm_${data.requestId.replace(/-/g, "")}`;
     const replay = async () => {
       const p = await this.prisma.product.findUnique({ where: { id: productId }, include: detailInclude });
       if (!p) return null;
+      this.requireNotDeleted(p);
       if (!this.sameCreation(p, data)) throw new ConflictException("This request already created a product. Find it in Products before starting another creation.");
-      return p;
+      return withProductSkn(this.prisma, p);
     };
     const previous = await replay();
     if (previous) return previous;
     try {
       return await this.write(async tx => {
         await this.references(tx, data);
-        return tx.product.create({ data: {
+        return withProductSkn(tx, await tx.product.create({ data: {
           id: productId, ...fields(data), slug: data.slug, status: "DRAFT",
           collections: { create: data.collectionIds.map(collectionId => ({ collectionId })) },
           variants: { create: this.newVariants(productId, data.slug, data) },
-        }, include: detailInclude });
+        }, include: detailInclude }));
       });
     } catch (e) {
       if (code(e) === "P2002") {
@@ -262,10 +365,10 @@ export class AdminProductsService {
     return this.write(async tx => {
       const current = await this.locked(tx, key, data.expectedUpdatedAt);
       await this.references(tx, data);
-      return tx.product.update({ where: { id: key }, data: {
+      return withProductSkn(tx, await tx.product.update({ where: { id: key }, data: {
         ...fields(data), updatedAt: versionTime(current.updatedAt),
         collections: { deleteMany: {}, create: data.collectionIds.map(collectionId => ({ collectionId })) },
-      }, include: detailInclude });
+      }, include: detailInclude }));
     });
   }
 
@@ -290,7 +393,7 @@ export class AdminProductsService {
             images: { create: imageSource.map(photo => ({ url: photo.url, alt: photo.alt, position: photo.position })) },
           } });
         }
-        return tx.product.update({ where: { id: key }, data: { updatedAt: versionTime(current.updatedAt) }, include: detailInclude });
+        return withProductSkn(tx, await tx.product.update({ where: { id: key }, data: { updatedAt: versionTime(current.updatedAt) }, include: detailInclude }));
       });
     } catch (e) {
       if (code(e) === "P2002") throw new ConflictException("A variant with this colour/size or SKU already exists. Refresh before retrying.");
@@ -308,7 +411,7 @@ export class AdminProductsService {
       if (!data.active && current.status === "ACTIVE" && !current.variants.some(v => v.id !== variantKey && v.active)) throw new BadRequestException("Move the product to Draft before disabling its final active SKU.");
       const { expectedUpdatedAt: _expected, ...changes } = data;
       await tx.productVariant.update({ where: { id: variantKey }, data: changes });
-      return tx.product.update({ where: { id: key }, data: { updatedAt: versionTime(current.updatedAt) }, include: detailInclude });
+      return withProductSkn(tx, await tx.product.update({ where: { id: key }, data: { updatedAt: versionTime(current.updatedAt) }, include: detailInclude }));
     });
   }
 
@@ -322,8 +425,8 @@ export class AdminProductsService {
         if (active.some(v => v.pricePaise <= 0 || v.mrpPaise < v.pricePaise)) throw new BadRequestException("Correct variant selling prices and MRPs before publishing.");
         if (!current.images.length && !active.some(v => v.images.length)) throw new BadRequestException("Upload at least one product/SKU photo before publishing.");
       }
-      if (current.status === data.status) return current;
-      return tx.product.update({ where: { id: key }, data: { status: data.status, updatedAt: versionTime(current.updatedAt) }, include: detailInclude });
+      if (current.status === data.status) return withProductSkn(tx, current);
+      return withProductSkn(tx, await tx.product.update({ where: { id: key }, data: { status: data.status, updatedAt: versionTime(current.updatedAt) }, include: detailInclude }));
     });
   }
 }

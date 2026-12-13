@@ -151,3 +151,79 @@
   }
 }
 
+
+.portraitFrame{aspect-ratio:3/4!important;height:auto!important;min-height:0!important;overflow:hidden!important}:global(.pdp-gallery) .portraitFrame:global(.pdp-image)>img{object-fit:cover!important;object-position:50% 80%!important}
+
+/* Scoped to the PDP gallery; shared catalogue media remains unchanged. */
+.galleryLayout { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; min-width: 0; }
+.thumbnails { display: flex; flex-direction: column; gap: 10px; }
+.thumbnails button { position: relative; width: 64px; aspect-ratio: 3/4; padding: 0; overflow: hidden; border: 1px solid transparent; background: #f2e9df; cursor: pointer; }
+.thumbnails button[aria-pressed="true"] { border: 2px solid #591d20; }
+.thumbnails button:focus-visible { outline: 2px solid #591d20; outline-offset: 3px; }
+.galleryLayout .gallery { display: block; overflow: hidden; min-width: 0; }
+.galleryLayout .gallery .hiddenImage { display: none !important; }
+.galleryLayout .gallery .activeImage { display: block; min-height: 0; height: min(820px, calc(100svh - 170px)); aspect-ratio: 3/4; grid-column: auto; }
+.galleryLayout .gallery .activeImage img { object-fit: contain !important; }
+.galleryHint { grid-column: 2; margin: -2px 0 0; display: flex; justify-content: space-between; font-size: 11px; color: #75695f; }
+@media (max-width: 760px) {
+ .galleryLayout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+ .galleryLayout .gallery { grid-column: 1; grid-row: 1; width: 100%; margin: 0; padding: 0; }
+ .galleryLayout .gallery .activeImage { width: 100% !important; min-width: 0; height: clamp(340px, 54svh, 480px) !important; aspect-ratio: auto; max-height: none; }
+ .thumbnails { grid-column: 1; grid-row: 2; flex-direction: row; overflow-x: auto; gap: 8px; padding: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+ .thumbnails::-webkit-scrollbar { display: none; width: 0; height: 0; }
+ .thumbnails button { flex: 0 0 44px; width: 44px; height: 58px; min-height: 58px; }
+ .galleryHint { grid-column: 1; }
+}
+
+/* Keep the outfit beside the product information as the desktop page scrolls. */
+@media (min-width: 761px) {
+ .galleryLayout { position: sticky; top: var(--pdp-gallery-top, 150px); align-self: start; }
+ .galleryLayout .gallery .activeImage { width: 100%; height: min(820px, calc(100svh - var(--pdp-gallery-top, 150px) - 40px)); }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+ .galleryLayout .gallery .activeImage { width: 100% !important; height: auto !important; aspect-ratio: 3 / 4; max-height: calc(100svh - var(--pdp-gallery-top, 150px) - 40px); }
+}
+.galleryCounter { pointer-events: none; }
+@media (max-width: 760px) {
+ .galleryLayout { gap: 6px; }
+ .thumbnails { gap: 6px; }
+ .thumbnails button { flex-basis: 44px; width: 44px; height: 44px; min-height: 44px; aspect-ratio: 1; }
+ .galleryHint { display: none; }
+}
+
+/* Fuller mobile photographs without cropping the outfit. */
+@media (max-width: 760px) {
+ :global(.product-page) .galleryLayout { width: calc(100% + 24px); margin-inline: -12px; gap: 4px; }
+ :global(.product-page) .galleryLayout .gallery .activeImage { height: clamp(340px, 58svh, 522px) !important; }
+ :global(.product-page) .galleryLayout .thumbnails { padding: 2px 12px; }
+}
+
+/* Desktop PDP image sizing: larger editorial product view with responsive safeguards.
+   500px is the target maximum, not a rigid fixed width. Tablet/mobile rules stay untouched. */
+@media (min-width: 1001px) {
+  .galleryLayout {
+    --pdp-desktop-image-width: 500px;
+    grid-template-columns: 64px minmax(0, var(--pdp-desktop-image-width));
+    justify-content: start;
+  }
+
+  .galleryLayout .gallery {
+    width: min(var(--pdp-desktop-image-width), 100%);
+    max-width: var(--pdp-desktop-image-width);
+    justify-self: start;
+  }
+
+  .galleryLayout .gallery .activeImage {
+    width: 100% !important;
+    max-width: var(--pdp-desktop-image-width);
+    height: min(
+      666.67px,
+      calc(100svh - var(--pdp-gallery-top, 150px) - 40px)
+    ) !important;
+    aspect-ratio: 3 / 4;
+  }
+
+  .galleryCounter {
+    display: none;
+  }
+}

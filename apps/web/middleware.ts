@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const blockedHosts = new Set(["thehidi.com", "www.thehidi.com"]);
+const CANONICAL_HOST = "hidiindia.com";
+const publicBrandHosts = new Set(["thehidi.com", "www.thehidi.com", CANONICAL_HOST, "www.hidiindia.com"]);
+const canonicalRedirectExclusions = ["/api", "/v1", "/admin", "/account", "/cart", "/checkout", "/order-confirmed", "/wishlist", "/search", "/review"];
 
 function getHostname(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
@@ -85,12 +87,25 @@ function blockResponse() {
 
 export function middleware(request: NextRequest) {
   const hostname = getHostname(request);
+  const pathname = request.nextUrl.pathname;
+  const excludedPath = canonicalRedirectExclusions.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const navigationalRequest = ["GET", "HEAD"].includes(request.method.toUpperCase()) && !excludedPath;
 
-  if (blockedHosts.has(hostname) && process.env.ALLOW_PUBLIC_DOMAIN === "false") {
+  if (publicBrandHosts.has(hostname) && process.env.ALLOW_PUBLIC_DOMAIN !== "true") {
     return blockResponse();
   }
 
-  return NextResponse.next();
+  if (navigationalRequest && hostname !== CANONICAL_HOST && publicBrandHosts.has(hostname) && process.env.ALLOW_PUBLIC_DOMAIN === "true") {
+    const url = request.nextUrl.clone();
+    url.hostname = CANONICAL_HOST;
+    url.protocol = "https";
+    url.port = "";
+    return NextResponse.redirect(url, 308);
+  }
+
+  const response = NextResponse.next();
+  if (process.env.DEPLOYMENT_STAGE === "validation") response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export const config = {

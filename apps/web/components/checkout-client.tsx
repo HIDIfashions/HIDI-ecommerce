@@ -9,7 +9,10 @@ import { getAccessToken, getStoredSession } from "@/lib/supabase-auth";
 import { useWalletSummary } from "@/components/wallet-balance";
 import { CatalogImage } from "@/components/catalog-image";
 import { checkoutFingerprint, formatWalletPaise, parsePreparedCheckout, walletAccountId, walletAmountPaise, walletEnabled, WALLET_UPDATED_EVENT, type PreparedCheckout } from "@/lib/wallet-client";
+import { qualifyingSilverCoinGift, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
 import walletStyles from "./wallet.module.css";
+import { sanitizeCheckoutPhone } from "@/lib/checkout-phone";
+import { observeCheckoutPin } from "@/lib/checkout-pin";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
 const API = BROWSER_API_URL;
@@ -21,6 +24,8 @@ declare global {
 type CheckoutCart = {
   subtotalPaise: number;
   totalPaise?: number;
+  shippingPaise?: number;
+  silverCoinGift?: SilverCoinGift | null;
   itemCount: number;
   items: Array<{
     id: string;
@@ -35,15 +40,21 @@ type Attempt = { fingerprint: string; token: string; walletPaise: number };
 type DeliveryCheck =
   | { status: "idle" }
   | { status: "checking"; pin: string }
-  | { status: "serviceable"; pin: string; city?: string | null; district?: string | null; stateCode?: string | null }
-  | { status: "alternate"; pin: string; city?: string | null; district?: string | null; stateCode?: string | null }
+  | { status: "serviceable"; pin: string; cod?: boolean; city?: string | null; district?: string | null; stateCode?: string | null }
+  | { status: "alternate"; pin: string; cod?: boolean; city?: string | null; district?: string | null; stateCode?: string | null }
   | { status: "unavailable"; pin: string };
 
+function formatShippingPaise(paise: number) {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(paise / 100);
+}
 function cartSignature(cart: CheckoutCart) {
-  return JSON.stringify([cart.subtotalPaise, cart.totalPaise, cart.items.map((item) => [item.id, item.variant?.id, item.quantity, item.lineTotalPaise])]);
+  return JSON.stringify([cart.subtotalPaise, cart.totalPaise, cart.shippingPaise, cart.items.map((item) => [item.id, item.variant?.id, item.quantity, item.lineTotalPaise])]);
 }
 
 export function CheckoutClient() {
+  const [guestConfirmed, setGuestConfirmed] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD">("RAZORPAY");
+  const [codEnabled, setCodEnabled] = useState(false);
   const router = useRouter();
   const wallet = useWalletSummary();
   const [cart, setCart] = useState<CheckoutCart | null>(null);
@@ -75,6 +86,21 @@ export function CheckoutClient() {
     setBusy(false); setPrepared(null);
     if (resetChoice) { setUseWallet(false); setWalletInput(""); }
   }
+
+  useEffect(() => {
+    const stopPin = observeCheckoutPin(checkDeliveryPin, () => {
+      deliveryController.current?.abort();
+      setPaymentMethod("RAZORPAY");
+      setDeliveryCheck({ status: "idle" });
+      invalidate(false);
+      setError("");
+    });
+    const controller = new AbortController();
+    fetch(`${API}/checkout/payment-options`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => { const value = await response.json(); if (!controller.signal.aborted) setCodEnabled(response.ok && value.cod === true); })
+      .catch(() => undefined);
+    return () => { controller.abort(); stopPin(); };
+  }, []);
 
   useEffect(() => {
     lifecycle.current.active = true;
@@ -133,6 +159,7 @@ export function CheckoutClient() {
       const data = await response.json();
       if (!response.ok) throw new Error(data?.message ?? "Unable to load bag");
       if (!Array.isArray(data.items) || !Number.isSafeInteger(data.subtotalPaise) || data.subtotalPaise < 0) throw new Error("Your bag is temporarily unavailable.");
+      if (data.shippingPaise !== undefined && (!Number.isSafeInteger(data.shippingPaise) || data.shippingPaise < 0 || !Number.isSafeInteger(data.totalPaise) || data.totalPaise !== data.subtotalPaise + data.shippingPaise)) throw new Error("Your shipping total could not be confirmed. Please refresh your bag.");
       if (controller.signal.aborted || getCartSession() !== sessionId) return;
       const signature = cartSignature(data);
       if (lifecycle.current.cartSignature && signature !== lifecycle.current.cartSignature) invalidate(true);
@@ -146,7 +173,7 @@ export function CheckoutClient() {
     const pin = pinValue.replace(/\D/g, "").slice(0, 6);
     deliveryController.current?.abort();
 
-    if (!/^\d{6}$/.test(pin)) {
+    if (!/^[1-9][0-9]{5}$/.test(pin)) {
       setDeliveryCheck({ status: "idle" });
       return;
     }
@@ -161,7 +188,7 @@ export function CheckoutClient() {
         signal: controller.signal,
       });
       const payload = await response.json().catch(() => ({}));
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || (form && (form.elements.namedItem("postalCode") as HTMLInputElement | null)?.value !== pin)) return;
 
       if (!response.ok || typeof payload?.serviceable !== "boolean") {
         setDeliveryCheck({ status: "unavailable", pin });
@@ -170,6 +197,7 @@ export function CheckoutClient() {
 
       const next = {
         pin,
+        cod: payload.cod === true,
         city: typeof payload.city === "string" ? payload.city : null,
         district: typeof payload.district === "string" ? payload.district : null,
         stateCode: typeof payload.stateCode === "string" ? payload.stateCode : null,
@@ -194,7 +222,7 @@ export function CheckoutClient() {
         ? { status: "serviceable", ...next }
         : { status: "alternate", ...next });
     } catch {
-      if (!controller.signal.aborted) setDeliveryCheck({ status: "unavailable", pin });
+      if (!controller.signal.aborted && (!form || (form.elements.namedItem("postalCode") as HTMLInputElement | null)?.value === pin)) setDeliveryCheck({ status: "unavailable", pin });
     }
   }
 
@@ -221,6 +249,7 @@ export function CheckoutClient() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || !cart) return;
+    if ((cart.shippingPaise === undefined || cart.totalPaise !== cart.subtotalPaise + cart.shippingPaise)) { setError("Shipping could not be confirmed. Please refresh your bag before paying."); return; }
     const expectedUserId = walletAccountId();
     if (expectedUserId !== lifecycle.current.userId) { invalidate(true); setError("Your sign-in changed. Please reload checkout before paying."); return; }
     const requestedWallet = useWallet && walletEnabled ? walletAmountPaise(walletInput, cart.totalPaise ?? cart.subtotalPaise, cart.totalPaise ?? cart.subtotalPaise) : 0;
@@ -229,10 +258,13 @@ export function CheckoutClient() {
     lock.current = true; setBusy(true); setError("");
     const data = new FormData(event.currentTarget);
     const details = Object.fromEntries(["email", "phone", "firstName", "lastName", "line1", "line2", "postalCode", "city", "state"].map((key) => [key, String(data.get(key) ?? "")]));
+    if (paymentMethod === "COD" && (!codEnabled || !("cod" in deliveryCheck) || !deliveryCheck.cod || deliveryCheck.pin !== details.postalCode)) {
+      lock.current = false; setBusy(false); setError("Confirm cash on delivery availability for your PIN code before placing the order."); return;
+    }
     const sessionId = getCartSession();
-    const fingerprint = checkoutFingerprint({ userId: expectedUserId, sessionId, cartSignature: cartSignature(cart), walletPaise: requestedWallet, details });
+    const fingerprint = checkoutFingerprint({ userId: expectedUserId, sessionId, cartSignature: cartSignature(cart), walletPaise: requestedWallet, details: { ...details, paymentMethod } });
     const retrying = attempt.current?.fingerprint === fingerprint;
-    if (expectedCash > 0 && !window.Razorpay && !retrying) {
+    if (paymentMethod !== "COD" && expectedCash > 0 && !window.Razorpay && !retrying) {
       lock.current = false; setBusy(false); setError("Secure payment is still loading. Please try again."); return;
     }
     const controller = new AbortController();
@@ -258,7 +290,7 @@ export function CheckoutClient() {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
         body: JSON.stringify({
-          sessionId, checkoutToken: attempt.current!.token, walletPaise: requestedWallet, expectedTotalPaise: cart.subtotalPaise,
+          sessionId, checkoutToken: attempt.current!.token, paymentMethod, walletPaise: requestedWallet, expectedTotalPaise: cart.subtotalPaise, expectedPayableTotalPaise: cart.totalPaise ?? cart.subtotalPaise,
           customerEmail: details.email, customerPhone: details.phone,
           shippingAddress: { firstName: details.firstName, lastName: details.lastName, phone: details.phone, line1: details.line1, line2: details.line2, postalCode: details.postalCode, city: details.city, state: details.state, countryCode: "IN" },
         }),
@@ -274,9 +306,11 @@ export function CheckoutClient() {
         throw new Error(typeof payload?.message === "string" ? payload.message : "Unable to prepare checkout");
       }
       const result = parsePreparedCheckout(payload);
+      if (!result.captured && result.totalPaise !== (cart.totalPaise ?? cart.subtotalPaise)) throw new Error("Your shipping or order total changed. Refresh your bag and review the total before paying.");
       setPrepared(result);
-      if (result.captured) {
+      if (result.captured || (result.provider === "COD" && result.confirmed)) {
         window.dispatchEvent(new CustomEvent(WALLET_UPDATED_EVENT));
+        window.dispatchEvent(new CustomEvent("hidi-cart-updated"));
         router.push(`/order-confirmed?order=${encodeURIComponent(result.orderNumber)}&status=${encodeURIComponent(result.status)}`);
         return;
       }
@@ -286,7 +320,7 @@ export function CheckoutClient() {
         key: result.razorpayKeyId, amount: result.amountPaise, currency: result.currency,
         name: "HIDI", description: `Order ${result.orderNumber}`, order_id: result.providerOrderId,
         prefill: { name: `${details.firstName} ${details.lastName}`.trim(), email: details.email, contact: details.phone },
-        notes: { hidi_order_number: result.orderNumber }, theme: { color: "#1d1d1a" },
+        notes: { hidi_order_number: result.orderNumber }, theme: { color: "#591d20" },
         handler: async (paymentResult: any) => {
           if (!current()) return;
           try {
@@ -320,19 +354,33 @@ export function CheckoutClient() {
     }
   }
 
-  if (!cart) return <div><p className="muted">Preparing secure checkout…</p>{error && <p className="form-error" role="alert">{error}</p>}</div>;
-  if (cart.items.length === 0) return <p>Your bag is empty.</p>;
+  if (!cart) return <div className="checkout-loading-card"><p className="muted">Preparing secure checkout…</p>{error && <p className="form-error" role="alert">{error}</p>}</div>;
+  if (cart.items.length === 0) return (
+    <div className="empty-state checkout-empty-card">
+      <h2>Your HIDI bag is empty.</h2>
+      <p>Discover handcrafted kurta sets and festive edits before checking out.</p>
+      <div className="checkout-empty-actions">
+        <Link href="/collections/all" className="button button-dark">Explore collections</Link>
+        <Link href="/cart" className="button button-light">View shopping bag</Link>
+      </div>
+    </div>
+  );
   const gross = cart.totalPaise ?? cart.subtotalPaise;
   const maxWallet = Math.min(wallet.summary?.enabled ? wallet.summary.availablePaise : 0, gross);
   const previewWallet = useWallet ? (walletAmountPaise(walletInput, gross, gross) ?? 0) : 0;
   const applied = prepared?.walletAppliedPaise ?? previewWallet;
   const payable = prepared?.amountPaise ?? Math.max(0, gross - previewWallet);
-  const complimentaryShipping = gross >= 149900;
+  const complimentaryShipping = cart.shippingPaise === 0;
+  const shippingPaise = prepared?.shippingPaise ?? cart.shippingPaise;
+  const shippingLabel = shippingPaise !== undefined ? formatShippingPaise(shippingPaise) : "Confirming shipping…";
+  const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : qualifyingSilverCoinGift(cart.subtotalPaise);
+  const silverProgress = silverCoinProgress(cart.subtotalPaise);
+  const silverPercent = Math.min(100, Math.round((Math.max(0, cart.subtotalPaise) / 1_500_000) * 100));
 
   return <>
     <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
 
-    <details className="checkout-mobile-summary">
+    <details className="checkout-mobile-summary" open={!complimentaryShipping}>
       <summary>
         <span><b>Order summary</b><small>{cart.itemCount} item{cart.itemCount === 1 ? "" : "s"}</small></span>
         <strong>{formatWalletPaise(prepared?.totalPaise ?? gross)}</strong>
@@ -355,14 +403,15 @@ export function CheckoutClient() {
             <strong>{formatWalletPaise(item.lineTotalPaise)}</strong>
           </Link>
         ))}
-        {complimentaryShipping && <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>Complimentary</strong></div>}
+        <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>{shippingLabel}</strong></div>
+        {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
         <Link href="/cart" className="checkout-edit-bag">Edit bag</Link>
       </div>
     </details>
 
     <div className="checkout-grid">
-      <form className="checkout-form" onSubmit={submit} onChange={() => { if (!lock.current) { invalidate(false); setError(""); } }}>
+      <form id="hidi-checkout-form" className="checkout-form" onSubmit={submit} onChange={() => { if (!lock.current) { invalidate(false); setError(""); } }}>
         <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           <section>
             <div className="checkout-section-heading">
@@ -406,7 +455,9 @@ export function CheckoutClient() {
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  maxLength={18}
+                  pattern="\+?[0-9]{8,15}"
+                  title="Enter 8–15 digits, with an optional leading + for the country code"
+                  onInput={(event) => { event.currentTarget.value = sanitizeCheckoutPhone(event.currentTarget.value); }}
                   required
                 />
                 <small>Required for delivery and order updates.</small>
@@ -472,6 +523,8 @@ export function CheckoutClient() {
                   onInput={(event) => {
                     event.currentTarget.value = event.currentTarget.value.replace(/\D/g, "").slice(0, 6);
                     if (deliveryCheck.status !== "idle" && deliveryCheck.pin !== event.currentTarget.value) {
+                      deliveryController.current?.abort();
+                      setPaymentMethod("RAZORPAY");
                       const form = event.currentTarget.form;
                       if (form && "city" in deliveryCheck && deliveryCheck.city) {
                         const cityField = form.elements.namedItem("city");
@@ -484,7 +537,6 @@ export function CheckoutClient() {
                       setDeliveryCheck({ status: "idle" });
                     }
                   }}
-                  onBlur={(event) => void checkDeliveryPin(event.currentTarget.value, event.currentTarget.form)}
                   required
                 />
               </label>
@@ -528,12 +580,22 @@ export function CheckoutClient() {
               <span className="checkout-step">03</span>
               <div>
                 <h2>Payment</h2>
-                <p>Review rewards, then continue to secure payment.</p>
+                <p>Choose how you’d like to pay.</p>
               </div>
             </div>
-            {walletEnabled && <div className={walletStyles.checkoutWallet}>
-              {!accountId ? <p className={walletStyles.note}><Link href="/account">Sign in</Link> to view and use your HIDI rewards. You can also continue as a guest.</p>
-                : wallet.loading && !wallet.summary ? <p role="status">Loading your rewards…</p>
+            {!accountId && !guestConfirmed && <div className="checkout-signin-card">
+              <h3>Use your HIDI Rewards</h3>
+              <p>Sign in to redeem your rewards.</p>
+              <Link href="/account?returnTo=%2Fcheckout" className="button button-dark checkout-signin-button">Sign In</Link>
+              <button type="button" className="checkout-guest-link" onClick={() => { setGuestConfirmed(true); document.querySelector<HTMLButtonElement>(".checkout-pay-button")?.focus({ preventScroll: true }); }}>Continue as Guest</button>
+            </div>}
+            {!accountId && guestConfirmed && <p className="checkout-guest-status" role="status">Continuing as guest. <Link href="/account?returnTo=%2Fcheckout">Sign in for HIDI rewards</Link></p>}
+            <div className="checkout-payment-methods" role="group" aria-label="Payment method">
+              <label className="checkout-method-card"><input type="radio" name="paymentMethod" value="RAZORPAY" checked={paymentMethod === "RAZORPAY"} onChange={() => { invalidate(true); setPaymentMethod("RAZORPAY"); }} /><span><span className="checkout-method-title"><strong>Pay online</strong><b className="checkout-method-pill">Instant · Zero fee</b></span><small>UPI (GPay, PhonePe), Credit/Debit cards, Net banking &amp; Wallets</small></span></label>
+              <label className="checkout-method-card"><input type="radio" name="paymentMethod" value="COD" checked={paymentMethod === "COD"} disabled={!codEnabled || !("cod" in deliveryCheck) || !deliveryCheck.cod} onChange={() => { invalidate(true); setPaymentMethod("COD"); }} /><span><span className="checkout-method-title"><strong>Cash on delivery</strong><b className="checkout-method-pill">Doorstep</b></span><small>{!codEnabled ? "Temporarily unavailable" : "cod" in deliveryCheck ? deliveryCheck.cod ? "Pay the full amount when your order arrives" : "Unavailable for this PIN code" : "Enter your PIN code to check availability"}</small></span></label>
+            </div>
+            {walletEnabled && accountId && paymentMethod === "RAZORPAY" && <div className={walletStyles.checkoutWallet}>
+              {wallet.loading && !wallet.summary ? <p role="status">Loading your rewards…</p>
                 : wallet.error ? <div><p className={walletStyles.warning} role="alert">{wallet.error}</p><button className={walletStyles.textButton} type="button" onClick={() => { void wallet.refresh().catch(() => undefined); }}>Try loading rewards again</button></div>
                 : wallet.unavailable ? <p className={walletStyles.note}>Wallet redemption is temporarily unavailable. You can pay securely without rewards.</p>
                 : wallet.summary ? <>
@@ -543,10 +605,10 @@ export function CheckoutClient() {
                 </> : null}
               {useWallet && (wallet.error || wallet.unavailable) && <button className={walletStyles.textButton} type="button" onClick={() => { invalidate(false); setUseWallet(false); setWalletInput(""); setError(""); }}>Continue without rewards</button>}
             </div>}
-            {payable > 0 ? (
+            {paymentMethod === "COD" ? <div className="payment-placeholder checkout-payment-trust"><div><strong>Pay on delivery</strong><span>{formatWalletPaise(payable)} due when your order arrives. No online payment required.</span></div><p>Sign in before ordering to earn eligible rewards after delivery. Rewards redemption is available with online payment.</p></div> : payable > 0 ? (
               <div className="payment-placeholder checkout-payment-trust">
                 <div>
-                  <strong>Razorpay secure payment</strong>
+                  <strong>Secure payments powered by Razorpay</strong>
                   <span>UPI · Cards · Net banking · Wallets</span>
                 </div>
                 <ul>
@@ -562,15 +624,11 @@ export function CheckoutClient() {
                 </div>
               </div>
             )}
-            <p className="fine-print left">{walletEnabled && useWallet ? "Stock and selected rewards are" : "Stock is"} reserved for 15 minutes when checkout is prepared. Closing payment does not immediately release a reservation; retry the same checkout or wait for it to expire.</p>
+            {paymentMethod !== "COD" && <details className="checkout-reservation-details"><summary>About your checkout reservation</summary><p className="fine-print left">{walletEnabled && useWallet ? "Stock and selected rewards are" : "Stock is"} reserved for 15 minutes when checkout is prepared. Closing payment does not immediately release a reservation; retry the same checkout or wait for it to expire.</p></details>}
           </section>
         </fieldset>
         {error && <p className="form-error" role="alert">{error}</p>}
         {error === "This bag belongs to another account" && <div><p className={walletStyles.note}>Sign in to the account that owns this bag, or start a new bag. The original bag will not be deleted.</p><button className={walletStyles.textButton} type="button" onClick={() => { invalidate(true); startNewCartSession(); router.push("/collections/new-arrivals"); }}>Start a new bag</button></div>}
-        <button className="button checkout-pay-button" type="submit" disabled={busy || (useWallet && (wallet.loading || !wallet.summary?.enabled || !!wallet.error))}>
-          <span>{busy ? "Preparing your order…" : payable === 0 ? "Place order with rewards" : "Pay securely"}</span>
-          <strong className="checkout-mobile-pay-amount">{formatWalletPaise(payable)}</strong>
-        </button>
       </form>
       <aside className="checkout-summary">
         <div className="checkout-summary-head">
@@ -578,7 +636,7 @@ export function CheckoutClient() {
           <Link href="/cart" className="checkout-edit-bag">Edit bag</Link>
         </div>
         <strong>{formatWalletPaise(prepared?.totalPaise ?? gross)}</strong>
-        <span>{cart.itemCount} item(s) · Taxes included</span>
+        <span>{cart.itemCount} item(s)</span>
 
         <div className="checkout-summary-items">
           {cart.items.map((item) => (
@@ -600,9 +658,39 @@ export function CheckoutClient() {
           ))}
         </div>
 
-        <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Order total</span><strong>{formatWalletPaise(prepared?.totalPaise ?? gross)}</strong></div>{complimentaryShipping && <div><span>Shipping</span><strong>Complimentary</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
+        <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
+        {!prepared && (silverCoinGift || silverProgress.nextTier) && (
+          <div className="checkout-silver-meter">
+            <div className="checkout-silver-meter-head">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+              <strong>{silverCoinGift ? `${silverCoinGift.label} unlocked` : "Silver coin gift progress"}</strong>
+            </div>
+            <div className="checkout-silver-bar" aria-hidden="true">
+              <span style={{ width: `${silverPercent}%` }} />
+            </div>
+            <p className="silver-coin-notice">
+              {silverCoinGift && silverProgress.nextTier
+                ? `${silverCoinGift.label} included automatically. Add ${formatWalletPaise(silverProgress.remainingPaise)} more to upgrade to ${silverProgress.nextTier.label}.`
+                : silverCoinGift
+                  ? `${silverCoinGift.label} included automatically with this order.`
+                  : silverProgress.nextTier
+                    ? `Add ${formatWalletPaise(silverProgress.remainingPaise)} more to unlock a free ${silverProgress.nextTier.label} gift (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                    : null}
+            </p>
+          </div>
+        )}
         {useWallet && !prepared && <p className={walletStyles.note}>Rewards are applied only after server confirmation.</p>}
         {!!prepared?.walletAppliedPaise && prepared.provider === "RAZORPAY" && <p className={walletStyles.note}>{formatWalletPaise(prepared.walletAppliedPaise)} is reserved for this checkout while the remaining payment is completed.</p>}
+        <div className="checkout-payment-action">
+          <span className="checkout-action-label">Total to pay</span>
+          <strong className="checkout-action-total">{formatWalletPaise(payable)}</strong>
+          <button className="button checkout-pay-button" form="hidi-checkout-form" type="submit" disabled={busy || (useWallet && (wallet.loading || !wallet.summary?.enabled || !!wallet.error))}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>{busy ? "Preparing your order…" : paymentMethod === "COD" ? "Place cash on delivery order" : payable === 0 ? "Place order with rewards" : "Pay securely"}</span>
+            <strong className="checkout-mobile-pay-amount">{formatWalletPaise(payable)}</strong>
+          </button>
+          <p className="checkout-action-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg> Free insured shipping · Easy 7-day exchanges</p>
+        </div>
       </aside>
     </div>
   </>;

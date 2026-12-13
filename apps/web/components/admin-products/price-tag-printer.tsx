@@ -5,13 +5,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { productApi } from "@/lib/admin-products-client";
 import type { PriceTagList, PriceTagVariant } from "@/lib/admin-products-contract";
+import { rasterizePriceTagDocument } from "@/lib/price-tag-raster.mjs";
+import { priceTagLogo } from "@/lib/price-tag-logo.mjs";
+import { fitPriceTagDocument } from "@/lib/price-tag-fit.mjs";
 import { encodeCode128B } from "@/lib/code128";
 import base from "./products.module.css";
 import styles from "./price-tags.module.css";
 
 type StockFilter = "ALL" | "IN_STOCK";
 type ProductFilter = "ALL" | "DRAFT" | "ACTIVE" | "ARCHIVED";
-type PresetKey = "50x90" | "50x80" | "60x100";
+type PresetKey = "40x50" | "50x40" | "50x50" | "50x90" | "50x80" | "60x100";
 type PrintLine = { item: PriceTagVariant; quantity: number };
 type BusinessDetails = {
   legalName: string;
@@ -39,10 +42,13 @@ const DEFAULT_DETAILS: BusinessDetails = {
   address: "",
   consumerCareEmail: "",
   consumerCarePhone: "",
-  website: "thehidi.com",
+  website: "hidiindia.com",
   countryOfOrigin: "India",
 };
 const PRESETS: Record<PresetKey, { label: string; width: number; height: number; note: string }> = {
+  "40x50": { label: "40 × 50 mm", width: 40, height: 50, note: "Portrait label · size without measurements" },
+  "50x40": { label: "50 × 40 mm", width: 50, height: 40, note: "Small label · size without measurements" },
+  "50x50": { label: "50 × 50 mm", width: 50, height: 50, note: "Compact square tag" },
   "50x90": { label: "50 × 90 mm", width: 50, height: 90, note: "Recommended for the complete legal footer" },
   "50x80": { label: "50 × 80 mm", width: 50, height: 80, note: "Compact swing tag" },
   "60x100": { label: "60 × 100 mm", width: 60, height: 100, note: "Large, easiest to scan" },
@@ -88,10 +94,6 @@ function measurements(item: PriceTagVariant) {
   });
 }
 
-function hasMetricSize(item: PriceTagVariant) {
-  return measurements(item).length > 0;
-}
-
 function escapeHtml(value: string) {
   return value.replace(/[&<>'"]/g, (character) => ({
     "&": "&amp;",
@@ -114,19 +116,18 @@ function barcodeMarkup(value: string) {
   return `<svg viewBox="0 0 ${encoded.width} ${encoded.height}" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${bars}</svg>`;
 }
 
-function labelMarkup(item: PriceTagVariant, details: BusinessDetails, logoUrl: string) {
-  const metric = measurements(item);
+function labelMarkup(item: PriceTagVariant, details: BusinessDetails, short = false) {
+  const metric = short ? [] : measurements(item);
   const sizeLine = [`Size ${item.size}`, ...metric].join(" · ");
   const fabric = compactText(item.fabric, 62);
   const care = compactText(item.care, 78) || "Refer to the sewn-in care label";
   const address = escapeHtml(details.address).replace(/\r?\n/g, "<br>");
   const website = details.website.trim() ? `<div class="website">${escapeHtml(details.website.trim())}</div>` : "";
-  return `<article class="price-tag">
-    <header class="brand"><img src="${escapeHtml(logoUrl)}" alt="HIDI"></header>
+  return `<article class="price-tag"><div class="tag-content">
+    <header class="brand">${priceTagLogo}</header>
     <section class="identity">
       <div class="product-name">${escapeHtml(item.productName)}</div>
       <div class="product-meta">${escapeHtml(item.category ?? "HIDI Womenswear")} · ${escapeHtml(item.color)}</div>
-      <div class="sku">SKU ${escapeHtml(item.sku)}</div>
       <div class="size-line">${escapeHtml(sizeLine)}</div>
       ${fabric ? `<div class="fabric">Fabric: ${escapeHtml(fabric)}</div>` : ""}
     </section>
@@ -137,21 +138,22 @@ function labelMarkup(item: PriceTagVariant, details: BusinessDetails, logoUrl: s
     <section class="barcode">${barcodeMarkup(item.barcode)}<div>${escapeHtml(item.barcode)}</div></section>
     <section class="legal">
       <div><b>Marketed by:</b> ${escapeHtml(details.legalName.trim())}</div>
-      <div>${address}</div>
+      <div class="postal-address">${address}</div>
       <div><b>Country of origin:</b> ${escapeHtml(details.countryOfOrigin.trim())}</div>
       <div><b>Consumer care:</b> ${escapeHtml(details.consumerCareEmail.trim())} · ${escapeHtml(details.consumerCarePhone.trim())}</div>
       <div><b>Care:</b> ${escapeHtml(care)}</div>
       ${website}
     </section>
-  </article>`;
+  </div></article>`;
 }
 
-function printDocument(lines: PrintLine[], details: BusinessDetails, presetKey: PresetKey, logoUrl: string) {
+function printDocument(lines: PrintLine[], details: BusinessDetails, presetKey: PresetKey) {
   const preset = PRESETS[presetKey];
   const compact = preset.height <= 80;
+  const square = preset.height <= 50;
   const labels: string[] = [];
   for (const line of lines) {
-    const label = labelMarkup(line.item, details, logoUrl);
+    const label = labelMarkup(line.item, details, preset.height === 40 || preset.width === 40);
     for (let copy = 0; copy < line.quantity; copy++) labels.push(label);
   }
   return `<!doctype html>
@@ -178,6 +180,46 @@ function printDocument(lines: PrintLine[], details: BusinessDetails, presetKey: 
   .legal { border-top: .2mm solid #000; padding-top: ${compact ? .8 : 1.1}mm; font-size: ${compact ? 4.7 : 5.25}pt; line-height: 1.22; text-align: left; overflow: hidden; flex: 1 1 auto; }
   .legal div + div { margin-top: .35mm; }
   .website { text-align: center; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+${square ? `
+  .price-tag { padding: 1mm; }
+  .brand { height: 3.5mm; padding-bottom: .4mm; }
+  .brand img { width: 20mm; }
+  .identity { padding: .3mm 0; }
+  .product-name { font-size: 6pt; }
+  .product-meta, .sku, .fabric { margin-top: .3mm; font-size: 4.5pt; overflow-wrap: anywhere; }
+  .size-line { margin-top: .4mm; font-size: 4.7pt; }
+  .price-block { padding: .6mm 0 .4mm; }
+  .price-block strong { font-size: 12pt; }
+  .price-block span { font-size: 6pt; }
+  .price-block small { font-size: 4pt; margin-top: .2mm; }
+  .barcode { padding: 0 .8mm .4mm; }
+  .barcode svg { height: 6mm; }
+  .barcode div { font-size: 4.5pt; margin-top: .2mm; }
+  .legal { padding-top: .4mm; font-size: 4pt; line-height: 1.1; overflow-wrap: anywhere; }
+  .legal div + div { margin-top: .15mm; }
+  ` : ""}
+${preset.height === 40 ? `
+  .price-tag { padding: 1mm; }
+  .brand { height: 3mm; padding-bottom: .2mm; }
+  .identity { padding: .3mm 0; font-size: 4.5pt; line-height: 1.1; }
+  .product-name { font-size: 5.5pt; }
+  .price-block { padding: .4mm 0 .3mm; }
+  .price-block strong { font-size: 11pt; }
+  .barcode svg { height: 5mm; }
+  .product-meta, .sku, .size-line, .fabric { display: inline; margin: 0 .3mm; font-size: 4.5pt; line-height: 1.05; }
+  .product-name { margin-bottom: .3mm; }
+
+  ` : ""}
+.product-meta { font-size: 3.5pt; line-height: 1.1; }
+.price-tag { padding-bottom: 2mm !important; }
+.tag-content { display: flex; flex-direction: column; width: 100%; height: auto; flex: 0 0 auto; }
+.tag-content .product-name { font-size: 4.5pt !important; line-height: 1.1; overflow-wrap: anywhere; }
+.tag-content .legal { flex: 0 0 auto; overflow: visible; }
+.tag-content .brand { height: 5.5mm !important; min-height: 5.5mm; padding-bottom: .5mm; }
+.tag-content .brand svg { display: block; width: 22mm; height: 4.5mm; fill: #000; }
+.price-tag { padding-top: 2mm !important; }
+.postal-address { line-height: 1.15; }
+.tag-content .product-name { font-family: Arial, Helvetica, sans-serif !important; }
 </style></head><body>${labels.join("")}</body></html>`;
 }
 
@@ -212,6 +254,9 @@ async function printInFrame(html: string) {
   })));
   await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
 
+  fitPriceTagDocument(printDoc);
+  await rasterizePriceTagDocument(printDoc);
+
   let removed = false;
   const cleanup = () => {
     if (removed) return;
@@ -231,15 +276,14 @@ function BarcodeSvg({ value }: { value: string }) {
   </svg>;
 }
 
-function TagPreview({ item, details }: { item: PriceTagVariant | undefined; details: BusinessDetails }) {
+function TagPreview({ item, details, preset }: { item: PriceTagVariant | undefined; details: BusinessDetails; preset: PresetKey }) {
   if (!item) return <div className={styles.previewEmpty}>Choose a product or load in-stock SKUs to preview the tag.</div>;
-  const metric = measurements(item);
-  return <div className={styles.previewTag}>
+  const metric = (preset === "50x40" || preset === "40x50") ? [] : measurements(item);
+  return <div className={styles.previewTag} data-square={preset === "50x50" || preset === "50x40" || preset === "40x50"} style={{ aspectRatio: `${PRESETS[preset].width} / ${PRESETS[preset].height}` }}>
     <img src="/brand/hidi-logo-price-tag.svg" alt="HIDI — Wear the Feeling" />
     <div className={styles.previewIdentity}>
-      <strong>{item.productName}</strong>
-      <span>{item.category ?? "HIDI Womenswear"} · {item.color}</span>
-      <small>SKU {item.sku}</small>
+      <strong style={{ fontSize: "8px", lineHeight: 1.1 }}>{item.productName}</strong>
+      <span style={{ fontSize: "5px", lineHeight: 1.1 }}>{item.category ?? "HIDI Womenswear"} · {item.color}</span>
       <b>{[`Size ${item.size}`, ...metric].join(" · ")}</b>
     </div>
     <div className={styles.previewPrice}><span>MRP</span><strong>{formatMoney(item.mrpPaise)}</strong><small>INCLUSIVE OF ALL TAXES</small></div>
@@ -278,7 +322,7 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
   const [success, setSuccess] = useState<string | null>(null);
   const [details, setDetails] = useState<BusinessDetails>(DEFAULT_DETAILS);
   const [detailsLoaded, setDetailsLoaded] = useState(false);
-  const [preset, setPreset] = useState<PresetKey>("50x90");
+  const [preset, setPreset] = useState<PresetKey>("50x40");
   const autoSelected = useRef(false);
 
   useEffect(() => {
@@ -345,8 +389,7 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
   }), [quantities, visibleItems]);
   const selectedTags = selectedLines.reduce((sum, line) => sum + line.quantity, 0);
   const selectedSkus = selectedLines.length;
-  const selectedMissingMetrics = selectedLines.filter((line) => !hasMetricSize(line.item));
-  const missingMetrics = visibleItems.filter((item) => !hasMetricSize(item)).length;
+  const measuredSkus = visibleItems.filter((item) => measurements(item).length > 0).length;
   const businessErrors = useMemo(() => validateBusiness(details), [details]);
   const previewItem = selectedLines[0]?.item ?? visibleItems[0];
 
@@ -381,15 +424,10 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
     if (!lines.length) throw new Error("Select at least one SKU and quantity.");
     const total = lines.reduce((sum, line) => sum + line.quantity, 0);
     if (total > MAX_PRINT_TAGS) throw new Error(`A single print job can contain at most ${MAX_PRINT_TAGS.toLocaleString("en-IN")} tags.`);
-    const missing = lines.filter((line) => !hasMetricSize(line.item));
-    if (missing.length) {
-      const names = [...new Set(missing.slice(0, 3).map((line) => `${line.item.productName} / ${line.item.size}`))].join(", ");
-      throw new Error(`${missing.length} selected SKU${missing.length === 1 ? " is" : "s are"} missing metric garment measurements (${names}). Add a bust, waist, hip, shoulder, sleeve or garment-length value before printing.`);
-    }
     const legal = validateBusiness(details);
     if (legal.length) throw new Error(`Complete the saved tag details before printing: ${legal.join(", ")}.`);
     if (total > 1000 && !window.confirm(`This will send ${total.toLocaleString("en-IN")} individual tags to the printer. Continue?`)) return;
-    const html = printDocument(lines, details, preset, `${window.location.origin}/brand/hidi-logo-price-tag.svg`);
+    const html = printDocument(lines, details, preset);
     await printInFrame(html);
     setSuccess(`${label}: ${total.toLocaleString("en-IN")} tag${total === 1 ? "" : "s"} prepared. In the print dialog use 100% / Actual size, no margins, and disable headers and footers.`);
   }
@@ -442,7 +480,7 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
     <div className={styles.workspace}>
       <div>
         <section className={base.card}>
-          <div className={base.sectionTitle}><span>01</span><div><h2>Find and select labels</h2><p>The barcode is a short, stable HIDI item code; the full SKU remains printed below the product details.</p></div></div>
+          <div className={base.sectionTitle}><span>01</span><div><h2>Find and select labels</h2><p>The barcode is a short, stable HIDI item code; it remains printed below the price.</p></div></div>
           <div className={styles.filters}>
             <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setQuery(search.trim()); }} className={styles.searchForm}>
               <label>Product, SKU or barcode<input value={search} onChange={(event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)} placeholder="Search name, SKU or scan H… barcode" maxLength={160} /></label>
@@ -467,7 +505,7 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
             <div><strong>{loading ? "—" : result.productCount}</strong><span>Products</span></div>
             <div><strong>{loading ? "—" : visibleItems.length}</strong><span>SKUs in size view</span></div>
             <div><strong>{loading ? "—" : visibleOnHand.toLocaleString("en-IN")}</strong><span>Pieces in size view</span></div>
-            <div data-warning={missingMetrics > 0}><strong>{loading ? "—" : missingMetrics}</strong><span>Need metric size</span></div>
+            <div><strong>{loading ? "—" : measuredSkus}</strong><span>With measurements</span></div>
           </div>
 
           <div className={styles.selectionBar}>
@@ -486,16 +524,15 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
               <tbody>{visibleItems.map((item) => {
                 const quantity = quantities[item.variantId] ?? 0;
                 const metric = measurements(item);
-                const missing = metric.length === 0;
-                return <tr key={item.variantId} data-invalid={missing}>
+                return <tr key={item.variantId}>
                   <td><input className={styles.checkbox} type="checkbox" aria-label={`Select ${item.sku}`} checked={quantity > 0} onChange={(event: ChangeEvent<HTMLInputElement>) => setQuantity(item.variantId, event.target.checked ? Math.max(1, item.onHand) : 0)} /></td>
-                  <td><div className={styles.productCell}><strong>{item.productName}</strong><small>{item.sku}</small><small>Barcode {item.barcode}</small></div></td>
+                  <td><div className={styles.productCell}><strong style={{ fontSize: "8px", lineHeight: 1.1 }}>{item.productName}</strong><small>{item.sku}</small><small>Barcode {item.barcode}</small></div></td>
                   <td>{item.color}</td>
-                  <td><strong>{item.size}</strong>{missing ? <small className={styles.missing}>Metric measurement required</small> : <small>{metric.join(" · ")}</small>}</td>
+                  <td><strong>{item.size}</strong>{metric.length > 0 && <small>{metric.join(" · ")}</small>}</td>
                   <td>{formatMoney(item.mrpPaise)}</td>
                   <td><strong>{item.onHand}</strong><small>{item.reserved} reserved</small></td>
                   <td><input className={styles.quantity} type="number" min={0} max={MAX_SKU_QUANTITY} inputMode="numeric" value={quantity || ""} placeholder="0" aria-label={`Labels for ${item.sku}`} onChange={(event: ChangeEvent<HTMLInputElement>) => setQuantity(item.variantId, Number(event.target.value))} /></td>
-                  <td><Link href={`/admin/products/${encodeURIComponent(item.productId)}`}>{missing ? "Add size →" : "Edit →"}</Link></td>
+                  <td><Link href={`/admin/products/${encodeURIComponent(item.productId)}`}>Edit →</Link></td>
                 </tr>;
               })}</tbody>
             </table>
@@ -508,7 +545,7 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
             <label>Legal entity / marketed by<input value={details.legalName} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, legalName: event.target.value }))} placeholder="Registered business / proprietor name" maxLength={120} /></label>
             <label>Country of origin<input value={details.countryOfOrigin} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, countryOfOrigin: event.target.value }))} maxLength={80} /></label>
             <label className={styles.address}>Complete postal address<textarea value={details.address} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setDetails((value) => ({ ...value, address: event.target.value }))} placeholder="Door / street, area, city, state and PIN code" rows={3} maxLength={320} /></label>
-            <label>Consumer-care email<input type="email" value={details.consumerCareEmail} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, consumerCareEmail: event.target.value }))} placeholder="care@thehidi.com" maxLength={120} /></label>
+            <label>Consumer-care email<input type="email" value={details.consumerCareEmail} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, consumerCareEmail: event.target.value }))} placeholder="care@hidiindia.com" maxLength={120} /></label>
             <label>Consumer-care phone<input value={details.consumerCarePhone} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, consumerCarePhone: event.target.value }))} placeholder="+91 …" maxLength={40} /></label>
             <label>Website (optional)<input value={details.website} onChange={(event: ChangeEvent<HTMLInputElement>) => setDetails((value) => ({ ...value, website: event.target.value }))} maxLength={120} /></label>
           </div>
@@ -516,10 +553,9 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
         </section>
 
         <section className={base.card}>
-          <div className={base.sectionTitle}><span>03</span><div><h2>Tag size & print</h2><p>The output is vector-based for sharp 300-DPI thermal-transfer printing. One tag is sent per physical page.</p></div></div>
+          <div className={base.sectionTitle}><span>03</span><div><h2>Tag size & print</h2><p>The output is vector-based for sharp 203-DPI thermal-transfer printing. One tag is sent per physical page.</p></div></div>
           <div className={styles.presets}>{(Object.keys(PRESETS) as PresetKey[]).map((key) => <label key={key} data-active={preset === key}><input type="radio" name="tag-preset" value={key} checked={preset === key} onChange={() => setPreset(key)} /><strong>{PRESETS[key].label}</strong><small>{PRESETS[key].note}</small></label>)}</div>
           <div className={styles.printChecklist}><strong>Printer dialog settings</strong><span>Thermal printer · Actual size / 100% · Margins none · Headers and footers off · Correct media size loaded</span></div>
-          {selectedMissingMetrics.length > 0 && <div className={base.error}>{selectedMissingMetrics.length} selected SKU{selectedMissingMetrics.length === 1 ? " is" : "s are"} missing a metric garment measurement and will block printing.</div>}
           <div className={styles.finalActions}>
             <div><strong>{selectedTags.toLocaleString("en-IN")} tags ready</strong><small>Maximum {MAX_PRINT_TAGS.toLocaleString("en-IN")} tags per job.</small></div>
             <button className={base.primary} type="button" onClick={() => void printSelected()} disabled={printing || loading || selectedTags === 0}>{printing ? "Preparing print…" : "Print selected tags"}</button>
@@ -528,8 +564,8 @@ export function PriceTagPrinter({ initialProductId }: { initialProductId?: strin
       </div>
 
       <aside className={styles.previewPanel}>
-        <div className={styles.previewHeader}><div><p className={base.eyebrow}>LIVE PREVIEW</p><strong>{PRESETS[preset].label}</strong></div><span>MONOCHROME · 300 DPI READY</span></div>
-        <TagPreview item={previewItem} details={details} />
+        <div className={styles.previewHeader}><div><p className={base.eyebrow}>LIVE PREVIEW</p><strong>{PRESETS[preset].label}</strong></div><span>MONOCHROME · 203 DPI</span></div>
+        <TagPreview item={previewItem} details={details} preset={preset} />
         <p className={styles.previewNote}>The on-screen preview is scaled. The print job uses the exact millimetre dimensions selected on the left.</p>
       </aside>
     </div>

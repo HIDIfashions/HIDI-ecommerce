@@ -1,8 +1,10 @@
+import { decodeJson } from "../prisma/json.js";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DelhiveryService } from "../delhivery/delhivery.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import type { AdminActor } from "./admin-auth.js";
+import { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";
 
 const ALLOWED_STATUSES = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"] as const;
 const ACTIVE_RETURN_STATUSES = ["REQUESTED", "APPROVED", "PICKUP_SCHEDULED", "RECEIVED", "REFUND_PROCESSING", "EXCHANGE_SHIPPED"];
@@ -31,17 +33,19 @@ export class AdminService {
       subtotalPaise: order.subtotalPaise,
       shippingPaise: order.shippingPaise,
       discountPaise: order.discountPaise,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
       taxPaise: order.taxPaise,
       totalPaise: order.totalPaise,
       customerEmail: order.customerEmail,
       customerPhone: order.customerPhone,
-      shippingAddress: order.shippingAddress,
+      shippingAddress: decodeJson(order.shippingAddress),
       payment: order.payments[0]
         ? {
             status: order.payments[0].status,
             method: order.payments[0].method,
             provider: order.payments[0].provider,
             providerPaymentId: order.payments[0].providerPaymentId,
+            amountPaise: order.payments[0].amountPaise,
             createdAt: order.payments[0].createdAt,
           }
         : null,
@@ -53,6 +57,7 @@ export class AdminService {
             trackingUrl: order.shipments[0].trackingUrl,
             createdAt: order.shipments[0].createdAt,
             updatedAt: order.shipments[0].updatedAt,
+            deliveredAt: order.shipments[0].deliveredAt,
           }
         : null,
       returnCount: order.returnRequests?.length ?? 0,
@@ -122,7 +127,7 @@ export class AdminService {
         amountPaise: event.amountPaise,
         correlationId: event.correlationId,
         source: event.source,
-        metadata: event.metadata,
+        metadata: decodeJson(event.metadata),
         createdAt: event.createdAt,
       })),
     };
@@ -171,8 +176,8 @@ export class AdminService {
         ...(q
           ? {
               OR: [
-                { orderNumber: { contains: q, mode: "insensitive" } },
-                { customerEmail: { contains: q, mode: "insensitive" } },
+                { orderNumber: { contains: q } },
+                { customerEmail: { contains: q } },
                 { customerPhone: { contains: q } },
               ],
             }
@@ -203,7 +208,7 @@ export class AdminService {
     });
     if (!order) throw new NotFoundException("Order not found");
 
-    const address = (order.shippingAddress ?? {}) as any;
+    const address = (decodeJson(order.shippingAddress) ?? {}) as any;
     const pin = String(address.postalCode ?? "").trim();
     return this.delhivery.checkServiceability(pin);
   }
@@ -218,6 +223,7 @@ export class AdminService {
           },
         },
         shipments: { orderBy: { createdAt: "desc" }, take: 1 },
+        payments: { orderBy: { createdAt: "desc" }, take: 1 },
       },
     });
 
@@ -230,7 +236,7 @@ export class AdminService {
       throw new BadRequestException(`This order already has AWB ${order.shipments[0].awb}`);
     }
 
-    const address = (order.shippingAddress ?? {}) as any;
+    const address = (decodeJson(order.shippingAddress) ?? {}) as any;
     const customerName = [address.firstName, address.lastName].filter(Boolean).join(" ").trim() || "HIDI Customer";
     const fullAddress = [address.line1, address.line2, address.landmark].filter(Boolean).join(", ");
     const pin = String(address.postalCode ?? "").trim();
@@ -258,7 +264,7 @@ export class AdminService {
       quantity,
       weightGrams,
       totalAmountRupees: Math.round(order.totalPaise) / 100,
-      paymentMode: "Pre-paid",
+      paymentMode: order.payments[0]?.provider === "COD" && order.payments[0].status === "CREATED" ? "COD" : "Pre-paid",
     });
 
     const shipmentData = {
@@ -389,6 +395,32 @@ export class AdminService {
     }
   }
 
+  async confirmCodCollection(orderNumber: string, expectedAmountPaise: number, actor: AdminActor) {
+    if (!Number.isSafeInteger(expectedAmountPaise) || expectedAmountPaise <= 0) {
+      throw new BadRequestException("Confirm the exact COD amount collected");
+    }
+    return this.prisma.$transaction(async tx => {
+      const order = await tx.order.findUnique({ where: { orderNumber }, select: { id: true } });
+      if (!order) throw new NotFoundException("Order not found");
+      await tx.$queryRaw`SELECT [id] FROM [dbo].[Order] WITH (UPDLOCK,HOLDLOCK,ROWLOCK) WHERE [id]=${order.id}`;
+      const fresh = await tx.order.findUnique({ where: { id: order.id }, include: { payments: { orderBy: { createdAt: "desc" } } } });
+      if (fresh?.status !== "DELIVERED") throw new BadRequestException("Confirm delivery before recording COD collection");
+      const payment = fresh.payments[0];
+      if (!payment || payment.provider !== "COD" || payment.amountPaise !== expectedAmountPaise) {
+        throw new BadRequestException("COD payment details changed. Refresh the order and confirm the amount");
+      }
+      if (payment.status === "CAPTURED") return { collected: true };
+      if (payment.status !== "CREATED") throw new BadRequestException("This payment cannot be marked as collected");
+      const changed = await tx.payment.updateMany({ where: { id: payment.id, status: "CREATED" }, data: { status: "CAPTURED" } });
+      if (!changed.count) throw new BadRequestException("Payment status changed. Refresh the order");
+      await appendOrderAudit(tx, { orderId: order.id, eventType: "PAYMENT_CAPTURED", actorType: "ADMIN", actorId: actor.id,
+        entityType: "PAYMENT", entityId: payment.id, fromStatus: "CREATED", toStatus: "CAPTURED", amountPaise: payment.amountPaise,
+        eventKey: `cod-payment:${payment.id}:collected`, source: "ADMIN_PORTAL",
+        metadata: { provider: "COD", collectionConfirmed: true, bankRemittanceConfirmed: false } });
+      return { collected: true };
+    });
+  }
+
   async updateStatus(orderNumber: string, nextStatus: string, actor: AdminActor) {
     if (!ALLOWED_STATUSES.includes(nextStatus as ManagedOrderStatus)) {
       throw new BadRequestException("Unsupported order status");
@@ -427,7 +459,9 @@ export class AdminService {
 
     return this.prisma.$transaction(async (tx) => {
       const now = new Date();
-
+      await tx.$queryRaw`SELECT "id" FROM "Order" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "id" = ${order.id}`;
+      const fresh = await tx.order.findUnique({ where: { id: order.id } });
+      if (fresh?.status !== current) throw new BadRequestException("Order status changed. Refresh the order before continuing.");
       if (requested === "SHIPPED" && shipment) {
         await tx.shipment.update({
           where: { id: shipment.id },
@@ -468,3 +502,4 @@ export class AdminService {
   }
 
 }
+

@@ -1,11 +1,9 @@
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) throw new Error("DATABASE_URL is required");
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+if (process.env.ALLOW_DEMO_SEED !== "true") throw new Error("Demo seeding is disabled. Set ALLOW_DEMO_SEED only for an empty development database.");
+const prisma = new PrismaService();
 
 const sizes = ["M", "L", "XL", "XXL"] as const;
 
@@ -161,6 +159,7 @@ const collectionDefs = [
   ["Work Edit", "work-edit", "Polished Indian wear for meetings, commutes and everything after."],
   ["Everyday", "everyday", "Easy silhouettes designed for repeat wear."],
   ["Occasion", "occasion", "Elevated colour and detail, without the noise."],
+  ["Twin Tales", "twin-tales", "Coordinated sets and twin-style Indian wear made to pair effortlessly."],
 ] as const;
 
 function skuPart(value: string) {
@@ -318,3 +317,4 @@ main()
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());
+

@@ -14,9 +14,10 @@ import styles from "./home.module.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 const edits = [
-  { eyebrow: "THE WORK EDIT", title: "Quiet confidence.", href: "/collections/work-edit", image: "/products/ira-beige-office-kurta-set/01-main.png", detail: "/products/ira-beige-office-kurta-set/03-detail.png" },
-  { eyebrow: "EVERYDAY", title: "Ease, beautifully considered.", href: "/collections/everyday", image: "/products/myra-peach-comfort-kurta-set/01-main.png", detail: "/products/myra-peach-comfort-kurta-set/03-detail.png" },
-  { eyebrow: "OCCASION", title: "Presence, without excess.", href: "/collections/occasion", image: "/products/kiara-wine-festive-kurta-set/01-main.png", detail: "/products/kiara-wine-festive-kurta-set/03-detail.png" },
+  { eyebrow: "WORK WEAR", title: "Quiet confidence.", href: "/collections/work-wear", image: "/products/ira-beige-office-kurta-set/01-main.png", detail: "/products/ira-beige-office-kurta-set/03-detail.png" },
+  { eyebrow: "CASUAL WEAR", title: "Ease, beautifully considered.", href: "/collections/casual-wear", image: "/products/myra-peach-comfort-kurta-set/01-main.png", detail: "/products/myra-peach-comfort-kurta-set/03-detail.png" },
+  { eyebrow: "OCCASIONAL WEAR", title: "Presence, without excess.", href: "/collections/occasional-wear", image: "/products/kiara-wine-festive-kurta-set/01-main.png", detail: "/products/kiara-wine-festive-kurta-set/03-detail.png" },
+  { eyebrow: "ANANYA’S PICK", title: "Ananya’s selected styles.", href: "/collections/ananyas-pick", image: "/products/anika-ivory-embroidered-set/01-main.png", detail: "/products/anika-ivory-embroidered-set/03-detail.png" },
 ] as const;
 const privileges = [
   { title: "The ₹1 HIDI Privilege", copy: "Planned launch privilege: ₹3,999+ and one selected style for ₹1.", href: "/offers#rupee", cta: "Read eligibility details" },
@@ -24,7 +25,7 @@ const privileges = [
   { title: "HIDI Rewards", copy: "Earn HIDI rewards when you shop and use them toward a future order.", href: "/account", cta: "View rewards" },
 ] as const;
 const services = [
-  { icon: Truck, title: "Complimentary shipping", copy: SHIPPING_COPY, href: "/shipping" },
+  { icon: Truck, title: "Shipping · ₹0.00", copy: SHIPPING_COPY, href: "/shipping" },
   { icon: RefreshCcw, title: "Returns & exchanges", copy: RETURN_COPY, href: "/returns" },
   { icon: ShieldCheck, title: "Secure checkout", copy: "Read our payment guidance.", href: "/contact#payments" },
 ] as const;
@@ -37,10 +38,10 @@ export default async function Home() {
     <section className={styles.hero} aria-labelledby="hidi-hero-title" data-section="hero">
       <AmbientHero videoSrc={process.env.HIDI_HERO_VIDEO_URL} />
       <div className={styles.heroShade} aria-hidden="true" />
-      <div className={styles.heroContent}><p className={styles.heroEyebrow}>HIDI / NEW SEASON</p><h1 id="hidi-hero-title">Wear the feeling.</h1><p className={styles.heroIntro}>A quieter kind of statement.</p><Link href="/collections/new-arrivals" className={styles.heroCta}>Discover the collection<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link></div>
+      <div className={styles.heroContent}><p className={styles.heroEyebrow}>HIDI / NEW SEASON</p><h1 id="hidi-hero-title">Wear the feeling.</h1><p className={styles.heroIntro}>A quieter kind of statement.</p><Link href="/collections/all" className={styles.heroCta}>Discover the collection<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link></div>
     </section>
     <section className={styles.editSection} aria-labelledby="hidi-edits-title" data-neutral-surface data-section="edits">
-      <header className={styles.sectionHeader + " container"}><div><p className={styles.eyebrow}>SHOP BY EDIT</p><h2 id="hidi-edits-title">For every side of you.</h2></div><span className={styles.sectionNote}>Work. Everyday. Occasion.</span></header>
+      <header className={styles.sectionHeader + " container"}><div><p className={styles.eyebrow}>SHOP BY EDIT</p><h2 id="hidi-edits-title">For every side of you.</h2></div><span className={styles.sectionNote}>Daily Dose. Chill Vibes. Pretty Little Plans. Ananya’s Closet.</span></header>
       <div className={styles.edits + " container"} aria-label="Shop HIDI edits">{edits.map((edit, index) => <Link className={styles.editCard} href={edit.href} key={edit.href}>
         <Image src={edit.image} alt="" fill sizes={index === 0 ? "(max-width: 760px) calc(100vw - 36px), (max-width: 1504px) calc(60vw - 50.4px), 852px" : "(max-width: 760px) calc(50vw - 24px), (max-width: 1504px) calc(40vw - 33.6px), 568px"} className={styles.editPrimary} />
         <EditorialDetailImage key={edit.detail} src={edit.detail} sizes={index === 0 ? "(max-width: 760px) calc(100vw - 36px), (max-width: 1504px) calc(60vw - 50.4px), 852px" : "(max-width: 760px) calc(50vw - 24px), (max-width: 1504px) calc(40vw - 33.6px), 568px"} className={styles.editDetail} /><span className={styles.editShade} aria-hidden="true" />
@@ -68,5 +69,13 @@ export default async function Home() {
       {services.map(({ icon: Icon, title, copy, href }) => <Link href={href} className={styles.serviceItem} key={title}><Icon size={18} strokeWidth={1.45} aria-hidden="true" /><div><strong>{title}</strong><span>{copy}</span></div></Link>)}
       <Link href={whatsappHref} className={styles.serviceItem + " " + styles.serviceLink} target={validWhatsapp ? "_blank" : undefined} rel={validWhatsapp ? "noreferrer" : undefined}><WhatsAppIcon size={18} className={styles.serviceWhatsappIcon} /><div><strong>{validWhatsapp ? "Human shopping help" : "Order & product help"}</strong><span>{validWhatsapp ? "Fit and product support on WhatsApp." : "Orders, size information and aftercare."}</span></div></Link>
     </div></section>
+    <section aria-label="Explore HIDI" data-hidi-home-discovery style={{padding:"48px 24px",maxWidth:1080,margin:"auto",textAlign:"center"}}>
+      <h2>HIDI Kurta Sets for Women</h2>
+      <p style={{maxWidth:"65ch",margin:"16px auto",lineHeight:1.7}}>Explore HIDI kurta sets for everyday dressing, work and celebrations. Browse printed and embroidered styles, then compare each outfit’s fabric, included pieces and available sizes.</p>
+      <nav aria-label="Shop HIDI collections" style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"12px 24px"}}>
+        <Link href="/collections/all">Shop HIDI kurta sets</Link><Link href="/collections/work-wear">Work wear</Link><Link href="/collections/casual-wear">Casual wear</Link><Link href="/collections/occasional-wear">Occasion wear</Link>
+      </nav>
+      <p><Link href="/guides">Kurta set buying guides</Link> · <Link href="/about">Meet HIDI India</Link></p>
+    </section>
   </div>;
 }

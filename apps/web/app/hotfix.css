@@ -26,11 +26,11 @@
 
 .site-header .desktop-nav {
   min-width: 0;
-  gap: clamp(16px, 1.8vw, 26px);
-  font-size: .78rem;
+  gap: clamp(12px, 1.35vw, 22px);
+  font-size: .74rem;
   font-weight: 750;
   line-height: 1;
-  letter-spacing: .055em;
+  letter-spacing: .048em;
   white-space: nowrap;
 }
 
@@ -123,9 +123,9 @@
   }
 
   .site-header .desktop-nav {
-    gap: 15px;
-    font-size: .72rem;
-    letter-spacing: .045em;
+    gap: 12px;
+    font-size: .68rem;
+    letter-spacing: .035em;
   }
 }
 
@@ -227,5 +227,72 @@
   .site-header .wordmark {
     width: 104px;
     height: 54px;
+  }
+}
+
+/* Keep single uploaded hero images cleanly scaled to any viewport width without letterboxing. */
+.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) {
+  height: auto;
+  min-height: 0;
+}
+
+.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .hero-media {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  background: #f7f3ed;
+}
+
+.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) picture {
+  display: block !important;
+  width: 100%;
+}
+
+.hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) img.hero-live-media[data-hero-image-fit="contain"] {
+  position: relative !important;
+  inset: auto !important;
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  max-height: min(100svh, 920px);
+  object-fit: contain;
+}
+
+.hero:has(img[data-hero-image-fit="contain"]) {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+}
+
+.hero:has(img[data-hero-image-fit="contain"]) img[data-hero-image-fit="contain"] {
+  position: relative !important;
+  inset: auto !important;
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action {
+    left: 14px;
+    right: auto;
+    bottom: 10px;
+    transform: none;
+  }
+
+  .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-shop-button {
+    min-height: 36px;
+    padding: 7px 14px;
+    font-size: .72rem;
+  }
+
+  .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls {
+    bottom: 10px;
+    right: 10px;
+    transform: scale(.78);
+    transform-origin: bottom right;
   }
 }

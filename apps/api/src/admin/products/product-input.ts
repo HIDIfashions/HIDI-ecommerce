@@ -1,6 +1,13 @@
 /** Pure input validation. No implicit coercion, no inventory quantities accepted. */
 export class ProductInputError extends Error {}
 export const MAX_VARIANTS = 200;
+export const DELETED_PRODUCT_SLUG_PREFIX = "hidi-internal-deleted-";
+export function isDeletedProduct(product: { status: string; slug?: string }) {
+  return product.status === "DELETED" || (product.status === "ARCHIVED" && Boolean(product.slug?.startsWith(DELETED_PRODUCT_SLUG_PREFIX)));
+}
+export function deletedProductPredicate() {
+  return { OR: [{ status: "DELETED" }, { status: "ARCHIVED", slug: { startsWith: DELETED_PRODUCT_SLUG_PREFIX } }] };
+}
 export type ProductState = "DRAFT" | "ACTIVE" | "ARCHIVED";
 export type Colour = { name: string; hex: string | null };
 export type MatrixInput = { colors: Colour[]; sizes: string[]; pricePaise: number; mrpPaise: number; weightGrams: number | null };
@@ -94,6 +101,7 @@ export function parseCreate(value: unknown) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) throw new ProductInputError("Invalid request ID. Reload the product form.");
   const slug = text(input.slug, "Product URL", 100) ?? slugify(product.name).slice(0, 80).replace(/-+$/, "");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100) throw new ProductInputError("Product URL must use lowercase English letters, numbers and hyphens.");
+  if (slug.startsWith(DELETED_PRODUCT_SLUG_PREFIX)) throw new ProductInputError("This product URL prefix is reserved. Choose a different product URL.");
   return { ...product, ...matrix(input), slug, requestId: requestId.toLowerCase() };
 }
 export function revision(value: unknown): Date {
@@ -132,6 +140,42 @@ export function parseStatus(value: unknown) {
   const input = record(value); only(input, ["status", "expectedUpdatedAt"]);
   if (!["DRAFT", "ACTIVE", "ARCHIVED"].includes(String(input.status))) throw new ProductInputError("Invalid product status.");
   return { status: input.status as ProductState, expectedUpdatedAt: revision(input.expectedUpdatedAt) };
+}
+export function parseDelete(value: unknown) {
+  const input = record(value); only(input, ["expectedUpdatedAt", "confirmName"]);
+  return {
+    expectedUpdatedAt: revision(input.expectedUpdatedAt),
+    confirmName: text(input.confirmName, "Product name confirmation", 160, true)!,
+  };
+}
+export function parseDeleteCleanup(value: unknown) {
+  const input = record(value); only(input, ["productImageIds", "variantImageIds"]);
+  const ids = (value: unknown, label: string) => {
+    if (!Array.isArray(value) || value.length > 200) throw new ProductInputError(`${label} must contain at most 200 identifiers.`);
+    return [...new Set(value.map(item => identifier(item, label)))];
+  };
+  const productImageIds = ids(input.productImageIds ?? [], "Product photos");
+  const variantImageIds = ids(input.variantImageIds ?? [], "SKU photos");
+  if (!productImageIds.length && !variantImageIds.length) throw new ProductInputError("Choose at least one completed photo cleanup.");
+  return { productImageIds, variantImageIds };
+}
+/** Conservative object identity for sharing checks; this never grants deletion ownership. */
+export function productMediaKeys(url: string, storagePath?: string | null): string[] {
+  const keys = new Set<string>();
+  for (const value of [url, storagePath]) {
+    if (!value) continue;
+    try {
+      const parsed = new URL(value, "https://local.invalid");
+      let path = decodeURIComponent(parsed.pathname);
+      if (parsed.protocol === "azure:") path = `/${parsed.hostname}${path}`;
+      const marker = path.indexOf("/products/");
+      if (marker < 0) continue;
+      const key = path.slice(marker + 1);
+      if (key.length > 2048 || /[\u0000-\u001f\u007f\\]/.test(key) || key.split("/").some(part => !part || part === "." || part === "..")) continue;
+      keys.add(key);
+    } catch { /* Unparseable external URLs are compared by their exact value. */ }
+  }
+  return [...keys];
 }
 export function makeSku(productId: string, productSlug: string, color: string, size: string): string {
   // The product token plus untruncated colour/size tokens give readable identifiers.

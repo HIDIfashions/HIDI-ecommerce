@@ -1,22 +1,21 @@
-import Image from "next/image";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About HIDI",
-  description: "Discover HIDI's point of view: modern Indian wear designed for ease, confidence and everyday elegance.",
+  title: "About HIDI & Ananya Nagalla",
+  description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
   alternates: { canonical: "/about" },
   openGraph: {
     type: "website",
     url: "/about",
-    title: "About HIDI",
-    description: "Modern Indian wear designed for ease, confidence and everyday elegance.",
-    images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
+    title: "About HIDI & Ananya Nagalla",
+    description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
+    images: ["/brand/hidi-logo-gold.jpg"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "About HIDI",
-    description: "Modern Indian wear designed for ease, confidence and everyday elegance.",
-    images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
+    title: "About HIDI & Ananya Nagalla",
+    description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
+    images: ["/brand/hidi-logo-gold.jpg"],
   },
 };
 import Link from "next/link";
@@ -25,30 +24,29 @@ import styles from "./about.module.css";
 export default function AboutPage() {
   return (
     <div className={styles.page}>
-      <div className={styles.breadcrumbs}>Home / Discover HIDI</div>
+      <div className={styles.breadcrumbs}>Home / Meet HIDI</div>
 
-      <section className={styles.hero}>
-        <Image className={styles.video} src="/brand/hidi-manifesto-ananya.webp" alt="HIDI occasion-wear campaign in a sunlit architectural setting" width={1672} height={941} sizes="(max-width: 1288px) 100vw, 1240px" priority />
-
-        <div className={styles.shade} aria-hidden="true" />
-
-        <div className={styles.overlay}>
-          <p className={styles.eyebrow}>DISCOVER HIDI</p>
-          <h1>For every role you carry.</h1>
-          <p className={styles.subtitle}>
-            From responsibility and ambition to the moments that are entirely
-            your own, HIDI is made for women who move through every day with
-            ease, confidence and quiet elegance.
-          </p>
+      <section className={styles.brandHero}>
+        <div className={styles.brandIntro}>
+          <p className={styles.sectionEyebrow}>MEET HIDI · WEAR THE FEELING</p>
+          <h1>Considered clothing.<br />A clear point of view.</h1>
+          <p className={styles.brandLead}>Indian wear for the many roles you carry.</p>
+          <p>Introduced by actress Ananya Nagalla, HIDI brings together women’s Indian wear for work, everyday dressing and occasions. Our point of view is simple: feel comfortable, look composed and be yourself.</p>
           <div className={styles.actions}>
-            <Link href="/collections/work-edit" className={styles.primaryButton}>
-              Shop Work Edit
-            </Link>
-            <Link href="/collections/everyday" className={styles.secondaryButton}>
-              Explore Everyday
-            </Link>
+            <Link href="/collections/all" className={styles.darkButton}>Shop HIDI kurta sets</Link>
+            <Link href="/contact" className={styles.outlineButton}>Talk to our team ↗</Link>
           </div>
         </div>
+        <div className={styles.brandPanel}>
+          <img src="/brand/hidi-logo-header.svg?v=8f2e2b8731a3" alt="HIDI — Wear the Feeling" width="280" height="148" />
+          <p>FOR EVERY ROLE.<br />FOR EVERY DAY.<br /><em>For you.</em></p>
+          <span>WORK · EVERYDAY · OCCASIONS</span>
+        </div>
+      </section>
+      <section className={styles.assurance} aria-label="Shop with confidence">
+        <div><span>01 / TRANSPARENCY</span><h2>Know your purchase.</h2><p>Style details, available sizes and pricing on every product page.</p><Link href="/collections/all">Browse the collection ↗</Link></div>
+        <div><span>02 / CLARITY</span><h2>Clear policies.</h2><p>Shipping is ₹0.00 on every order. Review return eligibility before you buy.</p><Link href="/returns">Read our returns policy ↗</Link></div>
+        <div><span>03 / CONNECTION</span><h2>A team you can reach.</h2><p>Questions about a piece or an order? Find the right way to contact HIDI.</p><Link href="/contact">Contact HIDI ↗</Link></div>
       </section>
 
       <section className={styles.story}>

@@ -1,3 +1,4 @@
+import { uploadProductImage } from "@/lib/azure-blob";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { API_URL } from "@/lib/api";
@@ -6,7 +7,7 @@ import { adminApiHeaders, isAdminRequest } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const DEFAULT_R2_BUCKET = "hidi-product-media-prod";
 
 type R2UploadResult = {
@@ -93,9 +94,9 @@ function imageExtension(mimeType: string) {
   } as Record<string, string>)[mimeType] ?? "jpg";
 }
 
-function objectKey(variantId: string, mimeType: string) {
+function objectKey(variantId: string, mimeType: string, uploadKey?: string) {
   const cleanVariant = variantId.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "variant";
-  return `products/variants/${cleanVariant}/${Date.now()}-${randomUUID()}.${imageExtension(mimeType)}`;
+  return `products/variants/${cleanVariant}/${uploadKey ? `batch-${uploadKey}` : `${Date.now()}-${randomUUID()}`}.${imageExtension(mimeType)}`;
 }
 
 function signingKey(secretAccessKey: string, dateStamp: string) {
@@ -191,17 +192,28 @@ export async function POST(
       return NextResponse.json({ message: "Use a JPEG, PNG, WebP or AVIF image" }, { status: 400 });
     }
     if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
-      return NextResponse.json({ message: "Image must be smaller than 8 MB" }, { status: 400 });
+      return NextResponse.json({ message: "Image must be no larger than 12 MB" }, { status: 400 });
     }
 
+    let uploadKey: string | undefined;
+    const imageSku = String(form.get("imageSku") ?? "");
+    if (imageSku) {
+      const photoNumber = String(form.get("photoNumber") ?? "");
+      if (!/^[A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*$/.test(imageSku) || imageSku.length > 64 || !/^[1-9]\d{0,3}$/.test(photoNumber)) return NextResponse.json({ message: "Invalid Image SKU or photo number" }, { status: 400 });
+      if (process.env.MEDIA_STORAGE_PROVIDER !== "azure") return NextResponse.json({ message: "Image SKU uploads require the configured Azure photo storage" }, { status: 503 });
+      uploadKey = sha256Hex([imageSku, photoNumber, file.type, sha256Hex(Buffer.from(await file.arrayBuffer()))].join("\u0000"));
+    }
     await createUploadTicket(request, variantId, file);
-    const uploaded = await uploadToR2(variantId, file);
+    const uploaded = process.env.MEDIA_STORAGE_PROVIDER === "azure"
+      ? await uploadProductImage(objectKey(variantId, file.type, uploadKey), Buffer.from(await file.arrayBuffer()), file.type)
+      : await uploadToR2(variantId, file);
 
     const response = await saveImageMetadata(request, variantId, {
       url: uploaded.url,
       storagePath: uploaded.storagePath,
       alt: String(form.get("alt") ?? ""),
       applyToColor: String(form.get("applyToColor") ?? "false") === "true",
+      isMain: String(form.get("isMain") ?? "false") === "true",
     });
     const body = await response.json().catch(() => ({ message: "Photo uploaded, but it could not be attached to the SKU" }));
     return NextResponse.json(body, { status: response.status });
@@ -242,3 +254,4 @@ export async function DELETE(
     );
   }
 }
+

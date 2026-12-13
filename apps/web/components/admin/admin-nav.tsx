@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 const ITEMS = [
   { label: "Orders", href: "/admin/orders" },
+  { label: "Support", href: "/admin/support" },
   { label: "Products", href: "/admin/products" },
   { label: "Price Tags", href: "/admin/products/price-tags" },
   { label: "Imports", href: "/admin/import" },
@@ -28,7 +29,7 @@ export function AdminNav() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const items = role === "OWNER" ? [...ITEMS, { label: "Staff", href: "/admin/staff" } as const] : ITEMS;
+  const items = role === "OWNER" ? [...ITEMS, { label: "Staff", href: "/admin/staff" } as const, { label: "Privacy policy", href: "/admin/privacy-policy" } as const] : ITEMS;
 
   return (
     <nav aria-label="Admin navigation">
@@ -48,6 +49,10 @@ export function AdminNav() {
 
         return active ? (
           <strong key={item.href}>{item.label}</strong>
+        ) : item.href === "/admin/privacy-policy" ? (
+          <a key={item.href} href={item.href}>
+            {item.label}
+          </a>
         ) : (
           <Link key={item.href} href={item.href}>
             {item.label}

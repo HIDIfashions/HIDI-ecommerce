@@ -1,15 +1,23 @@
 const LOCAL_API_URL = "http://localhost:4000/v1";
-const PRODUCTION_API_URL = "https://hidi-ecommerce-api-96rn-beige.vercel.app/v1";
-
 function normalizeApiUrl(value: string | undefined) {
   const url = value?.trim();
   return url ? url.replace(/\/$/, "") : "";
 }
 
 function productionApiUrl() {
-  return normalizeApiUrl(process.env.API_URL) ||
-    normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL) ||
-    PRODUCTION_API_URL;
+  const configured =
+    normalizeApiUrl(process.env.API_URL) ||
+    normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL);
+  if (!configured) {
+    throw new Error("HIDI production API URL is not configured");
+  }
+  return configured;
+}
+
+function browserApiUrl() {
+  const configured = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL) || normalizeApiUrl(process.env.API_URL);
+  if (configured.endsWith("/api/store")) return `${window.location.origin}/api/store`;
+  return configured || (process.env.NODE_ENV === "production" ? `${window.location.origin}/api/store` : LOCAL_API_URL);
 }
 
 // Server-rendered storefront pages should talk to the Nest API over the local
@@ -21,9 +29,7 @@ export const API_URL =
     ? process.env.NODE_ENV === "production"
       ? productionApiUrl()
       : LOCAL_API_URL
-    : normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL) ||
-      normalizeApiUrl(process.env.API_URL) ||
-      (process.env.NODE_ENV === "production" ? PRODUCTION_API_URL : LOCAL_API_URL);
+    : browserApiUrl();
 
 export type ApiVariant = {
   id: string;
@@ -177,10 +183,12 @@ export async function getProductReviews(productId: string): Promise<ApiProductRe
   return response.json();
 }
 
-export function formatPaise(value: number) {
+export function formatPaise(value: number, decimals?: 0 | 2) {
+  const fractionDigits = decimals ?? (value % 100 === 0 ? 0 : 2);
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(value / 100);
 }

@@ -1,0 +1,220 @@
+name: Immutable image candidate retained commerce validation
+on:
+  push:
+    branches: [migration/azure-sql-blob]
+    paths: [.github/workflows/immutable-image-commerce-validation.yml]
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+concurrency:
+  group: hidi-immutable-image-commerce-validation
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CANDIDATE_SHA: 9e809590651122dbf2b7c7ddfbbfe013a65f4364
+      DATABASE_URL: 'sqlserver://localhost:1433;database=fixture;user=build;password=build;encrypt=true'
+      API_URL: http://127.0.0.1:4100/v1
+      NEXT_TELEMETRY_DISABLED: '1'
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/immutable-image-commerce-browsers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: candidate-source
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          ref: 3096b44f716dbcd090d5d22e6cbe87c975009eb4
+          path: production-tests
+          fetch-depth: 0
+      - name: Download and authenticate the exact green bridge evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/HIDIfashions/HIDI-ecommerce/actions/artifacts/12500315404/zip \
+            -o "$RUNNER_TEMP/bridge.zip"
+          echo "bece148beaef2aa49d54ca2707822dd09e457f0ddf65be700f9a63e261fa5a99  $RUNNER_TEMP/bridge.zip" | sha256sum --check
+          mkdir bridge-evidence
+          unzip -q "$RUNNER_TEMP/bridge.zip" -d bridge-evidence
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: pnpm
+          cache-dependency-path: candidate-source/pnpm-lock.yaml
+      - name: Install fixture and browser tooling without building a release image
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm install --frozen-lockfile
+          pnpm db:generate
+          pnpm --filter @hidi/api build
+          npm install --prefix "$RUNNER_TEMP/commerce-tools" --no-audit --no-fund playwright@1.62.1
+          echo "HIDI_PLAYWRIGHT_MODULE=$RUNNER_TEMP/commerce-tools/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+          node "$RUNNER_TEMP/commerce-tools/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - uses: azure/login@v2
+        with:
+          client-id: 3d62eb64-29dc-48ee-ab35-093312bd50af
+          tenant-id: e756fdc0-2646-4e94-ac4d-ed7c11f87f34
+          subscription-id: 91d9572d-0f0b-47fe-802d-0eef36d7c719
+      - name: Verify provenance and extract the published immutable web container
+        working-directory: candidate-source
+        run: |
+          set -euo pipefail
+          az acr login --name acrhidiprod0927 --only-show-errors
+          python - <<'PY'
+          import hashlib,importlib.util,json,os,subprocess
+          from pathlib import Path
+          evidence=Path('../bridge-evidence/evidence/photo-live')
+          read=lambda name:json.loads((evidence/name).read_text())
+          sealed=read('sealed.json')
+          assert sealed['passed'] and sealed['photoSourceSha']==os.environ['CANDIDATE_SHA']
+          assert sealed['sourceSha']=='9dbbdf2e4fc05dd33635c43e1f64a48046545792'
+          for name,digest in sealed['manifest'].items():
+              assert hashlib.sha256((evidence/name).read_bytes()).hexdigest()==digest,name
+          images=read('published.json')['images']
+          assert images['web']=='acrhidiprod0927.azurecr.io/hidi-web@sha256:b544955b7937685db8472c70163685ef6a5fe243ae83f9099ca240b82ee439c8'
+          assert images['api']=='acrhidiprod0927.azurecr.io/hidi-api@sha256:4d14ec2469e64f1b1478036d89a0305f938c06922145630f5ac5e71de3c69df3'
+          assert read('tests.json')['passed']
+          storage=read('azure-storage-test.json')
+          assert storage['passed'] and storage['image']==images['web']
+          assert storage['productionTrafficChanged'] is False and storage['databaseWrites']==0
+          assert storage['validationJobRemoved'] and storage['temporaryBlobFamilyDeleted']
+          p=Path('deploy/photo-live/release.py').resolve()
+          spec=importlib.util.spec_from_file_location('immutable_commerce_release',p)
+          r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
+          r.r.fresh_source()
+          observed={app:r.r.cloud.snapshot(r.r.cloud.app(app)) for app in ['hidi-api','hidi-web']}
+          assert observed==read('before.json'),'Production baseline moved; stop validation'
+          target=r.P/'immutable-commerce-web'
+          subprocess.run(['docker','pull',images['web']],check=True)
+          assert r.r.guard.image_id(images['web'])==sealed['images']['web']
+          image_config=json.loads(subprocess.check_output(['docker','image','inspect',images['web']],text=True))[0]['Config']
+          assert [entry for entry in image_config['Env'] if entry.startswith('MALLOC_ARENA_MAX=')]==['MALLOC_ARENA_MAX=2']
+          r.r.images.extract(images['web'],target)
+          baseline_target=r.P/'baseline-commerce-web'
+          r.r.images.extract(observed['hidi-web']['image'],baseline_target)
+          baseline_config=json.loads(subprocess.check_output(['docker','image','inspect',observed['hidi-web']['image']],text=True))[0]['Config']
+          assert not [entry for entry in baseline_config['Env'] if entry.startswith('MALLOC_ARENA_MAX=')], 'Baseline allocator policy changed'
+          mirror=target/'paint-performance/asset-mirror.json'
+          assert mirror.is_file(),'Retained runtime mirror proof missing'
+          assert mirror.read_bytes()==(baseline_target/'paint-performance/asset-mirror.json').read_bytes(),'Image candidate changed mirror configuration'
+          mirror_proof=json.loads(mirror.read_text())
+          assert mirror_proof['passed'] and mirror_proof['bootOnce']
+          for asset,digest in mirror_proof['files'].items():
+              local=target/'dist'/asset.lstrip('/')
+              assert local.resolve().is_relative_to((target/'dist').resolve())
+              assert hashlib.sha256(local.read_bytes()).hexdigest()==digest,asset
+          r.save('immutable-commerce-asset-mirror.json',mirror_proof)
+          r.save('immutable-commerce-provenance.json',{'passed':True,'photoSourceSha':r.source_sha(),'image':images['web'],'imageId':sealed['images']['web'],'bridgeRun':39948285072,'baseline':observed,'productionTrafficChanged':False,'databaseWrites':0,'releaseImageRebuilt':False})
+          with open(os.environ['GITHUB_ENV'],'a') as stream:
+              stream.write('HIDI_CANDIDATE_RUNTIME='+str(target)+'\n')
+              stream.write('HIDI_CANDIDATE_API='+str(Path.cwd())+'\n')
+              stream.write('HIDI_BASELINE_RUNTIME='+str(baseline_target)+'\n')
+              stream.write('HIDI_ASSET_MIRROR_PROOF_DIR='+str(mirror.parent)+'\n')
+          PY
+      - name: Run current production product, cart, checkout and pricing probes
+        working-directory: production-tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3096b44f716dbcd090d5d22e6cbe87c975009eb4"
+          mkdir -p evidence/immutable-commerce
+          python - <<'PY'
+          from pathlib import Path
+          source=Path('deploy/checkout-hydration/candidate.mjs').read_text()
+          old_import="import {probe as productProbe} from '../product-preview/probe.mjs';"
+          old_call="await productProbe(base,'evidence/checkout-hydration-release/candidate/product');"
+          assert source.count(old_import)==1 and source.count(old_call)==1
+          # The captured production product-page release superseded this legacy
+          # description selector. Run its complete existing PDP suite separately.
+          # Cart/checkout/pricing assertions and all existing probe files are unchanged.
+          driver=source.replace(old_import,'').replace(old_call,'')
+          Path('deploy/checkout-hydration/immutable-cart-pricing.mjs').write_text(driver)
+          PY
+          git diff --exit-code
+          export HIDI_PUBLISHED_RUNTIME="$HIDI_CANDIDATE_RUNTIME"
+          run_target() {
+            target_name="$1"
+            runtime_path="$2"
+            local -a allocator_env=(env -u MALLOC_ARENA_MAX)
+            if [ "$target_name" = candidate ]; then allocator_env+=(MALLOC_ARENA_MAX=2); fi
+            "${allocator_env[@]}" HIDI_CANDIDATE_RUNTIME="$runtime_path" node deploy/product-page/candidate.mjs > "evidence/immutable-commerce/$target_name-product.log" 2>&1
+            product_status=$?
+            "${allocator_env[@]}" HIDI_CANDIDATE_RUNTIME="$runtime_path" node deploy/checkout-hydration/immutable-cart-pricing.mjs > "evidence/immutable-commerce/$target_name.log" 2>&1
+            commerce_status=$?
+            mkdir -p "evidence/immutable-commerce/$target_name"
+            if [ -d evidence/checkout-hydration-release/candidate ]; then
+              cp -a evidence/checkout-hydration-release/candidate/. "evidence/immutable-commerce/$target_name/"
+              mv evidence/checkout-hydration-release/candidate "evidence/immutable-commerce/$target_name-hydration-original"
+            fi
+            if [ -d evidence/product-page-release ]; then
+              mv evidence/product-page-release "evidence/immutable-commerce/$target_name/product-page-release"
+            fi
+            if [ -d evidence/product-page ]; then
+              mv evidence/product-page "evidence/immutable-commerce/$target_name/product-page"
+            fi
+            cat "evidence/immutable-commerce/$target_name-product.log"
+            cat "evidence/immutable-commerce/$target_name.log"
+            test "$product_status" -eq 0 && test "$commerce_status" -eq 0
+          }
+          set +e
+          run_target baseline "$HIDI_BASELINE_RUNTIME"
+          baseline_status=$?
+          run_target candidate "$HIDI_PUBLISHED_RUNTIME"
+          candidate_status=$?
+          test "$baseline_status" -eq 0 && test "$candidate_status" -eq 0
+      - name: Require complete browser coverage and unchanged production state
+        if: always()
+        working-directory: candidate-source
+        run: |
+          python - <<'PY'
+          import importlib.util,json
+          from pathlib import Path
+          p=Path('deploy/photo-live/release.py').resolve()
+          spec=importlib.util.spec_from_file_location('immutable_commerce_final',p)
+          r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
+          prior=json.loads(Path('../bridge-evidence/evidence/photo-live/before.json').read_text())
+          observed={app:r.r.cloud.snapshot(r.r.cloud.app(app)) for app in prior}
+          assert observed==prior,'Production baseline changed during validation'
+          r.save('immutable-commerce-state.json',{'passed':True,'productionTrafficChanged':False,'databaseWrites':0,'baseline':observed})
+          reports={}
+          for target in ['baseline','candidate']:
+              root=Path('../production-tests/evidence/immutable-commerce')/target
+              reports[target]={}
+              for name,relative,key,count in [('checkout','report.json','cases',24),('product','product-page-release/candidate.json','cases',15),('pricing','pricing/report.json','results',6)]:
+                  report=json.loads((root/relative).read_text())
+                  assert report['passed'] and report['productionWrites']==0,(target,name)
+                  cases=report[key]
+                  assert len(cases)==count,(target,name,len(cases))
+                  assert {case['engine'] for case in cases}=={'chromium','firefox','webkit'},(target,name)
+                  reports[target][name]=report
+              short=json.loads((root/'product-page-release/short-candidate.json').read_text())
+              assert short['passed'] and len(short['cases'])==9
+              assert {(case['engine'],case['width'],case['height']) for case in short['cases']}=={(engine,width,height) for engine in ['chromium','firefox','webkit'] for width,height in [(390,844),(375,812),(320,568)]}
+              reports[target]['shortMobile']=short
+          r.save('immutable-commerce-result.json',{'passed':True,'productionTrafficChanged':False,'databaseWrites':0,'photoSourceSha':r.source_sha(),'testSourceSha':'3096b44f716dbcd090d5d22e6cbe87c975009eb4','releaseImageRebuilt':False,'reports':reports})
+          print('PASS: baseline and immutable candidate; all cart/checkout/product/pricing browsers; production unchanged')
+          PY
+      - name: Preserve supplemental evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immutable-image-commerce-evidence
+          path: |
+            candidate-source/evidence/photo-live/
+            production-tests/evidence/immutable-commerce/
+          retention-days: 30

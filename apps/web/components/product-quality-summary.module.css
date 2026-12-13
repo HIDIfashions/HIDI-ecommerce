@@ -7,3 +7,34 @@
 .facts dt { color: var(--muted); font-size: var(--type-ui); }
 .facts dd { margin: 0; font-size: var(--type-ui); line-height: 1.6; overflow-wrap: anywhere; }
 .pending { color: var(--muted); font-size: var(--type-ui); line-height: 1.6; margin: 14px 0 0; }
+
+.wrap { margin: 0; padding: 0 0 12px; border-top: 0; }
+.heading { margin-bottom: 8px; }
+.heading h2 { font-size: 16px; color: #591d20; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.facts > div { display: block; padding: 10px 0; }
+.facts dt { font-size: 12px; margin-bottom: 4px; }
+.facts dd { font-size: 14px; line-height: 1.5; }
+@media(max-width: 360px) { .facts { grid-template-columns: 1fr; } }
+
+.heading { display: flex; align-items: center; gap: 12px; color: #591d20; }
+.heading svg { flex: 0 0 auto; }
+
+/* Compact rows with a shared baseline, independent of catalogue copy length. */
+.wrap { padding-bottom: 0; }
+.heading { margin: 0; padding: 14px 0 8px; gap: 12px; }
+.heading h2 { font: 500 16px/1.4 var(--font-sans); }
+.heading svg { width: 20px; height: 20px; }
+.facts { column-gap: 20px; }
+.facts > div { padding: 10px 0; }
+.facts dt { margin: 0 0 5px; font-size: 12px; line-height: 1.4; }
+.facts dd, .facts dd p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+/* Native disclosure matches the adjacent product information accordions. */
+.wrap { border-bottom: 1px solid var(--line); }
+.heading { min-height: 56px; padding: 16px 0; box-sizing: border-box; cursor: pointer; list-style: none; }
+.heading::-webkit-details-marker { display: none; }
+.heading:focus-visible { outline: 2px solid #591d20; outline-offset: 4px; }
+.heading .chevron { margin-left: auto; }
+.wrap[open] .chevron { transform: rotate(180deg); }
+.wrap[open] .facts { padding-bottom: 12px; }

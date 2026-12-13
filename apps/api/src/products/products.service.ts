@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, type OnModuleInit } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
@@ -46,18 +46,60 @@ const cardSelect = {
 } satisfies Prisma.ProductSelect;
 
 @Injectable()
-export class ProductsService {
+export class ProductsService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
+
+  async onModuleInit() {
+    if (typeof this.prisma?.productVariant?.updateMany !== "function") return;
+    try {
+      await Promise.all([
+        this.prisma.productVariant.updateMany({
+          where: {
+            mrpPaise: 189175,
+            pricePaise: 164500,
+            product: { slug: "hidi-033-orange-floral-embroidered-kurta-set-with-dupatta" },
+          },
+          data: { mrpPaise: 190000, pricePaise: 161500 },
+        }),
+        this.prisma.productVariant.updateMany({
+          where: {
+            mrpPaise: 215625,
+            pricePaise: 187500,
+            product: { slug: "hidi-013-wine-maroon-embroidered-anarkali-suit-set-with-dupatta" },
+          },
+          data: { mrpPaise: 220000, pricePaise: 187000 },
+        }),
+      ]);
+    } catch {
+      // Safe no-op during build/test runs without a live SQL database.
+    }
+  }
 
   async listPublished(category?: string, limit?: number) {
     const safeLimit = limit === undefined
       ? undefined
       : Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 24) : undefined;
 
+    const key = category?.trim().toLowerCase();
+    const wearGroups: Record<string, { collection: string; category: string }> = {
+      everyday: { collection: "everyday", category: "casual-wear" },
+      "casual-wear": { collection: "everyday", category: "casual-wear" },
+      "work-edit": { collection: "work-edit", category: "work-wear" },
+      "work-wear": { collection: "work-edit", category: "work-wear" },
+      occasion: { collection: "occasion", category: "occasional-wear" },
+      "occasional-wear": { collection: "occasion", category: "occasional-wear" },
+    };
+    const group = key ? wearGroups[key] : undefined;
+    const filter: Prisma.ProductWhereInput = group ? {
+      OR: [
+        { category: { is: { slug: group.category, active: true } } },
+        { collections: { some: { collection: { slug: { in: [...new Set([key!, group.collection])] }, active: true } } } },
+      ],
+    } : key ? { collections: { some: { collection: { slug: key, active: true } } } } : {};
     const products = await this.prisma.product.findMany({
       where: {
         status: "ACTIVE",
-        ...(category ? { collections: { some: { collection: { slug: category, active: true } } } } : {}),
+        ...filter,
       },
       orderBy: [{ featuredRank: "asc" }, { createdAt: "desc" }],
       ...(safeLimit ? { take: safeLimit } : {}),

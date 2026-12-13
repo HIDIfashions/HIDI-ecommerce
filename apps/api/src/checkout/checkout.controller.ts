@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpException, HttpStatus, Param, Post, Query, Req } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Header, Headers, HttpException, HttpStatus, Param, Post, Query, Req } from "@nestjs/common";
 import { CheckoutService } from "./checkout.service.js";
 import { SupabaseAuthService } from "../auth/supabase-auth.service.js";
 import { DelhiveryService } from "../delhivery/delhivery.service.js";
@@ -13,6 +13,9 @@ export class CheckoutController {
     private readonly auth: SupabaseAuthService,
     private readonly delhivery: DelhiveryService,
   ) {}
+
+  @Get("payment-options")
+  paymentOptions() { return { online: true, cod: process.env.HIDI_COD_ENABLED === "true" }; }
 
 
   @Get("delivery-serviceability")
@@ -43,9 +46,12 @@ export class CheckoutController {
     const value = {
       pin,
       serviceable: result.prepaid,
+      cod: process.env.HIDI_COD_ENABLED === "true" && result.cod === true,
       city: result.city ?? null,
       district: result.district ?? null,
       stateCode: result.stateCode ?? null,
+      estimatedDeliveryDate: result.estimatedDeliveryDate ?? null,
+      estimatedTransitDays: result.prepaid ? await this.delhivery.estimateTransitDays(pin) : null,
     };
 
     this.deliveryCache.set(pin, { expiresAt: now + 30 * 60_000, value });
@@ -61,11 +67,18 @@ export class CheckoutController {
     return value;
   }
 
+  @Post("offers/quote")
+  @Header("Cache-Control", "private, no-store")
+  async offerQuote(@Body() body: any, @Headers("authorization") authorization?: string) {
+    const customer = authorization === undefined ? null : await this.auth.requireUser(authorization);
+    return this.checkout.quoteOffers(body, customer ? {...customer, offerAuthorization:authorization} as any : null);
+  }
+
   @Post("prepare")
   async prepare(@Body() body: any, @Headers("authorization") authorization?: string) {
     // An invalid supplied token is never downgraded to anonymous checkout.
     const customer = authorization === undefined ? null : await this.auth.requireUser(authorization);
-    return this.checkout.prepare(body, customer);
+    return this.checkout.prepare(body, customer ? {...customer, offerAuthorization:authorization} as any : null);
   }
 
   @Get("orders")

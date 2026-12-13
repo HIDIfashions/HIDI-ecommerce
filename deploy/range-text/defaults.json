@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "eyebrow": "A WARDROBE FOR EVERY YOU",
+  "heading": "Explore our",
+  "accent": "range.",
+  "subtitle": "Your next favourite is waiting to be found.",
+  "footer": "A little preview of what’s inside.",
+  "buttonLabel": "Explore the collections",
+  "cards": {
+    "range-everyday": {
+      "title": "Daily Dose"
+    },
+    "range-work-edit": {
+      "title": "Chill Vibes"
+    },
+    "range-occasion": {
+      "title": "Pretty Little Plans"
+    },
+    "range-new-arrivals": {
+      "title": "Ananya’s Closet"
+    },
+    "range-shop-all": {
+      "title": "Ananya’s Closet"
+    }
+  }
+}

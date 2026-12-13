@@ -11,11 +11,11 @@ import iconStyles from "./header-icons.module.css";
 import { focusFirst, trapFocus } from "@/lib/focus-management";
 
 const mobileLinks = [
-  ["New Arrivals", "/collections/new-arrivals"],
-  ["Work Edit", "/collections/work-edit"],
-  ["Everyday", "/collections/everyday"],
-  ["Occasion", "/collections/occasion"],
-  ["Shop All", "/collections/all"],
+  ["Daily Dose", "/collections/casual-wear"],
+  ["Chill Vibes", "/collections/work-wear"],
+  ["Pretty Little Plans", "/collections/occasional-wear"],
+  ["Ananya’s Closet", "/collections/ananyas-pick"],
+  ["Twin Tales", "/collections/twin-tales"],
 ] as const;
 
 export function Header() {
@@ -98,13 +98,16 @@ export function Header() {
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
+    const announcement = document.querySelector<HTMLElement>('[aria-label="HIDI shopping services"][role="region"]');
     const update = () => {
       setScrolled(window.scrollY > 24);
       document.documentElement.style.setProperty("--hidi-header-height", `${header.getBoundingClientRect().height}px`);
+      document.documentElement.style.setProperty("--hidi-announcement-height", `${announcement?.getBoundingClientRect().height ?? 0}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(header);
+    if (announcement) observer.observe(announcement);
     window.addEventListener("scroll", update, { passive: true });
     return () => { observer.disconnect(); window.removeEventListener("scroll", update); };
   }, [pathname]);
@@ -113,19 +116,19 @@ export function Header() {
     <header ref={headerRef} className="site-header" data-editorial-header data-home={pathname === "/"} data-scrolled={scrolled} data-menu-open={menuOpen}>
       <div className="header-inner">
         <button ref={menuButtonRef} className="mobile-menu" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => menuOpen ? closeMenu(false) : setMenuOpen(true)}>{menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</button>
-        <Link className="wordmark" href="/" aria-label="HIDI — Wear the Feeling" onClick={handleWordmarkClick}><img src="/brand/hidi-logo-header.svg" alt="" /></Link>
-        <nav className="desktop-nav" aria-label="Primary navigation">{mobileLinks.map(([label, href]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
+        <a className="wordmark" href="/" aria-label="HIDI India home" onClick={handleWordmarkClick}><img src="/brand/hidi-logo-header.svg?v=8f2e2b8731a3" alt="HIDI India — Wear the Feeling" /></a>
+        <nav className="desktop-nav" aria-label="Primary navigation">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
         <nav className="utility-nav" aria-label="Utilities">
           <HeaderSearch onOpen={() => closeMenu(false)} />
-          <Link href="/account" className={`${iconStyles.iconLink} desktop-only`} aria-label="Account" title="Account"><UserRound className={iconStyles.icon} aria-hidden="true" /></Link>
-          <Link href="/wishlist" className={`${iconStyles.iconLink} desktop-only`} aria-label="Wishlist" title="Wishlist"><Heart className={iconStyles.icon} aria-hidden="true" /></Link>
+          <Link prefetch={false} href="/account" className={`${iconStyles.iconLink} desktop-only`} aria-label="Account" title="Account"><UserRound className={iconStyles.icon} aria-hidden="true" /></Link>
+          <Link prefetch={false} href="/wishlist" className={`${iconStyles.iconLink} desktop-only`} aria-label="Wishlist" title="Wishlist"><Heart className={iconStyles.icon} aria-hidden="true" /></Link>
           <CartLink />
         </nav>
       </div>
       {menuOpen && <><button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-hidden="true" onClick={() => closeMenu(true)} />
         <nav ref={menuPanelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation" aria-modal="true" role="dialog">
-          <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}>{label}<span aria-hidden="true">→</span></Link>)}</div>
-          <div className="mobile-nav-account"><Link href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist</Link></div>
+          <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}>{label}<span aria-hidden="true">→</span></Link>)}</div>
+          <div className="mobile-nav-account"><Link prefetch={false} href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link prefetch={false} href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist</Link></div>
         </nav>
       </>}
     </header>
