@@ -153,12 +153,15 @@ def compose():
     old_fp, new_fp = fingerprints(api_base), fingerprints(api_cand)
     delta_api = {k for k in old_fp.keys() | new_fp.keys() if old_fp.get(k) != new_fp.get(k)}
     assert delta_api <= set(api_plan["allowedFiles"]), f"Unexpected API changes: {sorted(delta_api)}"
-    subprocess.run(["docker", "push", api_tag], check=True)
-    api_digest = subprocess.check_output(
-        ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", f"hidi-api:twin-tales-{key}", "--query", "digest", "-o", "tsv", "--only-show-errors"],
-        text=True,
-    ).strip()
-    images_out["hidi-api"] = f"{REGISTRY}/hidi-api@{api_digest}"
+    if delta_api:
+        subprocess.run(["docker", "push", api_tag], check=True)
+        api_digest = subprocess.check_output(
+            ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", f"hidi-api:twin-tales-{key}", "--query", "digest", "-o", "tsv", "--only-show-errors"],
+            text=True,
+        ).strip()
+        images_out["hidi-api"] = f"{REGISTRY}/hidi-api@{api_digest}"
+    else:
+        images_out["hidi-api"] = api_base_img
 
     # 2. Compose Web overlay preserving dist/, server.mjs, hero-media.mjs, offers/, typography/, pricing/, admin-tools/
     web_base_img = before["hidi-web"]["image"]
@@ -212,6 +215,8 @@ def http_get(path, headers=None):
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return 599, str(e)
 
 
 def rollback(before, changed):
@@ -233,6 +238,9 @@ def apply():
     changed = []
     try:
         for app in ["hidi-api", "hidi-web"]:
+            if published[app] == before[app]["image"]:
+                print(f"SKIP {app}: image unchanged ({published[app]})")
+                continue
             cur = az_show(app)
             assert cur["image"] == before[app]["image"] and cur["settingsHash"] == before[app]["settingsHash"], f"{app} changed externally"
             changed.append(app)
