@@ -68,17 +68,18 @@ body:has(.checkout-page) #main-content {
 .checkout-page .checkout-summary-items { max-height: min(34vh, 360px); overflow-y: auto; overscroll-behavior: contain; margin-top: 16px; }
 .checkout-page .checkout-summary-thumb { border-radius: 8px; border: 1px solid #ece0d5; background: #fff !important; }
 .checkout-page .checkout-summary-copy { min-width: 0; overflow-wrap: anywhere; }
-.checkout-page .checkout-silver-meter { margin: 12px 0 6px; padding: 13px 14px; border-radius: 10px; border: 1px solid #e3cfaf; background: linear-gradient(135deg, #fffaf0, #f8efe1); }
-.checkout-page .checkout-silver-meter.is-mobile { margin: 12px 0; }
-.checkout-page .checkout-silver-meter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 13px; color: #591d20; }
-.checkout-page .checkout-silver-next-tag { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #591d20; color: #fff8ef; }
+.checkout-silver-meter { display: block !important; margin: 12px 0 6px; padding: 13px 14px; border-radius: 10px; border: 1px solid #e3cfaf; background: linear-gradient(135deg, #fffaf0, #f8efe1); }
+.checkout-silver-meter.is-mobile { margin: 12px 0; }
+.checkout-silver-meter-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; font-size: 13px; color: #591d20; }
+.checkout-silver-meter-head > strong { flex: 1 1 auto; min-width: 0; }
+.checkout-silver-next-tag { margin-left: auto; flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #591d20; color: #fff8ef; line-height: 1.5; white-space: nowrap; }
 .checkout-silver-gift-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px !important; border: 1px solid #dec59c !important; border-radius: 10px; background: linear-gradient(135deg, #fffdf8, #f7ecda) !important; text-decoration: none; }
 .checkout-silver-gift-card.is-compact { grid-template-columns: 38px minmax(0, 1fr) auto !important; margin-bottom: 8px; }
 .confirmation-item.checkout-silver-gift-card { grid-template-columns: 44px minmax(0, 1fr) auto; margin: 10px 0 0; }
 .checkout-silver-medallion { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; border: 1px solid #d5a24d; background: radial-gradient(circle at 30% 30%, #ffffff, #e9decb); color: #591d20; }
 .checkout-silver-gift-card.is-compact .checkout-silver-medallion { width: 36px; height: 36px; }
 .silver-coin-free-pill { display: inline-block; width: fit-content; margin-top: 2px; padding: 2px 7px; border-radius: 999px; background: #efe1c9; color: #591d20; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .03em; }
-.silver-coin-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 9px 0 8px; }
+.silver-coin-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr)); gap: 6px; margin: 9px 0 8px; }
 .silver-coin-tier { display: grid; gap: 1px; padding: 6px 5px; border-radius: 8px; border: 1px solid #e4d5bf; background: #fffdf9; text-align: center; font-size: 11px; color: #6e5e56; }
 .silver-coin-tier strong { font-size: 11.5px; font-weight: 650; color: #3d2e27; }
 .silver-coin-tier.is-unlocked { border-color: #c99d56; background: #fdf5e7; color: #591d20; }
@@ -87,8 +88,8 @@ body:has(.checkout-page) #main-content {
 .checkout-silver-bar { height: 6px; margin: 8px 0; border-radius: 999px; background: #e8dac5; overflow: hidden; }
 .checkout-silver-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b98338, #591d20); transition: width .25s ease; }
 .checkout-silver-cta { display: inline-flex; align-items: center; margin-top: 7px; font-size: 12px; font-weight: 650; color: #591d20; text-decoration: underline; text-underline-offset: 4px; min-height: 28px; }
-.cart-silver-meter { display: block !important; margin: 10px 0 4px; padding: 12px 13px; border-radius: 10px; border: 1px solid #e3cfaf; background: linear-gradient(135deg, #fffaf0, #f8efe1); }
-.checkout-page .checkout-silver-meter .silver-coin-notice,
+.cart-silver-meter { display: grid !important; gap: 2px; margin: 10px 0 4px; padding: 12px 13px; border-radius: 10px; border: 1px solid #e3cfaf; background: linear-gradient(135deg, #fffaf0, #f8efe1); }
+.checkout-silver-meter .silver-coin-notice,
 .cart-silver-meter .silver-coin-notice { margin: 0; padding: 0; border: 0; background: transparent; font-size: 12.5px; line-height: 1.45; color: #5b483d; }
 .checkout-page .checkout-payment-action { margin-top: 20px; width: 100%; }
 .checkout-page :is(.checkout-action-label,.checkout-action-total) { display: none; }

@@ -28,18 +28,20 @@ export const RESPONSIVE_HERO_CSS =
   '.hero--campaign .media-sequence-dots{width:auto !important;height:28px !important;padding:0 3px !important;gap:3px !important}' +
   '.hero--campaign .media-sequence-dots button{width:14px !important;min-width:14px !important;height:28px !important;min-height:28px !important}' +
   '@media (max-width:700px){' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-bottom:64px !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{min-height:clamp(220px,62vw,340px) !important;display:flex !important;align-items:center !important;justify-content:center !important;padding-block:clamp(10px,3vw,20px) !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:14px !important;right:auto !important;bottom:10px !important;transform:none !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(150px,44vw,196px) !important;min-height:44px !important;padding:11px 24px !important;font-size:.82rem !important;border-radius:999px !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-bottom:0 !important;min-height:0 !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{min-height:0 !important;padding:0 !important;margin:0 !important;display:block !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:clamp(8px,3vw,18px) !important;right:auto !important;bottom:clamp(6px,2vw,14px) !important;transform:none !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(84px,31vw,176px) !important;min-height:clamp(26px,7.5vw,44px) !important;padding:clamp(5px,1.4vw,11px) clamp(10px,3vw,24px) !important;font-size:clamp(.55rem,2.2vw,.84rem) !important;border-radius:999px !important}' +
   '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{bottom:54px !important}' +
-  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{min-width:168px !important;min-height:46px !important;padding:12px 26px !important;font-size:.82rem !important}' +
-  '.hero--campaign .media-sequence-controls{bottom:16px !important;right:12px !important;padding:2px 4px !important}' +
-  '.hero--campaign .media-sequence-controls button{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important}' +
-  '.hero--campaign .media-sequence-controls svg{width:12px !important;height:12px !important}' +
-  '.hero--campaign .media-sequence-dots{height:24px !important;padding:0 2px !important;gap:2px !important}' +
-  '.hero--campaign .media-sequence-dots button{width:12px !important;min-width:12px !important;height:24px !important;min-height:24px !important}' +
+  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{min-width:min(168px,76vw) !important;min-height:44px !important;padding:11px 22px !important;font-size:.82rem !important}' +
+  '.hero--campaign .media-sequence-controls{bottom:clamp(6px,2vw,14px) !important;right:clamp(6px,2.2vw,14px) !important;padding:2px 4px !important}' +
+  '.hero--campaign .media-sequence-controls button{width:22px !important;height:22px !important;min-width:22px !important;min-height:22px !important}' +
+  '.hero--campaign .media-sequence-controls svg{width:11px !important;height:11px !important}' +
+  '.hero--campaign .media-sequence-dots{height:22px !important;padding:0 2px !important;gap:2px !important}' +
+  '.hero--campaign .media-sequence-dots button{width:10px !important;min-width:10px !important;height:22px !important;min-height:22px !important}' +
   '}' +
+  '@media (max-width:280px){.hero--campaign .media-sequence-controls{display:none !important}}' +
+  '@media (min-width:1600px){.hero--campaign:has(img.hero-live-media) .campaign-shop-button{min-width:220px !important;min-height:54px !important;font-size:.94rem !important}}' +
   '[data-reveal].will-reveal{opacity:1 !important;transform:none !important}' +
   '</style>';
 
