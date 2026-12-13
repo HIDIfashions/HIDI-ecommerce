@@ -246,6 +246,7 @@ def apply():
         # Live verification against https://hidiindia.com
         for attempt in range(12):
             s_home, home_html = http_get("/")
+            s_all, all_html = http_get("/collections/all")
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
             s_prod, prod_body = http_get("/api/store/products/featured")
@@ -254,6 +255,7 @@ def apply():
                 s_home == 200
                 and "max-height:none !important" in home_html
                 and "padding-top:var(--header-height,72px)" in home_html
+                and s_all == 200 and "Shop All" in all_html
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
                 and s_prod == 200 and prod_body.startswith("[")
