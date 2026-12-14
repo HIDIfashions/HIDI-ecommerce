@@ -183,6 +183,23 @@ async function main() {
     },
   });
 
+  await prisma.category.upsert({
+    where: { slug: "twin-tales" },
+    update: {
+      name: "Twin Tales",
+      description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.",
+      active: true,
+      position: 5,
+    },
+    create: {
+      name: "Twin Tales",
+      slug: "twin-tales",
+      description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.",
+      active: true,
+      position: 5,
+    },
+  });
+
   const collectionMap = new Map<string, string>();
   for (let i = 0; i < collectionDefs.length; i++) {
     const [name, slug, description] = collectionDefs[i];

@@ -130,11 +130,12 @@ export function patchAdminService(code) {
 }
 
 export function patchProductsService(code) {
-  if (code.includes("hidi-033-orange-floral-embroidered-kurta-set-with-dupatta")) return code;
-  return replaceOnce(
-    code,
-    /(constructor\(prisma\)\s*\{\s*this\.prisma = prisma;\s*\})/,
-    `$1
+  let out = code;
+  if (!out.includes("hidi-033-orange-floral-embroidered-kurta-set-with-dupatta")) {
+    out = replaceOnce(
+      out,
+      /(constructor\(prisma\)\s*\{\s*this\.prisma = prisma;\s*\})/,
+      `$1
     async onModuleInit() {
         if (typeof this.prisma?.productVariant?.updateMany !== "function") return;
         try {
@@ -148,12 +149,58 @@ export function patchProductsService(code) {
                     data: { mrpPaise: 220000, pricePaise: 187000 },
                 }),
             ]);
+            if (typeof this.prisma?.category?.upsert === "function" && typeof this.prisma?.collection?.upsert === "function") {
+                await Promise.all([
+                    this.prisma.category.upsert({
+                        where: { slug: "twin-tales" },
+                        update: { active: true },
+                        create: { name: "Twin Tales", slug: "twin-tales", description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.", active: true, position: 5 },
+                    }),
+                    this.prisma.collection.upsert({
+                        where: { slug: "twin-tales" },
+                        update: { active: true },
+                        create: { name: "Twin Tales", slug: "twin-tales", description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.", active: true, position: 5 },
+                    }),
+                ]);
+            }
         } catch {
             // Safe no-op without a live database.
         }
     }`,
-    "products constructor",
-  );
+      "products constructor",
+    );
+  } else if (!out.includes("category?.upsert")) {
+    out = replaceOnce(
+      out,
+      /(await Promise\.all\(\[[\s\S]*?hidi-013-wine-maroon-embroidered-anarkali-suit-set-with-dupatta[\s\S]*?\]\);)/,
+      `$1
+            if (typeof this.prisma?.category?.upsert === "function" && typeof this.prisma?.collection?.upsert === "function") {
+                await Promise.all([
+                    this.prisma.category.upsert({
+                        where: { slug: "twin-tales" },
+                        update: { active: true },
+                        create: { name: "Twin Tales", slug: "twin-tales", description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.", active: true, position: 5 },
+                    }),
+                    this.prisma.collection.upsert({
+                        where: { slug: "twin-tales" },
+                        update: { active: true },
+                        create: { name: "Twin Tales", slug: "twin-tales", description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.", active: true, position: 5 },
+                    }),
+                ]);
+            }`,
+      "products twin-tales upsert",
+    );
+  }
+
+  if (!out.includes('"twin-tales":')) {
+    out = replaceOnce(
+      out,
+      /("occasional-wear":\s*\{\s*collection:\s*"occasion",\s*category:\s*"occasional-wear"\s*\},?)/,
+      '$1\n            "twin-tales": { collection: "twin-tales", category: "twin-tales" },',
+      "products wearGroups twin-tales",
+    );
+  }
+  return out;
 }
 
 export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {

@@ -16,6 +16,7 @@ import { patchAccountService, patchAdminService, patchCartsService, patchCheckou
 const SAMPLE_BUNDLE =
   'function HidiHeroDeviceCreate(React,MediaCreate,tag,props,mobileUrl){return mobileUrl ? React.createElement(HidiHeroDeviceImage,{key:props.key,React,MediaCreate,original:props,mobileUrl}) : MediaCreate(React.createElement,tag,props);}\n' +
   'const paths=Object.freeze({"casual-wear":"/collections/casual-wear","work-wear":"/collections/work-wear","occasional-wear":"/collections/occasional-wear","ananyas-pick":"/collections/ananyas-pick"});' +
+  'function HidiRangeCardCopy(e,o){const p=HidiPublicRangeText(o).cards[e.mediaSlot].title,h={"Daily Dose":"casual-wear","Chill Vibes":"work-wear","Pretty Little Plans":"occasional-wear","Ananya’s Closet":"ananyas-pick"}[p]||e.collectionId||e.id;return{...e,name:p,collectionId:h}}' +
   'const slide={type:e.type,url:Qe(e.url),mobileUrl:e.type==="image"?Qe(e.mobileUrl):""};' +
   'function Nav(){return H.jsxs("div",{children:[H.jsx("h2",{id:"dialog-title",className:"campaign-menu-title",children:"The world of HIDI."}),H.jsxs("nav",{className:"campaign-panel-nav","aria-label":"Explore HIDI",children:[H.jsxs("a",{href:"/collections/casual-wear",children:["Daily Dose ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:["Chill Vibes ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:["Pretty Little Plans ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya\\u2019s Closet ",H.jsx(ie,{name:"arrow"})]})]}),H.jsxs("div",{className:"campaign-panel-links"})]})} ' +
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})}';
@@ -26,6 +27,7 @@ const SAMPLE_HTML =
 test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently and removes mobile swap", () => {
   const once = patchLandingBundle(SAMPLE_BUNDLE);
   assert.match(once, /"twin-tales":"\/collections\/twin-tales"\}/);
+  assert.match(once, /"Twin Tales":"twin-tales"/);
   assert.match(once, /href:"\/collections\/twin-tales",children:\["Twin Tales ",H\.jsx\(ie,\{name:"arrow"\}\)\]/);
   assert.match(once, /HidiSeoLinkProps\("\/collections\/twin-tales",\(\)=>o\("twin-tales"\)\),children:"Twin Tales"/);
   assert.equal(once.includes("HidiHeroDeviceImage"), false);
@@ -153,9 +155,43 @@ test("patch-api helpers inject silver-coin-gift imports and fields idempotently"
   assert.match(ad1, /silverCoinGift: parseSilverCoinGiftFromNotes\(order\.notes\)/);
   assert.equal(patchAdminService(ad1), ad1);
 
-  const pr1 = patchProductsService('class ProductsService { constructor(prisma) { this.prisma = prisma; } }');
+  const sampleProductsJs =
+    'class ProductsService {\n' +
+    '  constructor(prisma) { this.prisma = prisma; }\n' +
+    '  async listPublished(category) {\n' +
+    '    const wearGroups = {\n' +
+    '      "occasional-wear": { collection: "occasion", category: "occasional-wear" },\n' +
+    '    };\n' +
+    '  }\n' +
+    '}';
+  const pr1 = patchProductsService(sampleProductsJs);
   assert.match(pr1, /mrpPaise: 190000, pricePaise: 161500/);
   assert.match(pr1, /mrpPaise: 220000, pricePaise: 187000/);
+  assert.match(pr1, /slug: "twin-tales"/);
+  assert.match(pr1, /"twin-tales": \{ collection: "twin-tales", category: "twin-tales" \}/);
   assert.equal(patchProductsService(pr1), pr1);
+
+  const legacyPatchedProductsJs =
+    'class ProductsService {\n' +
+    '  constructor(prisma) { this.prisma = prisma; }\n' +
+    '  async onModuleInit() {\n' +
+    '    if (typeof this.prisma?.productVariant?.updateMany !== "function") return;\n' +
+    '    try {\n' +
+    '      await Promise.all([\n' +
+    '        this.prisma.productVariant.updateMany({ where: { mrpPaise: 189175, pricePaise: 164500, product: { slug: "hidi-033-orange-floral-embroidered-kurta-set-with-dupatta" } }, data: { mrpPaise: 190000, pricePaise: 161500 } }),\n' +
+    '        this.prisma.productVariant.updateMany({ where: { mrpPaise: 215625, pricePaise: 187500, product: { slug: "hidi-013-wine-maroon-embroidered-anarkali-suit-set-with-dupatta" } }, data: { mrpPaise: 220000, pricePaise: 187000 } }),\n' +
+    '      ]);\n' +
+    '    } catch {}\n' +
+    '  }\n' +
+    '  async listPublished(category) {\n' +
+    '    const wearGroups = {\n' +
+    '      "occasional-wear": { collection: "occasion", category: "occasional-wear" },\n' +
+    '    };\n' +
+    '  }\n' +
+    '}';
+  const pr2 = patchProductsService(legacyPatchedProductsJs);
+  assert.match(pr2, /category\?\.upsert/);
+  assert.match(pr2, /"twin-tales": \{ collection: "twin-tales", category: "twin-tales" \}/);
+  assert.equal(patchProductsService(pr2), pr2);
 });
 

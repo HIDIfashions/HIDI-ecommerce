@@ -258,6 +258,7 @@ def apply():
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
             s_prod, prod_body = http_get("/api/store/products/featured")
+            s_twin_api, twin_api_body = http_get("/api/store/products?category=twin-tales")
             s_admin, _ = http_get("/api/admin/dashboard/overview", headers={"Cookie": "hidi_admin_access=invalid-probe"})
             ok = (
                 s_home == 200
@@ -267,6 +268,7 @@ def apply():
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
                 and s_prod == 200 and prod_body.startswith("[")
+                and s_twin_api == 200 and twin_api_body.startswith("[") and len(json.loads(twin_api_body)) > 0
                 and s_admin in (401, 403)
             )
             if ok:

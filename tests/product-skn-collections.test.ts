@@ -60,6 +60,7 @@ const groups = [
   { category: "casual-wear", legacy: "everyday" },
   { category: "work-wear", legacy: "work-edit" },
   { category: "occasional-wear", legacy: "occasion" },
+  { category: "twin-tales", legacy: "twin-tales" },
 ];
 
 for (const { category, legacy } of groups) {
