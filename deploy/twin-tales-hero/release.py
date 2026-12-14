@@ -169,7 +169,7 @@ def compose():
     web_base, web_overlay, web_cand = web_dir / "base", web_dir / "overlay", web_dir / "cand"
     extract(web_base_img, web_base, pull=True)
     index_bundles = list((web_base / "dist/assets").glob("index-*.js"))
-    if not index_bundles or not any("ananyas-pick" in p.read_text(encoding="utf-8", errors="ignore") for p in index_bundles):
+    if not index_bundles or not any('"twin-tales":"/collections/twin-tales"' in p.read_text(encoding="utf-8", errors="ignore") for p in index_bundles):
         fallback_digest = subprocess.check_output(
             ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", "hidi-web:twin-tales-49083728968-1", "--query", "digest", "-o", "tsv", "--only-show-errors"],
             text=True,
