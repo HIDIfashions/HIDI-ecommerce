@@ -35,6 +35,19 @@ function canonical(value: string) { return value.normalize("NFKC").trim().replac
 function weight(row: BulkProductRow) { return row.weightGrams ? Number(row.weightGrams) : null; }
 function rowPrices(row: BulkProductRow) { return { pricePaise: rupeesToPaise(row.sellingPrice, "Selling price"), mrpPaise: rupeesToPaise(row.mrp, "MRP"), weightGrams: weight(row) }; }
 function optionMatches(option: Option, value: string) { const key = canonical(value); return canonical(option.name) === key || canonical(option.slug) === key; }
+const CATEGORY_COLLECTION_SLUGS: Record<string, string[]> = {
+  "casual-wear": ["casual-wear", "everyday"],
+  "work-wear": ["work-wear", "work-edit"],
+  "occasional-wear": ["occasional-wear", "occasion"],
+  "twin-tales": ["twin-tales"],
+};
+function categoryCollectionIds(categoryId: string | null, options: ProductOptions): string[] {
+  if (!categoryId) return [];
+  const category = options.categories.find(option => option.id === categoryId);
+  const slugs = category ? CATEGORY_COLLECTION_SLUGS[category.slug] : undefined;
+  if (!slugs?.length) return [];
+  return options.collections.filter(option => slugs.includes(option.slug)).map(option => option.id);
+}
 
 export function BulkImportClient() {
   const productInput = useRef<HTMLInputElement>(null); const imagesInput = useRef<HTMLInputElement>(null); const zipInput = useRef<HTMLInputElement>(null);
@@ -118,7 +131,7 @@ export function BulkImportClient() {
           if (!product) {
             const category = await ensureCategory(row.category, options); options = category.options;
             product = await productApi<ProductRecord>("", "POST", {
-              requestId: crypto.randomUUID(), name: row.productName, slug: row.productSlug, categoryId: category.id, collectionIds: [], shortDescription: row.shortDescription || null,
+              requestId: crypto.randomUUID(), name: row.productName, slug: row.productSlug, categoryId: category.id, collectionIds: categoryCollectionIds(category.id, options), shortDescription: row.shortDescription || null,
               description: row.description || null, fabric: row.fabric || null, care: row.care || null, colors: [{ name: row.color, hex: row.colorHex || null }], sizes: [row.size], ...rowPrices(row),
             });
             productCache.set(row.productSlug, product);

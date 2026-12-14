@@ -108,6 +108,14 @@ export function patchLandingBundle(source) {
     );
   }
 
+  // 3b. Route homepage range carousel cards for Twin Tales & Pretty Lil Plans accurately.
+  if (!code.includes('"Twin Tales":"twin-tales"')) {
+    code = code.replace(
+      /(function HidiRangeCardCopy\([^)]*\)\{[^}]*?)(\{"Daily Dose":"casual-wear","Chill Vibes":"work-wear","Pretty Little Plans":"occasional-wear"[^}]*)(\})/,
+      '$1$2,"Twin Tales":"twin-tales","Pretty Lil Plans":"occasional-wear","Casual Wear":"casual-wear","Work Wear":"work-wear","Occasional Wear":"occasional-wear"$3',
+    );
+  }
+
   // 4. Preload below-the-fold editorial/carousel images further ahead so scrolling never flashes blank placeholders.
   if (code.includes('rootMargin:"150px"')) {
     code = code.replace('rootMargin:"150px"', 'rootMargin:"800px"');

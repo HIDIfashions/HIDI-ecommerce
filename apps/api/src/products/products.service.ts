@@ -70,6 +70,32 @@ export class ProductsService implements OnModuleInit {
           data: { mrpPaise: 220000, pricePaise: 187000 },
         }),
       ]);
+      if (typeof this.prisma?.category?.upsert === "function" && typeof this.prisma?.collection?.upsert === "function") {
+        await Promise.all([
+          this.prisma.category.upsert({
+            where: { slug: "twin-tales" },
+            update: { active: true },
+            create: {
+              name: "Twin Tales",
+              slug: "twin-tales",
+              description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.",
+              active: true,
+              position: 5,
+            },
+          }),
+          this.prisma.collection.upsert({
+            where: { slug: "twin-tales" },
+            update: { active: true },
+            create: {
+              name: "Twin Tales",
+              slug: "twin-tales",
+              description: "Coordinated sets and twin-style Indian wear made to pair effortlessly.",
+              active: true,
+              position: 5,
+            },
+          }),
+        ]);
+      }
     } catch {
       // Safe no-op during build/test runs without a live SQL database.
     }
@@ -88,6 +114,7 @@ export class ProductsService implements OnModuleInit {
       "work-wear": { collection: "work-edit", category: "work-wear" },
       occasion: { collection: "occasion", category: "occasional-wear" },
       "occasional-wear": { collection: "occasion", category: "occasional-wear" },
+      "twin-tales": { collection: "twin-tales", category: "twin-tales" },
     };
     const group = key ? wearGroups[key] : undefined;
     const filter: Prisma.ProductWhereInput = group ? {

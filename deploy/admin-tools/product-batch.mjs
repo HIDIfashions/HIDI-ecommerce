@@ -66,18 +66,18 @@ function newProductSlug(name,supplied){
 }
 export function categoryCollectionSlug(name){
   const key=canonical(name).replace(/[.]+$/,'').trim().replace(/[\s-]+/g,'');
-  return ({dailydose:'everyday',chillvibes:'work-edit',prettylittleplans:'occasion',casualwear:'everyday',casual:'everyday',everyday:'everyday',workwear:'work-edit',work:'work-edit',workedit:'work-edit',occasionalwear:'occasion',occasionwear:'occasion',occasional:'occasion',occasion:'occasion'})[key]??null;
+  return ({dailydose:'everyday',chillvibes:'work-edit',prettylittleplans:'occasion',twintales:'twin-tales',twinstyle:'twin-tales',casualwear:'everyday',casual:'everyday',everyday:'everyday',workwear:'work-edit',work:'work-edit',workedit:'work-edit',occasionalwear:'occasion',occasionwear:'occasion',occasional:'occasion',occasion:'occasion'})[key]??null;
 }
 export function categoryOption(options,name){
   const key=canonical(name).replace(/[.]+$/,'').trim(),slug=categoryCollectionSlug(name);
-  return (options.categories||[]).find(c=>c.slug===({everyday:'casual-wear','work-edit':'work-wear',occasion:'occasional-wear'})[slug]) || (options.categories||[]).find(c=>canonical(c.name).replace(/[.]+$/,'').trim()===key||canonical(c.slug)===key)
+  return (options.categories||[]).find(c=>c.slug===({everyday:'casual-wear','work-edit':'work-wear',occasion:'occasional-wear','twin-tales':'twin-tales'})[slug]) || (options.categories||[]).find(c=>canonical(c.name).replace(/[.]+$/,'').trim()===key||canonical(c.slug)===key)
     ||(slug?(options.categories||[]).find(c=>categoryCollectionSlug(c.name)===slug):null);
 }
 function selectedCollections(item,body,options){
   const ids=new Set(body.collectionIds),collections=options.collections||[];
   const category=item.selected.has('categoryId')?(options.categories||[]).find(c=>c.id===body.categoryId)?.name:undefined;
   const slug=categoryCollectionSlug(category||(item.mode==='NEW'?item.category:''));
-  if(slug){const match=collections.find(c=>c.slug===slug);if(!match)throw new Error('The '+slug+' website collection is not ready. Refresh before saving.');ids.add(match.id);}
+  if(slug){const match=collections.find(c=>c.slug===slug);if(!match&&slug!=='twin-tales')throw new Error('The '+slug+' website collection is not ready. Refresh before saving.');if(match)ids.add(match.id);}
   if(item.ananyaPick!==undefined){const match=collections.find(c=>c.slug==='ananyas-pick');if(!match&&item.ananyaPick)throw new Error("Ananya's Pick is not ready. Refresh before saving.");if(match){if(item.ananyaPick)ids.add(match.id);else ids.delete(match.id);}}
   return [...ids];
 }

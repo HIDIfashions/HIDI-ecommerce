@@ -7,8 +7,9 @@ import {rename} from './taxonomy.mjs';
 import {categoryCollectionSlug,categoryOption,parseWorkbook} from '../admin-tools/product-batch.mjs';
 import {subcategoryPick,parseSheet} from '../admin-tools/product-sheet.mjs';
 test('new import names retain the existing collection and product identity',()=>{
-  for(const [name,slug] of [['Daily Dose','everyday'],['Chill Vibes','work-edit'],['Pretty Little Plans','occasion'],['Casual Wear','everyday']])assert.equal(categoryCollectionSlug(name),slug);
+  for(const [name,slug] of [['Daily Dose','everyday'],['Chill Vibes','work-edit'],['Pretty Little Plans','occasion'],['Twin Tales','twin-tales'],['Casual Wear','everyday']])assert.equal(categoryCollectionSlug(name),slug);
   assert.equal(categoryOption({categories:[{id:'kept',slug:'work-wear',name:'Chill Vibes'}]},'Work Wear').id,'kept');
+  assert.equal(categoryOption({categories:[{id:'twin',slug:'twin-tales',name:'Twin Tales'}]},'Twin Tales').id,'twin');
   for(const label of ['Ananya’s Closet',"Ananya's Closet",'Ananya’s Pick'])assert.equal(subcategoryPick(label,''),true);
   assert.throws(()=>subcategoryPick('Ananya’s Closet','FALSE'),/conflicts/);
   assert.equal(parseSheet('Product Name\tTest\nAnanya’s Closet\tYES').ananyaPick,true);
