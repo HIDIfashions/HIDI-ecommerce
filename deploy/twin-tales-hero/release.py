@@ -168,6 +168,16 @@ def compose():
     web_dir = PRIVATE / "web"
     web_base, web_overlay, web_cand = web_dir / "base", web_dir / "overlay", web_dir / "cand"
     extract(web_base_img, web_base, pull=True)
+    index_bundles = list((web_base / "dist/assets").glob("index-*.js"))
+    if not index_bundles or not any("ananyas-pick" in p.read_text(encoding="utf-8", errors="ignore") for p in index_bundles):
+        fallback_digest = subprocess.check_output(
+            ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", "hidi-web:twin-tales-49083728968-1", "--query", "digest", "-o", "tsv", "--only-show-errors"],
+            text=True,
+        ).strip()
+        web_base_img = f"{REGISTRY}/hidi-web@{fallback_digest}"
+        print(f"RECOVERING clean web base image: {web_base_img}")
+        shutil.rmtree(web_base)
+        extract(web_base_img, web_base, pull=True)
 
     # Fresh Next.js standalone build output
     standalone_web = Path("apps/web/.next/standalone/apps/web")
