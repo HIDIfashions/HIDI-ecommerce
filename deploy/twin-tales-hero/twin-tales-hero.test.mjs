@@ -10,6 +10,8 @@ import {
   patchLandingHtml,
   patchPaintPerformanceHero,
   patchRuntime,
+  patchSeoMetadata,
+  patchSeoSitemap,
 } from "./patch-runtime.mjs";
 import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService, patchProductsService } from "./patch-api.mjs";
 
@@ -193,5 +195,22 @@ test("patch-api helpers inject silver-coin-gift imports and fields idempotently"
   assert.match(pr2, /category\?\.upsert/);
   assert.match(pr2, /"twin-tales": \{ collection: "twin-tales", category: "twin-tales" \}/);
   assert.equal(patchProductsService(pr2), pr2);
+});
+
+test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempotently", () => {
+  const smSrc = "const routes = ['/', '/collections/ananyas-pick', '/about'];";
+  const smOut = patchSeoSitemap(smSrc);
+  assert.match(smOut, /'\/collections\/twin-tales'/);
+  assert.equal(patchSeoSitemap(smOut), smOut);
+
+  const mdSrc =
+    "export const routeSearchMetadata = {\n" +
+    "  '/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},\n" +
+    "};\n" +
+    "const publicRoutes = new Set(['/','/collections/ananyas-pick','/about']);";
+  const mdOut = patchSeoMetadata(mdSrc);
+  assert.match(mdOut, /'\/collections\/twin-tales': \{title: 'Twin Tales:/);
+  assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);
+  assert.equal(patchSeoMetadata(mdOut), mdOut);
 });
 
