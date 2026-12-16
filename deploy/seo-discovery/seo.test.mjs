@@ -152,9 +152,9 @@ test('homepage and collection search/social fields change together; creative bod
   const head='<head><title>HIDI — Wear the feeling.</title><meta name="description" content="Old"><meta property="og:title" content="Old"><meta name="twitter:title" content="Old"><meta property="og:description" content="Old"><meta name="twitter:description" content="Old"><meta name="robots" content="index, follow"></head>';
   const changed=normalizeSeoIdentity(head+body,'/');
   assert.equal(changed.slice(changed.indexOf('<body>')),body);
-  assert(changed.includes('<title>HIDI India Official Store | Women’s Kurta Sets</title>'));
-  assert.equal((changed.match(/HIDI India Official Store \| Women’s Kurta Sets/g)||[]).length,3);
-  assert.equal((changed.match(/Shop the official HIDI India store\./g)||[]).length,3);
+  assert(changed.includes('<title>Latest Women Indian Wear Online | HIDI India</title>'));
+  assert.equal((changed.match(/Latest Women Indian Wear Online \| HIDI India/g)||[]).length,3);
+  assert.equal((changed.match(/Shop latest women indian wear online at HIDI India\./g)||[]).length,3);
   assert(changed.includes('<meta name="robots" content="index, follow">'));
   assert.equal(normalizeSeoIdentity(changed,'/'),changed);
   const duplicate=normalizeSeoIdentity(head.replace('</head>','<meta name="description" content="Duplicate"></head>')+body,'/');
