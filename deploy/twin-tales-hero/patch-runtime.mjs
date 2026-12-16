@@ -147,6 +147,12 @@ export function patchLandingBundle(source) {
 
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
+  const nextTitle = "<title>Latest Women Indian Wear Online | HIDI India</title>";
+  if (/<title>[^<]*<\/title>/i.test(out)) {
+    out = out.replace(/<title>[^<]*<\/title>/i, nextTitle);
+  } else if (/<\/head>/i.test(out)) {
+    out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
+  }
   // Remove any baked-in mobile-only <source> or mobileUrl bootstrap fields from SSR HTML.
   out = out.replace(/<source\s+media=["']\(max-width:\s*700px\)["'][^>]*>\s*/gi, "");
   out = out.replace(/,"mobile(?:Url|AssetId|OriginalName)":"[^"]*"/g, "");
@@ -241,6 +247,14 @@ export function patchSeoSitemap(source) {
 
 export function patchSeoMetadata(source) {
   let code = source.replace(/\r\n/g, "\n");
+  const newHomeMeta =
+    "  '/': {title: 'Latest Women Indian Wear Online | HIDI India', description: 'Shop latest women indian wear online at HIDI India. Explore stylish kurta sets for everyday wear, office wear and special occasions.'},";
+  if (!code.includes("'Latest Women Indian Wear Online | HIDI India'")) {
+    code = code.replace(
+      /\s*'\/':\s*\{title:\s*'HIDI India Official Store \| Women(?:\u2019|\\u2019)s Kurta Sets'[^}]*\},/,
+      `\n${newHomeMeta}`,
+    );
+  }
   if (!code.includes("'/collections/twin-tales':")) {
     const ananyaMeta =
       "'/collections/ananyas-pick': {title: 'Ananya\\u2019s Pick: Women\\u2019s Indian Wear | HIDI India', description: 'Discover Ananya\\u2019s Pick at HIDI, an edit of women\\u2019s Indian wear. Browse selected styles and check garment details, current prices and size information.'},";

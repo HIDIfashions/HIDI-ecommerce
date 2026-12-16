@@ -24,7 +24,7 @@ const SAMPLE_BUNDLE =
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})}';
 
 const SAMPLE_HTML =
-  '<!doctype html><html><head><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
+  '<!doctype html><html><head><title>HIDI India Official Store | Women’s Kurta Sets</title><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
 
 test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently and removes mobile swap", () => {
   const once = patchLandingBundle(SAMPLE_BUNDLE);
@@ -45,6 +45,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
+  assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
   assert.equal(patchLandingHtml(html, "/assets/index-deadbeef12345678.js", "/assets/index-deadbeef12345678.js"), html);
   assert.equal(html.includes("87b29da8ed7b268b"), false);
@@ -207,10 +208,12 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
 
   const mdSrc =
     "export const routeSearchMetadata = {\n" +
+    "  '/': {title: 'HIDI India Official Store | Women’s Kurta Sets', description: 'Shop the official HIDI India store.'},\n" +
     "  '/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},\n" +
     "};\n" +
     "const publicRoutes = new Set(['/','/collections/ananyas-pick','/about']);";
   const mdOut = patchSeoMetadata(mdSrc);
+  assert.match(mdOut, /'\/': \{title: 'Latest Women Indian Wear Online \| HIDI India'/);
   assert.match(mdOut, /'\/collections\/twin-tales': \{title: 'Twin Tales:/);
   assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);
   assert.equal(patchSeoMetadata(mdOut), mdOut);

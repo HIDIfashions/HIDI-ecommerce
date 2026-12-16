@@ -69,7 +69,7 @@ export function handleCanonicalHostRedirect(request, response) {
 // These describe existing public destinations only. No stock, price, composition,
 // service promises or unverified brand associations are introduced.
 export const routeSearchMetadata = {
-  '/': {title: 'HIDI India Official Store | Women’s Kurta Sets', description: 'Shop the official HIDI India store. Introduced by Ananya Nagalla, HIDI offers women’s kurta sets and Indian wear for work, everyday dressing and occasions.'},
+  '/': {title: 'Latest Women Indian Wear Online | HIDI India', description: 'Shop latest women indian wear online at HIDI India. Explore stylish kurta sets for everyday wear, office wear and special occasions.'},
   '/collections/all': {title: 'Women’s Kurta Sets & Indian Wear | HIDI India', description: 'Browse HIDI women’s kurta sets and Indian wear across work, casual and occasion edits. Compare product details, current prices and size information.'},
   '/collections/work-wear': {title: 'Work Wear Kurta Sets for Women | HIDI India', description: 'Explore HIDI’s Work Wear edit of women’s kurta sets. Compare product details, current prices and size information for your working wardrobe.'},
   '/collections/casual-wear': {title: 'Casual Wear Kurta Sets for Women | HIDI India', description: 'Browse HIDI’s Casual Wear edit of women’s kurta sets and Indian wear. Explore printed and embroidered styles, product details and size information.'},
