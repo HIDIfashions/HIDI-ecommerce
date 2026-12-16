@@ -218,6 +218,46 @@ export function patchPaintPerformanceHero(source) {
   return code;
 }
 
+export function patchSeoSitemap(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  if (!code.includes("'/collections/twin-tales'")) {
+    code = code.replace(
+      "'/collections/ananyas-pick'",
+      "'/collections/ananyas-pick', '/collections/twin-tales'",
+    );
+  }
+  return code;
+}
+
+export function patchSeoMetadata(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  if (!code.includes("'/collections/twin-tales':")) {
+    const ananyaMeta =
+      "'/collections/ananyas-pick': {title: 'Ananya\\u2019s Pick: Women\\u2019s Indian Wear | HIDI India', description: 'Discover Ananya\\u2019s Pick at HIDI, an edit of women\\u2019s Indian wear. Browse selected styles and check garment details, current prices and size information.'},";
+    const ananyaLiteral =
+      "'/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},";
+    const twinEntry =
+      "\n  '/collections/twin-tales': {title: 'Twin Tales: Coordinated Kurta & Co-ord Sets | HIDI India', description: 'Explore HIDI Twin Tales coordinated co-ord sets and twin-style Indian wear. Compare fabrics, garment measurements, prices and available sizes.'},";
+    if (code.includes(ananyaLiteral)) {
+      code = code.replace(ananyaLiteral, `${ananyaLiteral}${twinEntry}`);
+    } else if (code.includes(ananyaMeta)) {
+      code = code.replace(ananyaMeta, `${ananyaMeta}${twinEntry}`);
+    }
+  }
+  if (!code.includes("'/collections/twin-tales'")) {
+    code = code.replace(
+      "'/collections/ananyas-pick'",
+      "'/collections/ananyas-pick','/collections/twin-tales'",
+    );
+  } else {
+    code = code.replace(
+      /(new Set\(\[[^\]]*)'\/collections\/ananyas-pick'(?!,'\/collections\/twin-tales')/,
+      "$1'/collections/ananyas-pick','/collections/twin-tales'",
+    );
+  }
+  return code;
+}
+
 export function patchRuntime(baseDir, overlayDir) {
   const base = resolve(baseDir);
   const overlay = resolve(overlayDir);
@@ -243,6 +283,8 @@ export function patchRuntime(baseDir, overlayDir) {
     ["dist/landing-media-control.html", patchLandingAdminHtml],
     ["paint-performance/hero.mjs", patchPaintPerformanceHero],
     ["paint-performance/image-hero.mjs", () => SINGLE_IMAGE_HERO_MJS],
+    ["seo-discovery/sitemap.mjs", patchSeoSitemap],
+    ["seo-discovery/metadata.mjs", patchSeoMetadata],
   ];
   for (const [rel, transformFn] of optionalTransforms) {
     const srcPath = join(base, rel);

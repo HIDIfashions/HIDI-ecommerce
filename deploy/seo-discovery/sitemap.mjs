@@ -3,7 +3,7 @@ import { canonicalOrigin, identityUrl, isPublishedProductImage, registerPublishe
 import {readFileSync} from 'node:fs';
 const reviewedImages=JSON.parse(readFileSync(new URL('./reviewed-product-image-map.json',import.meta.url),'utf8'));
 
-const routes = ['/', '/collections/all', '/collections/work-wear', '/collections/casual-wear', '/collections/occasional-wear', '/collections/ananyas-pick', '/about', '/shipping', '/returns', '/contact', '/offers', '/privacy', '/guides', '/guides/kurta-set-buying-guide', '/guides/choosing-kurta-set-size'];
+const routes = ['/', '/collections/all', '/collections/work-wear', '/collections/casual-wear', '/collections/occasional-wear', '/collections/ananyas-pick', '/collections/twin-tales', '/about', '/shipping', '/returns', '/contact', '/offers', '/privacy', '/guides', '/guides/kurta-set-buying-guide', '/guides/choosing-kurta-set-size'];
 const xmlEscape = text => String(text).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 // Only existing, reviewed public product assets are eligible. Do not fetch or
 // invent an image, expose a signed URL, or use a photo from another product.

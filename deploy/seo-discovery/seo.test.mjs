@@ -251,6 +251,7 @@ test('malformed schema and adjacent Unicode text are preserved; client script is
 test('sitemap covers all public catalogue products and excludes private/draft inventory',()=>{
   const xml=sitemapXml([{slug:'published-style'},{slug:'published-style'},{slug:'draft-style',status:'DRAFT'},{slug:'sold-out-style',inStock:false}]);
   assert.equal(xml.match(/published-style/g).length,1);
+  assert(xml.includes('/collections/twin-tales'));
   assert(xml.includes('/products/sold-out-style'));
   assert(!xml.includes('draft-style'));
   assert(!xml.includes('/checkout')&&!xml.includes('/admin'));
