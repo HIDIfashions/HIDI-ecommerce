@@ -275,6 +275,7 @@ def apply():
                 s_home == 200
                 and "max-height:none !important" in home_html
                 and "padding-top:var(--header-height,72px)" in home_html
+                and "Trending kurti sets for women" in home_html
                 and s_all == 200 and "Shop All" in all_html
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html

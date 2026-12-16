@@ -16,6 +16,13 @@ export const metadata: Metadata =  {
   title: "Latest Women Indian Wear Online | HIDI India",
   description:
     "Shop latest women indian wear online at HIDI India. Explore stylish kurta sets for everyday wear, office wear and special occasions.",
+  keywords: [
+    "Affordable women's ethnic wear online",
+    "Online shopping for women's dresses",
+    "Trending kurti sets for women",
+    "Women's cord sets online",
+    "Latest kurti sets for women online",
+  ],
   alternates: { canonical: "/" },
 };
 const edits = [
