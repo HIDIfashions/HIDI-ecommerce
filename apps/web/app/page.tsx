@@ -12,7 +12,12 @@ import { SHIPPING_COPY, RETURN_COPY, LAUNCH_OFFER_COPY } from "@/lib/shopping-gu
 import { configuredWhatsAppNumber } from "@/lib/product-sharing";
 import styles from "./home.module.css";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata =  {
+  title: "Latest Women Indian Wear Online | HIDI India",
+  description:
+    "Shop latest women indian wear online at HIDI India. Explore stylish kurta sets for everyday wear, office wear and special occasions.",
+  alternates: { canonical: "/" },
+};
 const edits = [
   { eyebrow: "WORK WEAR", title: "Quiet confidence.", href: "/collections/work-wear", image: "/products/ira-beige-office-kurta-set/01-main.png", detail: "/products/ira-beige-office-kurta-set/03-detail.png" },
   { eyebrow: "CASUAL WEAR", title: "Ease, beautifully considered.", href: "/collections/casual-wear", image: "/products/myra-peach-comfort-kurta-set/01-main.png", detail: "/products/myra-peach-comfort-kurta-set/03-detail.png" },
