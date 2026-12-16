@@ -52,15 +52,25 @@ export const RESPONSIVE_HERO_CSS =
   '[data-reveal].will-reveal{opacity:1 !important;transform:none !important}' +
   '</style>';
 
+export const HOMEPAGE_KEYWORDS_META =
+  '<meta name="keywords" content="Affordable women&#39;s ethnic wear online, Online shopping for women&#39;s dresses, Trending kurti sets for women, Women&#39;s cord sets online, Latest kurti sets for women online" />';
+
 export function patchHeroFitStyle(html) {
-  const existing = /<style data-hidi-hero-image-fit>[\s\S]*?<\/style>/;
-  if (existing.test(html)) {
-    return html.replace(existing, RESPONSIVE_HERO_CSS);
+  let out = html;
+  const existingMeta = /<meta\s+name=["']keywords["'][^>]*>\s*/i;
+  if (existingMeta.test(out)) {
+    out = out.replace(existingMeta, `${HOMEPAGE_KEYWORDS_META}`);
+  } else if (out.includes("</head>")) {
+    out = out.replace("</head>", `${HOMEPAGE_KEYWORDS_META}</head>`);
   }
-  if (!html.includes("</head>")) {
+  const existing = /<style data-hidi-hero-image-fit>[\s\S]*?<\/style>/;
+  if (existing.test(out)) {
+    return out.replace(existing, RESPONSIVE_HERO_CSS);
+  }
+  if (!out.includes("</head>")) {
     throw new Error("Expected </head> in landing index.html");
   }
-  return html.replace("</head>", `${RESPONSIVE_HERO_CSS}</head>`);
+  return out.replace("</head>", `${RESPONSIVE_HERO_CSS}</head>`);
 }
 
 export function patchLandingBundle(source) {

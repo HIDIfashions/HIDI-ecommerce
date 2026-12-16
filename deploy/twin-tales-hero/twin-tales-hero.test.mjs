@@ -45,6 +45,8 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
+  assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
+  assert.equal(patchLandingHtml(html, "/assets/index-deadbeef12345678.js", "/assets/index-deadbeef12345678.js"), html);
   assert.equal(html.includes("87b29da8ed7b268b"), false);
   assert.equal(html.includes('<source media="(max-width: 700px)"'), false);
   assert.equal(html.includes("mobileUrl"), false);
