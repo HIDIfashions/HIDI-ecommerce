@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About HIDI & Ananya Nagalla",
-  description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
+  title: { absolute: "About HIDI India | Women's Ethnic Fashion Brand" },
+  description:
+    "Discover HIDI India, a women's ethnic fashion brand offering elegant designs, contemporary styles and comfortable Indian wear for everyday wear, work and special occasions.",
+  keywords: [
+    "HIDI India",
+    "Women's Ethnic Occasion Wear",
+    "Elegant ethnic wear brand",
+    "Indian ethnic fashion brand",
+    "Modern ethnic fashion for women",
+  ],
   alternates: { canonical: "/about" },
   openGraph: {
     type: "website",
     url: "/about",
-    title: "About HIDI & Ananya Nagalla",
-    description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
+    title: "About HIDI India | Women's Ethnic Fashion Brand",
+    description:
+      "Discover HIDI India, a women's ethnic fashion brand offering elegant designs, contemporary styles and comfortable Indian wear for everyday wear, work and special occasions.",
     images: ["/brand/hidi-logo-gold.jpg"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "About HIDI & Ananya Nagalla",
-    description: "Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions.",
+    title: "About HIDI India | Women's Ethnic Fashion Brand",
+    description:
+      "Discover HIDI India, a women's ethnic fashion brand offering elegant designs, contemporary styles and comfortable Indian wear for everyday wear, work and special occasions.",
     images: ["/brand/hidi-logo-gold.jpg"],
   },
 };
