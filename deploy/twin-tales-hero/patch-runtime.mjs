@@ -255,6 +255,38 @@ export function patchSeoMetadata(source) {
       `\n${newHomeMeta}`,
     );
   }
+  const newAboutMeta =
+    `  '/about': {title: "About HIDI India | Women's Ethnic Fashion Brand", description: "Discover HIDI India, a women's ethnic fashion brand offering elegant designs, contemporary styles and comfortable Indian wear for everyday wear, work and special occasions.", keywords: "HIDI India, Women's Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"},`;
+  if (!code.includes(`"About HIDI India | Women's Ethnic Fashion Brand"`)) {
+    code = code.replace(
+      /\s*'\/about':\s*\{title:\s*'About HIDI & Ananya Nagalla \| HIDI India'[^}]*\},/,
+      `\n${newAboutMeta}`,
+    );
+  }
+  if (!code.includes("field === 'keywords' && metadata.keywords")) {
+    code = code.replace(
+      "  const updated = head.replace(/(<title\\b[^>]*>)[\\s\\S]*?(<\\/title>)/gi, (_, open, close) => {",
+      "  let updated = head.replace(/(<title\\b[^>]*>)[\\s\\S]*?(<\\/title>)/gi, (_, open, close) => {",
+    );
+    code = code.replace(
+      "        : ['description', 'og:description', 'twitter:description'].includes(field) ? metadata.description\n        : field === 'og:site_name' ? 'HIDI India' : null;",
+      "        : ['description', 'og:description', 'twitter:description'].includes(field) ? metadata.description\n        : field === 'keywords' && metadata.keywords ? metadata.keywords\n        : field === 'og:site_name' ? 'HIDI India' : null;",
+    );
+    code = code.replace(
+      "  return /<meta\\b[^>]*\\bproperty\\s*=\\s*([\"'])og:site_name\\1/i.test(updated)",
+      "  if (metadata.keywords && !/<meta\\b[^>]*\\bname\\s*=\\s*([\"'])keywords\\1/i.test(updated)) {\n    updated += '<meta name=\"keywords\" content=\"' + escapeMetadata(metadata.keywords).replace(/'/g, '&#39;') + '\">';\n  }\n  return /<meta\\b[^>]*\\bproperty\\s*=\\s*([\"'])og:site_name\\1/i.test(updated)",
+    );
+  }
+  if (!code.includes("if (metadata.keywords) {")) {
+    code = code.replace(
+      "      for (const node of document.head.querySelectorAll('meta[property=\"og:title\"],meta[name=\"twitter:title\"]')) {\n        const title = metadata.socialTitle || metadata.title;\n        if (node.content !== title) node.content = title;\n      }\n    }",
+      "      for (const node of document.head.querySelectorAll('meta[property=\"og:title\"],meta[name=\"twitter:title\"]')) {\n        const title = metadata.socialTitle || metadata.title;\n        if (node.content !== title) node.content = title;\n      }\n      if (metadata.keywords) {\n        const keywordNodes = [...document.head.querySelectorAll('meta[name=\"keywords\"]')];\n        if (keywordNodes.length) {\n          for (const node of keywordNodes) {\n            if (node.content !== metadata.keywords) node.content = metadata.keywords;\n          }\n        } else if (typeof document.createElement === 'function' && typeof document.head.appendChild === 'function') {\n          const node = document.createElement('meta');\n          node.name = 'keywords'; node.content = metadata.keywords;\n          document.head.appendChild(node);\n        }\n      }\n    }",
+    );
+    code = code.replace(
+      "meta[name=\"description\"],meta[property=\"og:title\"]",
+      "meta[name=\"description\"],meta[name=\"keywords\"],meta[property=\"og:title\"]",
+    );
+  }
   if (!code.includes("'/collections/twin-tales':")) {
     const ananyaMeta =
       "'/collections/ananyas-pick': {title: 'Ananya\\u2019s Pick: Women\\u2019s Indian Wear | HIDI India', description: 'Discover Ananya\\u2019s Pick at HIDI, an edit of women\\u2019s Indian wear. Browse selected styles and check garment details, current prices and size information.'},";

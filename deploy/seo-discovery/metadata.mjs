@@ -76,7 +76,7 @@ export const routeSearchMetadata = {
   '/collections/occasional-wear': {title: 'Occasion Wear Kurta Sets for Women | HIDI India', description: 'Explore HIDI’s Occasional Wear edit of kurta and Anarkali sets. Compare styles, garment details, current prices and size information.'},
   '/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},
   '/collections/twin-tales': {title: 'Twin Tales: Coordinated Kurta & Co-ord Sets | HIDI India', description: 'Explore HIDI Twin Tales coordinated co-ord sets and twin-style Indian wear. Compare fabrics, garment measurements, prices and available sizes.'},
-  '/about': {title: 'About HIDI & Ananya Nagalla | HIDI India', description: 'Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions. Discover HIDI India.'},
+  '/about': {title: "About HIDI India | Women's Ethnic Fashion Brand", description: "Discover HIDI India, a women's ethnic fashion brand offering elegant designs, contemporary styles and comfortable Indian wear for everyday wear, work and special occasions.", keywords: "HIDI India, Women's Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"},
   '/shipping': {title: 'Shipping Policy | HIDI', description: 'Read HIDI’s shipping policy, including delivery information and order support. Check the current policy before placing your order.'},
   '/returns': {title: 'Returns & Exchanges | HIDI', description: 'Read HIDI’s returns and exchanges policy. Review eligibility, the process and support information before placing your order.'},
   '/contact': {title: 'Contact HIDI India | Official Store Support', description: 'Contact HIDI India for product questions and order support. Find our official email, telephone, WhatsApp and Hyderabad contact address.'},
@@ -108,17 +108,21 @@ function escapeMetadata(value) {
 
 function applySearchMetadata(head, metadata) {
   if (!metadata || /<title\b[^>]*>\s*(?:404\b|not found)/i.test(head)) return head;
-  const updated = head.replace(/(<title\b[^>]*>)[\s\S]*?(<\/title>)/gi, (_, open, close) => {
+  let updated = head.replace(/(<title\b[^>]*>)[\s\S]*?(<\/title>)/gi, (_, open, close) => {
     return open + escapeMetadata(metadata.title) + close;
   })
     .replace(/<meta\b[^>]*>/gi, tag => {
       const field = /\b(?:name|property)\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2]?.toLowerCase();
       const value = ['og:title', 'twitter:title'].includes(field) ? metadata.title
         : ['description', 'og:description', 'twitter:description'].includes(field) ? metadata.description
+        : field === 'keywords' && metadata.keywords ? metadata.keywords
         : field === 'og:site_name' ? 'HIDI India' : null;
       if (value === null) return tag;
       return tag.replace(/\bcontent\s*=\s*(["'])(.*?)\1/i, (_, quote) => 'content=' + quote + escapeMetadata(value).replace(/'/g, '&#39;') + quote);
     });
+  if (metadata.keywords && !/<meta\b[^>]*\bname\s*=\s*(["'])keywords\1/i.test(updated)) {
+    updated += '<meta name="keywords" content="' + escapeMetadata(metadata.keywords).replace(/'/g, '&#39;') + '">';
+  }
   return /<meta\b[^>]*\bproperty\s*=\s*(["'])og:site_name\1/i.test(updated)
     ? updated : updated + '<meta property="og:site_name" content="HIDI India">';
 }
@@ -234,6 +238,18 @@ function guardMetadata() {
         const title = metadata.socialTitle || metadata.title;
         if (node.content !== title) node.content = title;
       }
+      if (metadata.keywords) {
+        const keywordNodes = [...document.head.querySelectorAll('meta[name="keywords"]')];
+        if (keywordNodes.length) {
+          for (const node of keywordNodes) {
+            if (node.content !== metadata.keywords) node.content = metadata.keywords;
+          }
+        } else if (typeof document.createElement === 'function' && typeof document.head.appendChild === 'function') {
+          const node = document.createElement('meta');
+          node.name = 'keywords'; node.content = metadata.keywords;
+          document.head.appendChild(node);
+        }
+      }
     }
     for (const node of document.head.querySelectorAll('link[rel="canonical"]')) {
       const url = canonicalOrigin + path;
@@ -269,7 +285,7 @@ function guardMetadata() {
     }
   }
   function schedule() { if (!scheduled) { scheduled = true; queueMicrotask(reconcile); } }
-  const selector='title,script[type="application/ld+json"],link[rel="canonical"],meta[name="robots"],meta[name="googlebot"],meta[property="og:url"],meta[property="og:image"],meta[name="twitter:image"],meta[name="description"],meta[property="og:title"],meta[name="twitter:title"],meta[property="og:description"],meta[name="twitter:description"]';
+  const selector='title,script[type="application/ld+json"],link[rel="canonical"],meta[name="robots"],meta[name="googlebot"],meta[property="og:url"],meta[property="og:image"],meta[name="twitter:image"],meta[name="description"],meta[name="keywords"],meta[property="og:title"],meta[name="twitter:title"],meta[property="og:description"],meta[name="twitter:description"]';
   const relevant=node => {
     const element = node?.nodeType===3 ? node.parentElement : node;
     return element?.nodeType===1 && (element.matches(selector) || element.querySelector(selector));

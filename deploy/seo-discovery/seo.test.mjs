@@ -165,6 +165,9 @@ test('homepage and collection search/social fields change together; creative bod
   assert(!duplicateTitle.includes('Previous destination'),'Every retained title uses the destination definition');
   const collection=normalizeSeoIdentity(head+body,'/collections/all');
   assert(collection.includes('Women’s Kurta Sets &amp; Indian Wear | HIDI India'));
+  const about=normalizeSeoIdentity(head+body,'/about');
+  assert(about.includes("<title>About HIDI India | Women's Ethnic Fashion Brand</title>"));
+  assert(about.includes('name="keywords" content="HIDI India, Women&#39;s Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"'));
 });
 test('public aliases redirect indexable navigation while mutations, APIs, private shopping paths, canonical host and previews pass through',()=>{
   const call=(host,url='/collections/all?size=M',method='GET')=>{

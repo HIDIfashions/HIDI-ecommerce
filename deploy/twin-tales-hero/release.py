@@ -264,6 +264,7 @@ def apply():
         # Live verification against https://hidiindia.com
         for attempt in range(12):
             s_home, home_html = http_get("/")
+            s_about, about_html = http_get("/about")
             s_all, all_html = http_get("/collections/all")
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
@@ -277,6 +278,9 @@ def apply():
                 and "padding-top:var(--header-height,72px)" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html
+                and s_about == 200
+                and "About HIDI India | Women's Ethnic Fashion Brand" in about_html
+                and "Modern ethnic fashion for women" in about_html
                 and s_all == 200 and "Shop All" in all_html
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
