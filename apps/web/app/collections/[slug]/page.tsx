@@ -60,6 +60,18 @@ const seoMetadataOverrides: Record<string, { title: string; description: string;
       "Party Wear Kurta Sets for Women",
     ],
   },
+  "ananyas-pick": {
+    title: "Buy Designer kurta sets for women Online | HIDI INDIA",
+    description:
+      "Explore Designer kurta Sets by HIDI India, featuring elegant women’s ethnic wear, embroidered kurta sets, floral designs and stylish Anarkali outfits for every occasion.",
+    keywords: [
+      "Designer kurta sets for women",
+      "Embroidered kurta sets",
+      "Anarkali kurta sets online",
+      "Stylish Indian wear for women",
+      "Three piece kurta sets for women",
+    ],
+  },
 };
 
 // Keep descriptive search metadata separate from the short storefront heading.

@@ -322,6 +322,12 @@ export function patchSeoMetadata(source) {
       code = code.replace(ananyaMeta, `${ananyaMeta}${twinEntry}`);
     }
   }
+  if (!code.includes("Buy Designer kurta sets for women Online | HIDI INDIA")) {
+    code = code.replace(
+      /\s*'\/collections\/ananyas-pick':\s*\{title:\s*'Ananya(?:\u2019|\\u2019)s Pick: Women(?:\u2019|\\u2019)s Indian Wear \| HIDI India'[^}]*\},/,
+      `\n  '/collections/ananyas-pick': {title: 'Buy Designer kurta sets for women Online | HIDI INDIA', description: 'Explore Designer kurta Sets by HIDI India, featuring elegant women’s ethnic wear, embroidered kurta sets, floral designs and stylish Anarkali outfits for every occasion.', keywords: 'Designer kurta sets for women, Embroidered kurta sets, Anarkali kurta sets online, Stylish Indian wear for women, Three piece kurta sets for women'},`,
+    );
+  }
   if (!code.includes("'/collections/twin-tales'")) {
     code = code.replace(
       "'/collections/ananyas-pick'",

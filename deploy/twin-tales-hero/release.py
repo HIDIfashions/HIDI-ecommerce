@@ -268,6 +268,7 @@ def apply():
             s_work, work_html = http_get("/collections/work-wear")
             s_casual, casual_html = http_get("/collections/casual-wear")
             s_occasional, occasional_html = http_get("/collections/occasional-wear")
+            s_ananya, ananya_html = http_get("/collections/ananyas-pick")
             s_all, all_html = http_get("/collections/all")
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
@@ -293,6 +294,9 @@ def apply():
                 and s_occasional == 200
                 and "Women's Ethnic Occasion Wear &amp; Anarkali Sets | HIDI" in occasional_html
                 and "Party Wear Kurta Sets for Women" in occasional_html
+                and s_ananya == 200
+                and "Buy Designer kurta sets for women Online | HIDI INDIA" in ananya_html
+                and "Three piece kurta sets for women" in ananya_html
                 and s_all == 200 and "Shop All" in all_html
                 and s_twin == 200 and "Twin Tales" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
