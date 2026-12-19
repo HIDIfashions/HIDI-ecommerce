@@ -23,6 +23,45 @@ const seoTitles: Record<string, string> = {
   "twin-tales": "Twin Tales: Coordinated Kurta & Co-ord Sets",
 };
 
+const seoMetadataOverrides: Record<string, { title: string; description: string; keywords: string[] }> = {
+  "work-wear": {
+    title: "Shop Women's Workwear Ethnic Wear Online | HIDI",
+    description:
+      "Shop women's work wear kurta sets online at HIDI India. Explore elegant printed and embroidered styles designed for comfortable, stylish everyday and office wear.",
+    keywords: [
+      "Women's Work Wear Kurtas",
+      "Office Wear Kurtas for Women",
+      "Work Wear Kurta Sets for Women",
+      "Office Wear Kurta Sets",
+      "Buy Office Wear Kurtas Online",
+    ],
+  },
+  "casual-wear": {
+    title: "Women's Casual Wear Kurta Sets Online | HIDI India",
+    description:
+      "Shop women's casual wear online at HIDI India. Explore stylish printed kurta sets, floral designs and comfortable ethnic outfits perfect for everyday wear.",
+    keywords: [
+      "Women's Casual Wear",
+      "Casual Wear for Women Online",
+      "Women's Casual Kurta Sets",
+      "Casual Ethnic Wear for Women",
+      "Daily Wear Kurta Sets for Women",
+    ],
+  },
+  "occasional-wear": {
+    title: "Women's Ethnic Occasion Wear & Anarkali Sets | HIDI",
+    description:
+      "Shop women's occasion wear online at HIDI India. Explore elegant embroidered kurta sets, Anarkali outfits and stylish ethnic wear for festive celebrations and special occasions.",
+    keywords: [
+      "Women's Occasion Wear",
+      "Occasion Wear for Women Online",
+      "Women's Ethnic Occasion Wear",
+      "Occasion Wear Kurta Sets",
+      "Party Wear Kurta Sets for Women",
+    ],
+  },
+};
+
 // Keep descriptive search metadata separate from the short storefront heading.
 const displayTitles: Record<string, string> = {
   "casual-wear": "Daily Dose",
@@ -47,22 +86,26 @@ export async function generateMetadata({
   }
 
   const canonical = `/collections/${encodeURIComponent(slug)}`;
-  const metaTitle = seoTitles[slug] || collection.title;
+  const override = seoMetadataOverrides[slug];
+  const metaTitle = override ? override.title : seoTitles[slug] || collection.title;
+  const metaDescription = override ? override.description : collection.copy;
+  const socialTitle = override ? override.title : `${metaTitle} | HIDI`;
   return {
-    title: metaTitle,
-    description: collection.copy,
+    title: override ? { absolute: override.title } : metaTitle,
+    description: metaDescription,
+    ...(override ? { keywords: override.keywords } : {}),
     alternates: { canonical },
     openGraph: {
       type: "website",
       url: canonical,
-      title: `${metaTitle} | HIDI`,
-      description: collection.copy,
+      title: socialTitle,
+      description: metaDescription,
       images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${metaTitle} | HIDI`,
-      description: collection.copy,
+      title: socialTitle,
+      description: metaDescription,
       images: ["/brand/hidi-hero-green-garden-fullbody.webp"],
     },
   };
