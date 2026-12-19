@@ -180,6 +180,9 @@ test('homepage and collection search/social fields change together; creative bod
   const ananya=normalizeSeoIdentity(head+body,'/collections/ananyas-pick');
   assert(ananya.includes("<title>Buy Designer kurta sets for women Online | HIDI INDIA</title>"));
   assert(ananya.includes('name="keywords" content="Designer kurta sets for women, Embroidered kurta sets, Anarkali kurta sets online, Stylish Indian wear for women, Three piece kurta sets for women"'));
+  const twin=normalizeSeoIdentity(head+body,'/collections/twin-tales');
+  assert(twin.includes("<title>Stylish Women's Co-ord Sets &amp; Kurta Sets | HIDI India</title>"));
+  assert(twin.includes('name="keywords" content="Women&#39;s co-ord sets, Stylish co-ord sets for women, Ethnic co-ord sets for women"'));
 });
 test('public aliases redirect indexable navigation while mutations, APIs, private shopping paths, canonical host and previews pass through',()=>{
   const call=(host,url='/collections/all?size=M',method='GET')=>{

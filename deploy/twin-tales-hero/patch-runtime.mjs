@@ -315,12 +315,18 @@ export function patchSeoMetadata(source) {
     const ananyaLiteral =
       "'/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},";
     const twinEntry =
-      "\n  '/collections/twin-tales': {title: 'Twin Tales: Coordinated Kurta & Co-ord Sets | HIDI India', description: 'Explore HIDI Twin Tales coordinated co-ord sets and twin-style Indian wear. Compare fabrics, garment measurements, prices and available sizes.'},";
+      `\n  '/collections/twin-tales': {title: "Stylish Women's Co-ord Sets & Kurta Sets | HIDI India", description: "Explore HIDI India's Twin Tales Collection featuring stylish women's co-ord sets and embroidered kurta sets. Discover elegant ethnic styles for every occasion.", keywords: "Women's co-ord sets, Stylish co-ord sets for women, Ethnic co-ord sets for women"},`;
     if (code.includes(ananyaLiteral)) {
       code = code.replace(ananyaLiteral, `${ananyaLiteral}${twinEntry}`);
     } else if (code.includes(ananyaMeta)) {
       code = code.replace(ananyaMeta, `${ananyaMeta}${twinEntry}`);
     }
+  }
+  if (!code.includes("Stylish Women's Co-ord Sets & Kurta Sets | HIDI India")) {
+    code = code.replace(
+      /\s*'\/collections\/twin-tales':\s*\{title:\s*'Twin Tales: Coordinated Kurta & Co-ord Sets \| HIDI India'[^}]*\},/,
+      `\n  '/collections/twin-tales': {title: "Stylish Women's Co-ord Sets & Kurta Sets | HIDI India", description: "Explore HIDI India's Twin Tales Collection featuring stylish women's co-ord sets and embroidered kurta sets. Discover elegant ethnic styles for every occasion.", keywords: "Women's co-ord sets, Stylish co-ord sets for women, Ethnic co-ord sets for women"},`,
+    );
   }
   if (!code.includes("Buy Designer kurta sets for women Online | HIDI INDIA")) {
     code = code.replace(

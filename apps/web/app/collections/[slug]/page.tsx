@@ -72,6 +72,16 @@ const seoMetadataOverrides: Record<string, { title: string; description: string;
       "Three piece kurta sets for women",
     ],
   },
+  "twin-tales": {
+    title: "Stylish Women's Co-ord Sets & Kurta Sets | HIDI India",
+    description:
+      "Explore HIDI India's Twin Tales Collection featuring stylish women's co-ord sets and embroidered kurta sets. Discover elegant ethnic styles for every occasion.",
+    keywords: [
+      "Women's co-ord sets",
+      "Stylish co-ord sets for women",
+      "Ethnic co-ord sets for women",
+    ],
+  },
 };
 
 // Keep descriptive search metadata separate from the short storefront heading.
