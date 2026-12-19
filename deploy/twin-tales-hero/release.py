@@ -298,7 +298,10 @@ def apply():
                 and "Buy Designer kurta sets for women Online | HIDI INDIA" in ananya_html
                 and "Three piece kurta sets for women" in ananya_html
                 and s_all == 200 and "Shop All" in all_html
-                and s_twin == 200 and "Twin Tales" in twin_html
+                and s_twin == 200
+                and "Twin Tales" in twin_html
+                and "Stylish Women's Co-ord Sets &amp; Kurta Sets | HIDI India" in twin_html
+                and "Ethnic co-ord sets for women" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
                 and s_prod == 200 and prod_body.startswith("[")
                 and s_twin_api == 200 and twin_api_body.startswith("[") and len(json.loads(twin_api_body)) > 0
