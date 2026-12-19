@@ -222,6 +222,7 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
   assert.match(mdOut, /'\/collections\/work-wear': \{title: "Shop Women's Workwear Ethnic Wear Online \| HIDI"/);
   assert.match(mdOut, /'\/collections\/casual-wear': \{title: "Women's Casual Wear Kurta Sets Online \| HIDI India"/);
   assert.match(mdOut, /'\/collections\/occasional-wear': \{title: "Women's Ethnic Occasion Wear & Anarkali Sets \| HIDI"/);
+  assert.match(mdOut, /'\/collections\/ananyas-pick': \{title: 'Buy Designer kurta sets for women Online \| HIDI INDIA'/);
   assert.match(mdOut, /keywords: "HIDI India, Women's Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"/);
   assert.match(mdOut, /'\/collections\/twin-tales': \{title: 'Twin Tales:/);
   assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);
