@@ -263,6 +263,28 @@ export function patchSeoMetadata(source) {
       `\n${newAboutMeta}`,
     );
   }
+  const collectionOverrides = [
+    [
+      "Shop Women's Workwear Ethnic Wear Online | HIDI",
+      /\s*'\/collections\/work-wear':\s*\{title:\s*'Work Wear Kurta Sets for Women \| HIDI India'[^}]*\},/,
+      `  '/collections/work-wear': {title: "Shop Women's Workwear Ethnic Wear Online | HIDI", description: "Shop women's work wear kurta sets online at HIDI India. Explore elegant printed and embroidered styles designed for comfortable, stylish everyday and office wear.", keywords: "Women's Work Wear Kurtas, Office Wear Kurtas for Women, Work Wear Kurta Sets for Women, Office Wear Kurta Sets, Buy Office Wear Kurtas Online"},`,
+    ],
+    [
+      "Women's Casual Wear Kurta Sets Online | HIDI India",
+      /\s*'\/collections\/casual-wear':\s*\{title:\s*'Casual Wear Kurta Sets for Women \| HIDI India'[^}]*\},/,
+      `  '/collections/casual-wear': {title: "Women's Casual Wear Kurta Sets Online | HIDI India", description: "Shop women's casual wear online at HIDI India. Explore stylish printed kurta sets, floral designs and comfortable ethnic outfits perfect for everyday wear.", keywords: "Women's Casual Wear, Casual Wear for Women Online, Women's Casual Kurta Sets, Casual Ethnic Wear for Women, Daily Wear Kurta Sets for Women"},`,
+    ],
+    [
+      "Women's Ethnic Occasion Wear & Anarkali Sets | HIDI",
+      /\s*'\/collections\/occasional-wear':\s*\{title:\s*'Occasion Wear Kurta Sets for Women \| HIDI India'[^}]*\},/,
+      `  '/collections/occasional-wear': {title: "Women's Ethnic Occasion Wear & Anarkali Sets | HIDI", description: "Shop women's occasion wear online at HIDI India. Explore elegant embroidered kurta sets, Anarkali outfits and stylish ethnic wear for festive celebrations and special occasions.", keywords: "Women's Occasion Wear, Occasion Wear for Women Online, Women's Ethnic Occasion Wear, Occasion Wear Kurta Sets, Party Wear Kurta Sets for Women"},`,
+    ],
+  ];
+  for (const [marker, pattern, replacement] of collectionOverrides) {
+    if (!code.includes(marker)) {
+      code = code.replace(pattern, `\n${replacement}`);
+    }
+  }
   if (!code.includes("field === 'keywords' && metadata.keywords")) {
     code = code.replace(
       "  const updated = head.replace(/(<title\\b[^>]*>)[\\s\\S]*?(<\\/title>)/gi, (_, open, close) => {",

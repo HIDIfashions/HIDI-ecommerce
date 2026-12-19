@@ -209,6 +209,9 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
   const mdSrc =
     "export const routeSearchMetadata = {\n" +
     "  '/': {title: 'HIDI India Official Store | Women’s Kurta Sets', description: 'Shop the official HIDI India store.'},\n" +
+    "  '/collections/work-wear': {title: 'Work Wear Kurta Sets for Women | HIDI India', description: 'Explore HIDI’s Work Wear edit.'},\n" +
+    "  '/collections/casual-wear': {title: 'Casual Wear Kurta Sets for Women | HIDI India', description: 'Browse HIDI’s Casual Wear edit.'},\n" +
+    "  '/collections/occasional-wear': {title: 'Occasion Wear Kurta Sets for Women | HIDI India', description: 'Explore HIDI’s Occasional Wear edit.'},\n" +
     "  '/collections/ananyas-pick': {title: 'Ananya’s Pick: Women’s Indian Wear | HIDI India', description: 'Discover Ananya’s Pick at HIDI, an edit of women’s Indian wear. Browse selected styles and check garment details, current prices and size information.'},\n" +
     "  '/about': {title: 'About HIDI & Ananya Nagalla | HIDI India', description: 'Introduced by actress Ananya Nagalla, HIDI offers women’s Indian wear for work, everyday dressing and occasions. Discover HIDI India.'},\n" +
     "};\n" +
@@ -216,6 +219,9 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
   const mdOut = patchSeoMetadata(mdSrc);
   assert.match(mdOut, /'\/': \{title: 'Latest Women Indian Wear Online \| HIDI India'/);
   assert.match(mdOut, /'\/about': \{title: "About HIDI India \| Women's Ethnic Fashion Brand"/);
+  assert.match(mdOut, /'\/collections\/work-wear': \{title: "Shop Women's Workwear Ethnic Wear Online \| HIDI"/);
+  assert.match(mdOut, /'\/collections\/casual-wear': \{title: "Women's Casual Wear Kurta Sets Online \| HIDI India"/);
+  assert.match(mdOut, /'\/collections\/occasional-wear': \{title: "Women's Ethnic Occasion Wear & Anarkali Sets \| HIDI"/);
   assert.match(mdOut, /keywords: "HIDI India, Women's Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"/);
   assert.match(mdOut, /'\/collections\/twin-tales': \{title: 'Twin Tales:/);
   assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);

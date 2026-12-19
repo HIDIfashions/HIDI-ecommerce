@@ -168,6 +168,15 @@ test('homepage and collection search/social fields change together; creative bod
   const about=normalizeSeoIdentity(head+body,'/about');
   assert(about.includes("<title>About HIDI India | Women's Ethnic Fashion Brand</title>"));
   assert(about.includes('name="keywords" content="HIDI India, Women&#39;s Ethnic Occasion Wear, Elegant ethnic wear brand, Indian ethnic fashion brand, Modern ethnic fashion for women"'));
+  const work=normalizeSeoIdentity(head+body,'/collections/work-wear');
+  assert(work.includes("<title>Shop Women's Workwear Ethnic Wear Online | HIDI</title>"));
+  assert(work.includes('name="keywords" content="Women&#39;s Work Wear Kurtas, Office Wear Kurtas for Women, Work Wear Kurta Sets for Women, Office Wear Kurta Sets, Buy Office Wear Kurtas Online"'));
+  const casual=normalizeSeoIdentity(head+body,'/collections/casual-wear');
+  assert(casual.includes("<title>Women's Casual Wear Kurta Sets Online | HIDI India</title>"));
+  assert(casual.includes('name="keywords" content="Women&#39;s Casual Wear, Casual Wear for Women Online, Women&#39;s Casual Kurta Sets, Casual Ethnic Wear for Women, Daily Wear Kurta Sets for Women"'));
+  const occasional=normalizeSeoIdentity(head+body,'/collections/occasional-wear');
+  assert(occasional.includes("<title>Women's Ethnic Occasion Wear &amp; Anarkali Sets | HIDI</title>"));
+  assert(occasional.includes('name="keywords" content="Women&#39;s Occasion Wear, Occasion Wear for Women Online, Women&#39;s Ethnic Occasion Wear, Occasion Wear Kurta Sets, Party Wear Kurta Sets for Women"'));
 });
 test('public aliases redirect indexable navigation while mutations, APIs, private shopping paths, canonical host and previews pass through',()=>{
   const call=(host,url='/collections/all?size=M',method='GET')=>{
