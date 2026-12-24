@@ -272,6 +272,8 @@ def apply():
             s_all, all_html = http_get("/collections/all")
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
+            s_account, account_html = http_get("/account")
+            s_prefs, _ = http_get("/account/preferences")
             s_prod, prod_body = http_get("/api/store/products/featured")
             featured_slug = json.loads(prod_body)[0]["slug"] if s_prod == 200 and prod_body.startswith("[") and json.loads(prod_body) else ""
             s_pdp, pdp_html = http_get(f"/products/{featured_slug}") if featured_slug else (0, "")
@@ -305,6 +307,8 @@ def apply():
                 and "Stylish Women's Co-ord Sets &amp; Kurta Sets | HIDI India" in twin_html
                 and "Ethnic co-ord sets for women" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
+                and s_account == 200 and "/account/preferences" not in account_html
+                and s_prefs == 404
                 and s_prod == 200 and prod_body.startswith("[")
                 and s_pdp == 200
                 and "Choose your size" not in pdp_html

@@ -28,9 +28,9 @@ export default function AccountPolicyPage() {
 
     <section className={styles.notice} id="privacy">
       <h2>Privacy notice for account sign-in</h2>
-      <p>We use your mobile number to send a verification code, authenticate your account and connect you to your orders, rewards, preferences and aftercare services. Sign-in requests and verification attempts are also used to prevent misuse and protect accounts.</p>
+      <p>We use your mobile number to send a verification code, authenticate your account and connect you to your orders, rewards and aftercare services. Sign-in requests and verification attempts are also used to prevent misuse and protect accounts.</p>
       <p>Verification messages are processed by our authentication or SMS delivery providers, including MSG91 and Firebase when used. They receive the information needed to authenticate or deliver the requested code. HIDI’s hosting and database providers process account information to operate these services.</p>
-      <p>Your sign-in session is stored on your device so you can remain signed in. Signing out removes the HIDI session from that device. Signing in does not subscribe you to promotional messages; optional marketing choices are separate and can be managed in <Link href="/account/preferences">Preferences</Link>.</p>
+      <p>Your sign-in session is stored on your device so you can remain signed in. Signing out removes the HIDI session from that device. Signing in does not subscribe you to promotional messages.</p>
       <p>When you order or contact us, the details you provide are used for the requested purchase, delivery, payment, customer support or aftercare service. Relevant details may be shared with the providers carrying out those services.</p>
       <p>Account and order records may need to be retained to provide services, resolve disputes, prevent fraud or meet legal record-keeping requirements. You can ask about your information, request a correction or account deletion, or raise a privacy concern through <Link href="/contact">Contact &amp; Help</Link>. Some records may need to be retained where law requires it.</p>
       <p>If an enquiry involves a child’s personal information, contact HIDI before submitting that information. A sign-in OTP confirms control of a mobile number; it does not establish age or verified parental consent.</p>
