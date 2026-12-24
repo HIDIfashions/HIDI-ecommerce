@@ -412,13 +412,13 @@ export function CheckoutClient() {
           </Link>
         ))}
         {silverCoinGift && (
-          <div className="checkout-mobile-summary-item checkout-silver-gift-card is-compact" aria-label={`Free ${silverCoinGift.label} gift`}>
+          <div key={silverCoinGift.code} className="checkout-mobile-summary-item checkout-silver-gift-card is-compact is-celebrating" aria-label={`Free ${silverCoinGift.label} gift`}>
             <span className="checkout-silver-medallion" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c.8-.9 2-.9 2.5-.9 1.4 0 2.2.7 2.2 1.8 0 1.4-1.4 2-2.2 2.4v.7"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
             </span>
             <span>
               <b>Free {silverCoinGift.label}</b>
-              <small>999 Pure Silver · Auto-included</small>
+              <small>✓ Successfully added · 999 Pure Silver</small>
             </span>
             <strong className="silver-coin-free-pill">FREE · ₹0</strong>
           </div>
@@ -427,12 +427,19 @@ export function CheckoutClient() {
         {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
-          <div className="checkout-silver-meter is-mobile">
+          <div className={`checkout-silver-meter is-mobile ${silverCoinGift ? "is-celebrating" : ""}`}>
             <div className="checkout-silver-meter-head">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
               <strong>{silverCoinGift ? `${silverCoinGift.label} Unlocked` : "Free Silver Coin Rewards"}</strong>
               {silverProgress.nextTier && <span className="checkout-silver-next-tag">Next: {silverProgress.nextTier.grams}g</span>}
             </div>
+            {silverCoinGift && (
+              <div key={silverCoinGift.code} className="silver-coin-celebration" role="status" aria-live="polite">
+                <span className="hidi-celebration-sparkles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                <strong>✓ {silverCoinGift.label} successfully added!</strong>
+                <span>Free gift included at ₹0</span>
+              </div>
+            )}
             <div className="silver-coin-tiers" role="list" aria-label="Silver coin gift tiers">
               {coinMilestones.map((tier) => {
                 const unlockedTier = cart.subtotalPaise >= tier.minSubtotalPaise;
@@ -703,13 +710,13 @@ export function CheckoutClient() {
             </Link>
           ))}
           {silverCoinGift && (
-            <div className="checkout-summary-item checkout-silver-gift-card" aria-label={`Free ${silverCoinGift.label} gift`}>
+            <div key={silverCoinGift.code} className="checkout-summary-item checkout-silver-gift-card is-celebrating" aria-label={`Free ${silverCoinGift.label} gift`}>
               <span className="checkout-silver-medallion" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c.8-.9 2-.9 2.5-.9 1.4 0 2.2.7 2.2 1.8 0 1.4-1.4 2-2.2 2.4v.7"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
               </span>
               <span className="checkout-summary-copy">
                 <b>Free {silverCoinGift.label}</b>
-                <small>999 Pure Silver · Auto-added with order</small>
+                <small>✓ Successfully added · 999 Pure Silver</small>
                 <small className="silver-coin-free-pill">FREE · ₹0</small>
               </span>
             </div>
@@ -718,12 +725,19 @@ export function CheckoutClient() {
 
         <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
-          <div className="checkout-silver-meter">
+          <div className={`checkout-silver-meter ${silverCoinGift ? "is-celebrating" : ""}`}>
             <div className="checkout-silver-meter-head">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
               <strong>{silverCoinGift ? `${silverCoinGift.label} Unlocked` : "Free Silver Coin Rewards"}</strong>
               {silverProgress.nextTier && <span className="checkout-silver-next-tag">Next: {silverProgress.nextTier.grams}g</span>}
             </div>
+            {silverCoinGift && (
+              <div key={silverCoinGift.code} className="silver-coin-celebration" role="status" aria-live="polite">
+                <span className="hidi-celebration-sparkles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                <strong>✓ {silverCoinGift.label} successfully added!</strong>
+                <span>Free gift included at ₹0</span>
+              </div>
+            )}
             <div className="silver-coin-tiers" role="list" aria-label="Silver coin gift tiers">
               {coinMilestones.map((tier) => {
                 const unlockedTier = cart.subtotalPaise >= tier.minSubtotalPaise;

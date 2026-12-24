@@ -1,4 +1,5 @@
 import { getCartSession } from "./cart-session";
+import { qualifyingSilverCoinGift } from "./silver-coin-gift";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
 const API = BROWSER_API_URL;
@@ -56,6 +57,11 @@ export async function addCatalogueVariant(variantId: string): Promise<void> {
       throw new CatalogCartError(uncertain);
     }
     window.dispatchEvent(new CustomEvent("hidi-cart-updated", { detail: record.itemCount }));
+    const subtotalPaise = typeof record.subtotalPaise === "number" ? record.subtotalPaise : null;
+    const silverCoinGift = record.silverCoinGift ?? (subtotalPaise !== null ? qualifyingSilverCoinGift(subtotalPaise) : null);
+    window.dispatchEvent(new CustomEvent("hidi-bag-added", {
+      detail: { itemCount: record.itemCount, subtotalPaise, silverCoinGift },
+    }));
   } finally {
     clearTimeout(timeout);
     pending.delete(key);

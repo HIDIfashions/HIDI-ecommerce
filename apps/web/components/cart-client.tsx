@@ -134,8 +134,15 @@ export function CartClient() {
           : response.status === 429 ? "Please wait a moment before updating your bag." : message);
       }
       if (!isCart(data)) throw new Error(uncertain);
+      const previousCount = cart?.itemCount ?? 0;
       setCart(data);
       window.dispatchEvent(new CustomEvent("hidi-cart-updated", { detail: data.itemCount }));
+      if (method === "PATCH" && !variantId && data.itemCount > previousCount) {
+        const gift = data.silverCoinGift ?? qualifyingSilverCoinGift(data.subtotalPaise);
+        window.dispatchEvent(new CustomEvent("hidi-bag-added", {
+          detail: { itemCount: data.itemCount, subtotalPaise: data.subtotalPaise, silverCoinGift: gift },
+        }));
+      }
       if (variantId) { setNotice("Size updated in your bag."); closeEditor(); }
       return true;
     } catch (e: any) { setError(e.message); return false; }
@@ -228,12 +235,19 @@ export function CartClient() {
           const milestones = [...SILVER_COIN_TIERS].reverse();
           return <>
             {gift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{gift.label} · ₹0</strong></div>}
-            <div className="checkout-silver-meter cart-silver-meter">
+            <div className={`checkout-silver-meter cart-silver-meter ${gift ? "is-celebrating" : ""}`}>
               <div className="checkout-silver-meter-head">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
                 <strong>{gift ? `${gift.label} Unlocked` : "Free Silver Coin Rewards"}</strong>
                 {progress.nextTier && <span className="checkout-silver-next-tag">Next: {progress.nextTier.grams}g</span>}
               </div>
+              {gift && (
+                <div key={gift.code} className="silver-coin-celebration" role="status" aria-live="polite">
+                  <span className="hidi-celebration-sparkles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                  <strong>✓ {gift.label} successfully added!</strong>
+                  <span>Free gift included at ₹0</span>
+                </div>
+              )}
               <div className="silver-coin-tiers" role="list" aria-label="Silver coin gift tiers">
                 {milestones.map((tier) => {
                   const unlockedTier = cart.subtotalPaise >= tier.minSubtotalPaise;
