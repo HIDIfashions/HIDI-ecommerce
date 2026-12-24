@@ -210,8 +210,8 @@ def compose():
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["icons"] = [
-            {"src": "/brand/hidi-brand-192.png?v=20261224", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/brand/hidi-brand-512.png?v=20261224", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/brand/hidi-brand-192.png?v=20261224b", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/brand/hidi-brand-512.png?v=20261224b", "sizes": "512x512", "type": "image/png", "purpose": "any"},
         ]
         (web_overlay / "dist/site.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
@@ -312,9 +312,9 @@ def apply():
                 and "padding-top:var(--header-height,72px)" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html
-                and "hidi-logo-header-compact.png?v=20261224" in home_html
+                and "hidi-logo-header-compact.png?v=20261224b" in home_html
                 and s_about == 200
-                and "hidi-logo-header-compact.png?v=20261224" in about_html
+                and "hidi-logo-header-compact.png?v=20261224b" in about_html
                 and "About HIDI India | Women's Ethnic Fashion Brand" in about_html
                 and "Modern ethnic fashion for women" in about_html
                 and s_work == 200
