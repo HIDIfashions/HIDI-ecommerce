@@ -158,6 +158,10 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
   out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224");
+  out = out.replace(
+    /(<img\b[^>]*?)\bsrc=["']data:image\/png;base64,[^"']+["']([^>]*?\balt=["']HIDI\s*[—-]\s*Wear the feeling["'][^>]*>)/gi,
+    '$1src="/brand/hidi-logo-header-compact.png?v=20261224"$2',
+  );
   out = out.replaceAll('width="265" height="139"', 'width="265" height="122"');
   out = out.replaceAll("./hidi-brand-full-20260929-r4-180.png", "/brand/hidi-brand-180.png?v=20261224");
   out = out.replace(/\/media-performance\/assets\/icon-[a-f0-9]+-(16|32|48|64)\.png/gi, "/brand/hidi-icon-$1.png?v=20261224");

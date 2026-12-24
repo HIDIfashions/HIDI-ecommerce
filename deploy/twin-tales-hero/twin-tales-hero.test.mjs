@@ -24,7 +24,7 @@ const SAMPLE_BUNDLE =
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})}';
 
 const SAMPLE_HTML =
-  '<!doctype html><html><head><title>HIDI India Official Store | Women’s Kurta Sets</title><link rel="icon" type="image/png" sizes="32x32" href="/media-performance/assets/icon-21736103e57d5b3d-32.png" /><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><img src="/media-performance/assets/logo-34417d2c676e3317.png" width="265" height="139" alt="HIDI"><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
+  '<!doctype html><html><head><title>HIDI India Official Store | Women’s Kurta Sets</title><link rel="icon" type="image/png" sizes="32x32" href="/media-performance/assets/icon-21736103e57d5b3d-32.png" /><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><img fetchpriority="high" decoding="async" src="data:image/png;base64,AAAA" width="265" height="139" alt="HIDI — Wear the feeling"><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
 
 test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently and removes mobile swap", () => {
   const once = patchLandingBundle(SAMPLE_BUNDLE);
@@ -50,6 +50,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224/);
   assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224/);
   assert.match(html, /width="265" height="122"/);
+  assert.equal(html.includes("data:image/png;base64,"), false);
   assert.equal(html.includes("logo-34417d2c676e3317.png"), false);
   assert.equal(patchLandingHtml(html, "/assets/index-deadbeef12345678.js", "/assets/index-deadbeef12345678.js"), html);
   assert.equal(html.includes("87b29da8ed7b268b"), false);
