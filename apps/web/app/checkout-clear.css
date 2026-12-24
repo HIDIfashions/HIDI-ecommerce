@@ -127,7 +127,8 @@ body:has(.checkout-page) .footer-bottom { gap: 16px; flex-wrap: wrap; padding-bl
   body:has(.checkout-page .checkout-payment-action) { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
   body:has(.checkout-page) #main-content { min-height: calc(100dvh - 150px); }
   body:has(.checkout-page) .site-header .header-inner { min-height: var(--checkout-top) !important; height: var(--checkout-top); padding-top: env(safe-area-inset-top, 0px); }
-  body:has(.checkout-page) .site-header .wordmark img { max-height: 36px !important; }
+  body:has(.checkout-page) .site-header .wordmark { width: 120px !important; height: 55px !important; }
+  body:has(.checkout-page) .site-header .wordmark img { max-height: 54px !important; object-position: left center !important; }
   .checkout-page .checkout-back-link { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; font-size: 12.5px; padding: 0 10px; }
   .checkout-page { padding-block: 20px 24px !important; }
   .checkout-page > .collection-header { margin-bottom: 16px; }

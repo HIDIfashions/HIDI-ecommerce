@@ -14,7 +14,10 @@ export const RESPONSIVE_HERO_CSS =
   'body>aside.hidi-price-announcement,[data-hidi-price-announcement],[data-hidi-price-note]{display:none !important;visibility:hidden !important;height:0 !important;min-height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;pointer-events:none !important}' +
   '#site-header.campaign-header{top:0 !important}' +
   '#site-header .campaign-brand,#site-header .campaign-brand img{width:152px !important;height:auto !important}' +
-  '#site-header .campaign-brand img{filter:drop-shadow(0 1px 2px rgba(24,6,8,.42)) !important;image-rendering:-webkit-optimize-contrast}' +
+  '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:drop-shadow(0 1px 2px rgba(24,6,8,.42)) !important;image-rendering:-webkit-optimize-contrast}' +
+  '.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo{width:148px !important;height:auto !important}' +
+  '.campaign-panel:not(.campaign-nav-panel) .dialog-brand{background:#591d20 !important;padding:12px 18px !important;border-radius:10px !important;display:inline-flex !important;align-items:center !important}' +
+  '.footer-brand .brand-logo{width:min(230px,72vw) !important;height:auto !important}' +
   '@media (max-width:1000px) and (min-width:701px){#site-header .campaign-brand,#site-header .campaign-brand img{width:136px !important}}' +
   '@media (max-width:700px){#site-header .campaign-brand,#site-header .campaign-brand img{width:120px !important}}' +
   '@media (max-width:360px){#site-header .campaign-brand,#site-header .campaign-brand img{width:104px !important}}' +
