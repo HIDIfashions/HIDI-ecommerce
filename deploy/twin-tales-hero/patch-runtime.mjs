@@ -12,7 +12,20 @@ const SINGLE_IMAGE_HERO_MJS = readFileSync(
 export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
   'body>aside.hidi-price-announcement,[data-hidi-price-announcement],[data-hidi-price-note]{display:none !important;visibility:hidden !important;height:0 !important;min-height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;pointer-events:none !important}' +
-  '#site-header.campaign-header{top:0 !important}' +
+  '.hidi-top-marquee{position:fixed;inset:0 0 auto 0;z-index:46;height:38px;max-width:100%;overflow:hidden;display:flex;align-items:center;padding:0 12px;background:#461416;color:#fff8ef;border-bottom:1px solid rgba(220,172,101,.28);font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12px;line-height:1.4;letter-spacing:.04em;box-sizing:border-box}' +
+  '.hidi-top-marquee__viewport{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}' +
+  '.hidi-top-marquee__track{display:inline-flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;animation:hidiLandingMarquee 42s linear infinite}' +
+  '.hidi-top-marquee:hover .hidi-top-marquee__track,.hidi-top-marquee:focus-within .hidi-top-marquee__track{animation-play-state:paused}' +
+  '.hidi-top-marquee__group{display:inline-flex;align-items:center;flex-shrink:0;gap:28px;padding-right:28px}' +
+  '.hidi-top-marquee__item{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}' +
+  '.hidi-top-marquee__gem{color:#f1c36e;font-size:.75rem;line-height:1}' +
+  '.hidi-top-marquee__sep{color:rgba(241,195,110,.55)}' +
+  '.hidi-top-marquee__badge{color:#f1c36e;font-weight:600;letter-spacing:.05em}' +
+  '@keyframes hidiLandingMarquee{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}' +
+  '@media (max-width:700px){.hidi-top-marquee{height:36px;padding:0 8px;font-size:11.5px;letter-spacing:.02em}.hidi-top-marquee__track{animation-duration:36s}}' +
+  '@media (prefers-reduced-motion:reduce){.hidi-top-marquee__track{animation:none !important}.hidi-top-marquee__viewport{mask-image:none;-webkit-mask-image:none}}' +
+  '#site-header.campaign-header{top:38px !important}' +
+  '@media (max-width:700px){#site-header.campaign-header{top:36px !important}}' +
   '.hidi-page{--header-height:88px !important}' +
   '#site-header .campaign-brand{padding-block:4px !important}' +
   '#site-header .campaign-brand,#site-header .campaign-brand img{width:146px !important;height:auto !important}' +
@@ -25,7 +38,8 @@ export const RESPONSIVE_HERO_CSS =
   '@media (max-width:360px){#site-header .campaign-brand,#site-header .campaign-brand img{width:100px !important}}' +
   '.hidi-page:has(.hero--campaign img.hero-live-media:not([style*="visibility: hidden"])) .campaign-header::before{opacity:1}' +
   '.hero-media:has(img.hero-live-media){background:#f8efe0}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:var(--header-height,72px);background:#f8efe0}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:calc(var(--header-height,88px) + 38px);background:#f8efe0}' +
+  '@media (max-width:700px){.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-top:calc(var(--header-height,68px) + 36px)}}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) picture{display:block !important;width:100% !important}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) img.hero-live-media{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain}' +
@@ -175,8 +189,24 @@ export function patchLandingBundle(source) {
   return code;
 }
 
+const TOP_MARQUEE_GROUP =
+  '<div class="hidi-top-marquee__group">' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Earn 2 Reward Points on Every ₹100 Spent</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">1 Point = ₹1</strong></span>' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Shop above ₹5,000 &amp; earn 2g Silver Coin · Shop above ₹10,000 &amp; earn 5g Silver Coin · Shop above ₹15,000 &amp; earn 10g Silver Coin</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Silver Coin Rewards</strong></span>' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Flat ₹250 OFF on Your First Order</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Use Code: WELCOME250</strong></span>' +
+  '</div>';
+
+export const TOP_MARQUEE_HTML =
+  '<aside class="hidi-top-marquee" data-hidi-top-marquee="true" role="region" aria-label="HIDI offers and shipping banner">' +
+  '<div class="hidi-top-marquee__viewport"><div class="hidi-top-marquee__track">' +
+  TOP_MARQUEE_GROUP +
+  TOP_MARQUEE_GROUP.replace('<div class="hidi-top-marquee__group">', '<div class="hidi-top-marquee__group" aria-hidden="true">') +
+  '</div></div></aside>';
+
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
+  out = out.replace(/<aside\b[^>]*data-hidi-top-marquee=["']true["'][\s\S]*?<\/aside>/gi, "");
+  out = out.replace(/(<body\b[^>]*>)/i, `$1${TOP_MARQUEE_HTML}`);
   const nextTitle = "<title>Latest Women Indian Wear Online | HIDI India</title>";
   if (/<title>[^<]*<\/title>/i.test(out)) {
     out = out.replace(/<title>[^<]*<\/title>/i, nextTitle);
