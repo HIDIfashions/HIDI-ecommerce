@@ -60,6 +60,18 @@ export const RESPONSIVE_HERO_CSS =
   '@media (max-width:280px){.hero--campaign .media-sequence-controls{display:none !important}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:min(130px,78vw) !important;min-height:28px !important;font-size:clamp(.48rem,4vw,.68rem) !important;padding:5px 12px !important}}' +
   '@media (min-width:1600px){.hero--campaign:has(img.hero-live-media) .campaign-shop-button{min-width:220px !important;min-height:54px !important;font-size:.94rem !important}}' +
   '[data-reveal].will-reveal{opacity:1 !important;transform:none !important}' +
+  '#meet-hidi.portrait-gallery{background:#f7f3ed !important;color:#591d20 !important}' +
+  '#meet-hidi .portrait-gallery__frame{background:#efe7da !important;border:1px solid #dfd2c0 !important;border-radius:12px !important;box-shadow:0 14px 34px rgba(89,29,32,.08) !important}' +
+  '#meet-hidi .portrait-gallery__preview{background:#fffdf9 !important;border:1px solid #d9c9b4 !important;border-radius:8px !important;opacity:.82;transition:border-color .2s ease,box-shadow .2s ease,opacity .2s ease}' +
+  '#meet-hidi .portrait-gallery__preview:hover{opacity:1;border-color:#c99b52 !important}' +
+  '#meet-hidi .portrait-gallery__preview[aria-pressed="true"]{border:2px solid #591d20 !important;box-shadow:0 4px 12px rgba(89,29,32,.14),0 0 0 2px rgba(201,155,82,.34) !important;opacity:1 !important}' +
+  '#meet-hidi .portrait-gallery__eyebrow{color:#9a6d38 !important;font-weight:600}' +
+  '#meet-hidi .portrait-gallery__copy h2,#meet-hidi .portrait-gallery__story h3{color:#591d20 !important}' +
+  '#meet-hidi .portrait-gallery__intro,#meet-hidi .portrait-gallery__story p,#meet-hidi .portrait-gallery__hint{color:#6e514a !important}' +
+  '#meet-hidi .portrait-gallery__story{border-top:1px solid rgba(201,155,82,.42) !important}' +
+  '#meet-hidi .portrait-gallery__shop{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;border-radius:999px !important;padding:12px 26px !important;font-weight:600;box-shadow:0 8px 20px rgba(89,29,32,.22) !important;transition:background .18s ease}' +
+  '#meet-hidi .portrait-gallery__shop:hover{background:#471518 !important}' +
+  '#meet-hidi .portrait-gallery__preview:focus-visible,#meet-hidi .portrait-gallery__shop:focus-visible,#meet-hidi .portrait-gallery__pause:focus-visible{outline-color:#591d20 !important}' +
   '</style>';
 
 export const HOMEPAGE_KEYWORDS_META =
