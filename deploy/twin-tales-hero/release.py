@@ -194,6 +194,8 @@ def compose():
     dist_brand = web_overlay / "dist/brand"
     shutil.copytree(brand_src, dist_brand, dirs_exist_ok=True)
     shutil.copyfile(Path("apps/web/public/favicon.ico"), web_overlay / "dist/favicon.ico")
+    (web_overlay / "dist/assets/images").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(brand_src / "hidi-logo-header-compact.png", web_overlay / "dist/assets/images/hidi-logo.png")
     media_perf = web_overlay / "dist/media-performance/assets"
     media_perf.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(brand_src / "hidi-logo-header-compact.png", media_perf / "logo-34417d2c676e3317.png")
