@@ -735,9 +735,7 @@ export function CheckoutClient() {
         <div className="checkout-shipping-tier-note" role="status">
           {freeShippingRemaining === 0
             ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
-            : cart.subtotalPaise <= 150_000
-              ? <span>{`Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Free above ₹3,000 (add ${formatWalletPaise(freeShippingRemaining)} more)`}</span>
-              : <span>{`Shipping ₹84 (₹1,501–₹3,000) · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}</span>}
+            : <span>{`Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}</span>}
         </div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
           <div className={`checkout-silver-meter ${silverCoinGift ? "is-celebrating" : ""}`}>

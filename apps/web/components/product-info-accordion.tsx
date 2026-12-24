@@ -31,7 +31,7 @@ export function ProductInfoAccordion({ product, specifications = [] }: { product
     </> },
     { key: "care", title: "Care instructions", content: <ProductCopy text={facts.care || "Follow the care label attached to the garment."} /> },
     { key: "delivery", title: "Delivery & returns", content: <>
-      <p>Free delivery on orders above ₹3,000 (₹84 for ₹1,501–₹3,000; ₹168 up to ₹1,500). Eligible items can be returned within 7 days of delivery, subject to HIDI’s return policy. Exchange eligibility, charges and availability follow the exchange policy.</p>
+      <p>Free delivery on orders above ₹3,000. Eligible items can be returned within 7 days of delivery, subject to HIDI’s return policy. Exchange eligibility, charges and availability follow the exchange policy.</p>
       <Link className={styles.guideLink} href="/returns#shipping-returns-exchange">View Shipping, Returns &amp; Exchange Policy</Link>
     </> },
   ];
