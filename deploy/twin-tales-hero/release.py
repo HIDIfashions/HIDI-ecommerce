@@ -299,7 +299,7 @@ def apply():
                 and s_ananya == 200
                 and "Buy Designer kurta sets for women Online | HIDI INDIA" in ananya_html
                 and "Three piece kurta sets for women" in ananya_html
-                and s_all == 200 and "Shop All" in all_html
+                and s_all == 200 and "Shop All" in all_html and "mobileCardAddButton" in all_html
                 and s_twin == 200
                 and "Twin Tales" in twin_html
                 and "Stylish Women's Co-ord Sets &amp; Kurta Sets | HIDI India" in twin_html

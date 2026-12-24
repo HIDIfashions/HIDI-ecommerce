@@ -156,7 +156,8 @@
 .mobilePurchaseActions,
 .mobileAddButton,
 .mobileBuyButton,
-.mobileInlineFeedback {
+.mobileInlineFeedback,
+.mobileCardAddWrap {
   display: none;
 }
 
@@ -726,12 +727,44 @@
 
 @media (max-width: 620px) {
   .card {
-    height: auto;
+    height: 100%;
   }
 
   .body {
     min-height: 72px;
     padding-top: 10px;
+  }
+
+  .mobileCardAddWrap {
+    display: block;
+    margin-top: auto;
+    padding-top: 10px;
+  }
+
+  .mobileCardAddButton {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--card-brand);
+    background: var(--card-brand);
+    color: #fff8ef;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(213,162,77,.14);
+  }
+
+  .mobileCardAddButton:disabled {
+    opacity: .45;
+    cursor: not-allowed;
   }
 
   .name {
@@ -921,7 +954,12 @@
 .buyButton, .mobileBuyButton, .mobileSheetBuy { background: linear-gradient(104deg, #642326 0%, #591d20 54%, #4b1719 100%) !important; border-color: #591d20 !important; color: #fff8ef !important; }
 .error, .mobileSheetError { color: #b42318 !important; font-size: 12px !important; line-height: 1.45 !important; }
 .card [role="alert"] { color: #b42318 !important; font-size: 12px !important; line-height: 1.45 !important; }
+@media (max-width: 350px) {
+  .mobileCardAddButton { padding: 6px 6px; font-size: 10px; gap: 4px; }
+  .mobileCardAddButton svg { display: none; }
+}
 @media (max-width: 620px) {
+  :global([class*="collection-browser_gridOne__"]) .mobileCardAddWrap { display: none !important; }
   :global([class*="collection-browser_gridOne__"]) .mobileInlineShop { display: none !important; }
   :global([class*="collection-browser_gridOne__"]) .desktopQuickShop { display: block !important; max-height: none !important; opacity: 1 !important; overflow: visible !important; transform: none !important; }
   :global([class*="collection-browser_gridOne__"]) .actions { display: grid; grid-template-columns: 1.65fr 1fr; gap: 8px; margin-top: 15px; }
