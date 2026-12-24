@@ -311,7 +311,9 @@ def apply():
             ok = (
                 s_home == 200
                 and "max-height:none !important" in home_html
-                and "padding-top:var(--header-height,72px)" in home_html
+                and "padding-top:calc(var(--header-height,88px) + 38px)" in home_html
+                and 'data-hidi-top-marquee="true"' in home_html
+                and "WELCOME250" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html
                 and "hidi-logo-header-compact.png?v=20261224d" in home_html
