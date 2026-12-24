@@ -42,6 +42,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
   const desktopRibbonRef = useRef<HTMLDivElement>(null);
   const mobileSheetRef = useRef<HTMLElement>(null);
   const mobileQuickAddRef = useRef<HTMLButtonElement>(null);
+  const mobileCardAddRef = useRef<HTMLButtonElement>(null);
   const activeColour = colours.includes(colour) ? colour : colours[0] ?? "";
   const variants = variantsForColour(product.variants, activeColour);
   const selected = variants.find((entry) => entry.id === variantId);
@@ -67,7 +68,11 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
   function closeMobileQuick(restoreFocus = true) {
     setMobileQuickOpen(false);
     if (restoreFocus) {
-      window.requestAnimationFrame(() => mobileQuickAddRef.current?.focus({ preventScroll: true }));
+      window.requestAnimationFrame(() => {
+        const cardBtn = mobileCardAddRef.current;
+        if (cardBtn && cardBtn.offsetParent !== null) cardBtn.focus({ preventScroll: true });
+        else mobileQuickAddRef.current?.focus({ preventScroll: true });
+      });
     }
   }
 
@@ -278,6 +283,26 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
             <span>({product.reviewCount})</span>
           </Link>
         )}
+      </div>
+      <div className={styles.mobileCardAddWrap}>
+        <button
+          ref={mobileCardAddRef}
+          type="button"
+          className={`${styles.mobileCardAddButton} ${phase === "added" ? styles.added : ""}`}
+          disabled={!canBuy || busy || phase === "added"}
+          aria-busy={phase === "adding"}
+          onClick={() => {
+            if (selected) void add("bag");
+            else setMobileQuickOpen(true);
+          }}
+          aria-label={`${!canBuy ? "Sold out" : "Add to Cart"} — ${product.name}`}
+          aria-haspopup={selected ? undefined : "dialog"}
+        >
+          {phase === "adding" ? <LoaderCircle className={styles.spinner} size={14} aria-hidden="true" />
+            : phase === "added" ? <Check size={14} aria-hidden="true" />
+            : <ShoppingBag size={14} aria-hidden="true" />}
+          <span>{phase === "adding" ? "Adding…" : phase === "added" ? "Added" : !canBuy ? "Sold out" : "Add to Cart"}</span>
+        </button>
       </div>
       <div className={styles.mobileInlineShop}>
         <div className={styles.fitRibbonWrap}>
