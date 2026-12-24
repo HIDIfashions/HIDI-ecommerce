@@ -188,6 +188,32 @@ def compose():
     shutil.copytree(standalone_web / ".next", next_target / ".next", symlinks=True, dirs_exist_ok=True)
     shutil.copyfile(standalone_web / "server.js", next_target / "server.js")
     shutil.copytree(static_web, next_target / ".next/static", symlinks=True, dirs_exist_ok=True)
+    brand_src = Path("apps/web/public/brand")
+    shutil.copytree(brand_src, next_target / "public/brand", dirs_exist_ok=True)
+    shutil.copyfile(Path("apps/web/public/favicon.ico"), next_target / "public/favicon.ico")
+    dist_brand = web_overlay / "dist/brand"
+    shutil.copytree(brand_src, dist_brand, dirs_exist_ok=True)
+    shutil.copyfile(Path("apps/web/public/favicon.ico"), web_overlay / "dist/favicon.ico")
+    media_perf = web_overlay / "dist/media-performance/assets"
+    media_perf.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(brand_src / "hidi-logo-header-compact.png", media_perf / "logo-34417d2c676e3317.png")
+    for icon_src, icon_dest in [
+        ("hidi-icon-16.png", "icon-68a8b9e43cf275d3-16.png"),
+        ("hidi-icon-32.png", "icon-21736103e57d5b3d-32.png"),
+        ("hidi-icon-48.png", "icon-e85094882e7085e6-48.png"),
+        ("hidi-icon-64.png", "icon-a6026c98e1ace102-64.png"),
+    ]:
+        shutil.copyfile(brand_src / icon_src, media_perf / icon_dest)
+    for sz in (180, 192, 512):
+        shutil.copyfile(brand_src / f"hidi-brand-{sz}.png", web_overlay / f"dist/hidi-brand-full-20260929-r4-{sz}.png")
+    manifest_path = web_base / "dist/site.webmanifest"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["icons"] = [
+            {"src": "/brand/hidi-brand-192.png?v=20261224", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/brand/hidi-brand-512.png?v=20261224", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        ]
+        (web_overlay / "dist/site.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     # Patch live dist/ (Twin Tales drawer/footer/routes + Responsive uploaded hero CSS)
     web_plan_raw = subprocess.check_output(["node", str(HERE / "patch-runtime.mjs"), str(web_base), str(web_overlay)], text=True)
@@ -286,7 +312,9 @@ def apply():
                 and "padding-top:var(--header-height,72px)" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html
+                and "hidi-logo-header-compact.png?v=20261224" in home_html
                 and s_about == 200
+                and "hidi-logo-header-compact.png?v=20261224" in about_html
                 and "About HIDI India | Women's Ethnic Fashion Brand" in about_html
                 and "Modern ethnic fashion for women" in about_html
                 and s_work == 200

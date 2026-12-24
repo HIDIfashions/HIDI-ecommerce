@@ -8,7 +8,7 @@ function SocialLink({ href, label, children }: { href?: string; label: string; c
 export function Footer() {
   const instagram = process.env.NEXT_PUBLIC_HIDI_INSTAGRAM_URL, facebook = process.env.NEXT_PUBLIC_HIDI_FACEBOOK_URL, x = process.env.NEXT_PUBLIC_HIDI_X_URL, youtube = process.env.NEXT_PUBLIC_HIDI_YOUTUBE_URL;
   return <footer className="footer"><div className="footer-main"><div className="footer-grid container">
-    <div className="footer-brand"><a className="footer-logo" href="/" aria-label="HIDI India home"><img src="/brand/hidi-logo-header.svg?v=8f2e2b8731a3" alt="HIDI India — Wear the Feeling" /></a></div>
+    <div className="footer-brand"><a className="footer-logo" href="/" aria-label="HIDI India home"><img src="/brand/hidi-logo-header-compact.png?v=20261224" alt="HIDI India — Wear the Feeling" /></a></div>
     <div><h3>Shop</h3><Link prefetch={false} href="/collections/casual-wear">Daily Dose</Link><Link prefetch={false} href="/collections/work-wear">Chill Vibes</Link><Link prefetch={false} href="/collections/occasional-wear">Pretty Little Plans</Link><Link prefetch={false} href="/collections/ananyas-pick">Ananya’s Closet</Link><Link prefetch={false} href="/collections/twin-tales">Twin Tales</Link></div>
     <div><h3>Help</h3><Link prefetch={false} href="/shipping">Shipping</Link><Link prefetch={false} href="/returns">Returns & Exchanges</Link><Link prefetch={false} href="/account">My Account</Link><Link prefetch={false} href="/contact">Contact</Link></div>
     <div><h3>Stay close</h3><p className="muted">New edits, familiar favourites and a little HIDI in your day.</p>
