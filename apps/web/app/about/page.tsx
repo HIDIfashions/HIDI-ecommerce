@@ -48,7 +48,7 @@ export default function AboutPage() {
           </div>
         </div>
         <div className={styles.brandPanel}>
-          <img src="/brand/hidi-logo-header-compact.png?v=20261224c" alt="HIDI — Wear the Feeling" width="280" height="128" />
+          <img src="/brand/hidi-logo-header-compact.png?v=20261224d" alt="HIDI — Wear the Feeling" width="280" height="128" />
           <p>FOR EVERY ROLE.<br />FOR EVERY DAY.<br /><em>For you.</em></p>
           <span>WORK · EVERYDAY · OCCASIONS</span>
         </div>
