@@ -51,6 +51,13 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /#meet-hidi\.portrait-gallery\{background:#f7f3ed !important;color:#591d20 !important\}/);
   assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224d/);
   assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224d/);
+  const upgraded = patchLandingHtml(
+    html.replaceAll("?v=20261224d", "?v=20261224b"),
+    "/assets/index-deadbeef12345678.js",
+    "/assets/index-deadbeef12345678.js",
+  );
+  assert.equal(upgraded.includes("?v=20261224b"), false);
+  assert.match(upgraded, /\/brand\/hidi-logo-header-compact\.png\?v=20261224d/);
   assert.match(html, /width="265" height="122"/);
   assert.equal(html.includes("data:image/png;base64,"), false);
   assert.equal(html.includes("logo-34417d2c676e3317.png"), false);
