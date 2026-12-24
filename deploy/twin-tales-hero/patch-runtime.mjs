@@ -13,8 +13,8 @@ export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
   'body>aside.hidi-price-announcement,[data-hidi-price-announcement],[data-hidi-price-note]{display:none !important;visibility:hidden !important;height:0 !important;min-height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;pointer-events:none !important}' +
   '#site-header.campaign-header{top:0 !important}' +
-  '#site-header .campaign-brand,#site-header .campaign-brand img{width:152px !important;height:auto !important}' +
-  '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:drop-shadow(0 1px 2px rgba(24,6,8,.42)) !important;image-rendering:-webkit-optimize-contrast}' +
+  '#site-header .campaign-brand,#site-header .campaign-brand img{width:168px !important;height:auto !important}' +
+  '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:drop-shadow(0 1px 2px rgba(24,6,8,.35)) !important}' +
   '.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo{width:148px !important;height:auto !important}' +
   '.campaign-panel:not(.campaign-nav-panel) .dialog-brand{background:#591d20 !important;padding:12px 18px !important;border-radius:10px !important;display:inline-flex !important;align-items:center !important}' +
   '.footer-brand .brand-logo{width:min(230px,72vw) !important;height:auto !important}' +
@@ -151,10 +151,10 @@ export function patchLandingBundle(source) {
   }
 
   // 6. Apply updated HIDI brand identity logo across header, drawer, and footer.
-  code = code.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
-  code = code.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
-  code = code.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
-  code = code.replaceAll('"images/hidi-logo.png"', '"/brand/hidi-logo-header-compact.png?v=20261224b"');
+  code = code.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
+  code = code.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
+  code = code.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
+  code = code.replaceAll('"images/hidi-logo.png"', '"/brand/hidi-logo-header-compact.png?v=20261224c"');
   code = code.replaceAll('width:"265",height:"139"', 'width:"265",height:"122"');
 
   return code;
@@ -168,16 +168,16 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   } else if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
-  out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
-  out = out.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
-  out = out.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
+  out = out.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
+  out = out.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224c");
   out = out.replace(
     /(<img\b[^>]*?)\bsrc=["']data:image\/png;base64,[^"']+["']([^>]*?\balt=["']HIDI\s*[—-]\s*Wear the feeling["'][^>]*>)/gi,
-    '$1src="/brand/hidi-logo-header-compact.png?v=20261224b"$2',
+    '$1src="/brand/hidi-logo-header-compact.png?v=20261224c"$2',
   );
   out = out.replaceAll('width="265" height="139"', 'width="265" height="122"');
-  out = out.replaceAll("./hidi-brand-full-20260929-r4-180.png", "/brand/hidi-brand-180.png?v=20261224b");
-  out = out.replace(/\/media-performance\/assets\/icon-[a-f0-9]+-(16|32|48|64)\.png/gi, "/brand/hidi-icon-$1.png?v=20261224b");
+  out = out.replaceAll("./hidi-brand-full-20260929-r4-180.png", "/brand/hidi-brand-180.png?v=20261224c");
+  out = out.replace(/\/media-performance\/assets\/icon-[a-f0-9]+-(16|32|48|64)\.png/gi, "/brand/hidi-icon-$1.png?v=20261224c");
   // Remove any baked-in mobile-only <source> or mobileUrl bootstrap fields from SSR HTML.
   out = out.replace(/<source\s+media=["']\(max-width:\s*700px\)["'][^>]*>\s*/gi, "");
   out = out.replace(/,"mobile(?:Url|AssetId|OriginalName)":"[^"]*"/g, "");
