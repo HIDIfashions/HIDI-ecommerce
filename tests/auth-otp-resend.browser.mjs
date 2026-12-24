@@ -208,8 +208,8 @@ try {
       await page.getByLabel('6-digit OTP', { exact: true }).waitFor();
       assert.equal(await page.getByLabel('6-digit OTP', { exact: true }).inputValue(), '');
       assert.equal(requests()[1].phone, '+918888888888');
-      await page.locator('a[href="/account/preferences"]:visible').first().click();
-      await page.waitForURL('**/account/preferences');
+      await page.locator('a[href="/account/rewards"]:visible').first().click();
+      await page.waitForURL('**/account/rewards');
       assert.equal(await page.locator('footer.footer a[href="/privacy"]').count(), 1,
         'Privacy link must survive client navigation without an external observer');
       await until(() => page.evaluate(baseline => !window.__otpFixtureIntervals || window.__otpFixtureIntervals.size <= baseline, baseline), 'timer cleanup after account unmount');

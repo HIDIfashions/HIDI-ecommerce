@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Heart, House, LogOut, Package, RefreshCcw, Sparkles, WalletCards } from "lucide-react";
+import { Heart, House, LogOut, Package, RefreshCcw, WalletCards } from "lucide-react";
 import { getAccessToken, signOut } from "@/lib/supabase-auth";
 import styles from "./account-shell.module.css";
 
@@ -13,7 +13,6 @@ const sections = [
   { href: "/account/returns", label: "Aftercare", icon: RefreshCcw, exact: false },
   { href: "/account/rewards", label: "Rewards", icon: WalletCards, exact: false },
   { href: "/wishlist", label: "Wishlist", icon: Heart, exact: false },
-  { href: "/account/preferences", label: "Preferences", icon: Sparkles, exact: false },
 ] as const;
 
 export function AccountShell({ children }: { children: React.ReactNode }) {

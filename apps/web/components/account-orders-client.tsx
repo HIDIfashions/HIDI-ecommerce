@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { CatalogImage } from "@/components/catalog-image";
-import { RetentionPreferences } from "@/components/retention-preferences";
 import { ReturnExchangeRequest } from "@/components/return-exchange-request";
 import { AccountReviewPrompt } from "@/components/account/account-review-prompt";
 import { formatPaise } from "@/lib/api";
@@ -366,8 +365,6 @@ export function AccountOrdersClient({ view = "overview" }: { view?: "overview" |
           })}
         </div>}
       </section>
-
-      <RetentionPreferences />
     </>;
   }
 
