@@ -429,8 +429,8 @@ export function CheckoutClient() {
         <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>{shippingLabel}</strong></div>
         <div className="checkout-shipping-tier-note is-mobile" role="status">
           {freeShippingRemaining === 0
-            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
-            : `Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
+            : <span>{`Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}</span>}
         </div>
         {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
@@ -734,10 +734,10 @@ export function CheckoutClient() {
         <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
         <div className="checkout-shipping-tier-note" role="status">
           {freeShippingRemaining === 0
-            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
             : cart.subtotalPaise <= 150_000
-              ? `Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Free above ₹3,000 (add ${formatWalletPaise(freeShippingRemaining)} more)`
-              : `Shipping ₹84 (₹1,501–₹3,000) · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}
+              ? <span>{`Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Free above ₹3,000 (add ${formatWalletPaise(freeShippingRemaining)} more)`}</span>
+              : <span>{`Shipping ₹84 (₹1,501–₹3,000) · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}</span>}
         </div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
           <div className={`checkout-silver-meter ${silverCoinGift ? "is-celebrating" : ""}`}>

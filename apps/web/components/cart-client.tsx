@@ -233,10 +233,10 @@ export function CartClient() {
         <div><span>Shipping</span><span>{shippingLabel}</span></div>
         <div className="checkout-shipping-tier-note" role="status">
           {freeShippingRemaining === 0
-            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
             : cart.subtotalPaise <= 150_000
-              ? `Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery`
-              : `Shipping ₹84 (₹1,501–₹3,000) · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}
+              ? <span>{`Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery`}</span>
+              : <span>{`Shipping ₹84 (₹1,501–₹3,000) · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}</span>}
         </div>
         {(() => {
           const gift = cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise);

@@ -42,7 +42,9 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   const html = patchLandingHtml(SAMPLE_HTML, "/assets/index-87b29da8ed7b268b.js", "/assets/index-deadbeef12345678.js");
   assert.match(html, /min-height:0/);
   assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
-  assert.match(html, /padding-top:var\(--header-height,72px\)/);
+  assert.match(html, /padding-top:calc\(var\(--header-height,88px\) \+ 38px\)/);
+  assert.match(html, /data-hidi-top-marquee="true"/);
+  assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);

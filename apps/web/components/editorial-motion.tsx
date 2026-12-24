@@ -53,7 +53,6 @@ const announcements = [
   { lead: "Earn 2 Reward Points on Every ₹100 Spent", badge: "1 Point = ₹1" },
   { lead: "Shop above ₹5,000 & earn 2g Silver Coin · Shop above ₹10,000 & earn 5g Silver Coin · Shop above ₹15,000 & earn 10g Silver Coin", badge: "Silver Coin Rewards" },
   { lead: "Flat ₹250 OFF on Your First Order", badge: "Use Code: WELCOME250" },
-  { lead: "Free Delivery Above ₹3,000 · ₹84 (₹1,501–₹3,000) · ₹168 (Up to ₹1,500)", badge: "Free Delivery ₹3,000+" },
 ] as const;
 
 export function AnnouncementTicker() {
