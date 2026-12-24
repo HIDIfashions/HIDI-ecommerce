@@ -130,32 +130,32 @@ function fixture(options: { enabled?: boolean; gatewayFailure?: boolean; price?:
 
 test("full-wallet checkout is confirmed atomically without gateway creation or public-key lookup", async () => {
   const f = fixture();
-  const result = await f.service.prepare(input({ walletPaise: 200000 }), auth);
+  const result = await f.service.prepare(input({ walletPaise: 208400 }), auth);
   assert.equal(result.provider, "WALLET"); assert.equal(result.status, "CONFIRMED"); assert.equal(result.captured, true); assert.equal(result.amountPaise, 0);
   assert.equal("razorpayKeyId" in result, false); assert.equal("providerOrderId" in result, false);
   assert.equal(f.calls.some((c) => c.action.startsWith("razorpay.")), false);
   assert.equal(f.state().payments[0].provider, "WALLET"); assert.equal(f.state().payments[0].amountPaise, 0);
-  assert.equal(f.state().wallet.balancePaise, 100000); assert.equal(f.state().wallet.reservedPaise, 0);
+  assert.equal(f.state().wallet.balancePaise, 91600); assert.equal(f.state().wallet.reservedPaise, 0);
   assert.equal(f.state().inventory.onHand, 9); assert.equal(f.state().inventory.reserved, 0); assert.equal(f.state().reservations[0].status, "CONSUMED");
   assert.equal(f.state().cart.items.length, 0);
   assert.deepEqual(f.state().auditEvents.map((event: any) => event.eventType), ["ORDER_CREATED", "PAYMENT_CAPTURED", "ORDER_CONFIRMED"]);
 });
 
 test("full-wallet retry returns the original order without double debit, payment, or stock consumption", async () => {
-  const f = fixture(); const payload = input({ walletPaise: 200000 });
+  const f = fixture(); const payload = input({ walletPaise: 208400 });
   const first = await f.service.prepare(payload, auth); const second = await f.service.prepare(payload, auth);
   assert.equal(second.hidiOrderId, first.hidiOrderId); assert.equal(second.captured, true);
   assert.equal(f.state().orders.length, 1); assert.equal(f.state().payments.length, 1);
   assert.equal(f.calls.filter((c) => c.action === "wallet.consume").length, 1);
   assert.equal(f.calls.some((c) => c.action.startsWith("razorpay.")), false);
-  assert.equal(f.state().wallet.balancePaise, 100000); assert.equal(f.state().inventory.onHand, 9);
+  assert.equal(f.state().wallet.balancePaise, 91600); assert.equal(f.state().inventory.onHand, 9);
 });
 
 test("mixed checkout reserves wallet funds and charges only the exact cash remainder", async () => {
   const f = fixture(); const result = await f.service.prepare(input({ walletPaise: 4000 }), auth);
-  assert.equal(result.provider, "RAZORPAY"); assert.equal(result.amountPaise, 196000); assert.equal(result.totalPaise, 200000); assert.equal(result.walletAppliedPaise, 4000);
-  assert.equal(f.calls.find((c) => c.action === "razorpay.createOrder")!.input.amountPaise, 196000);
-  assert.equal(f.state().payments[0].amountPaise, 196000); assert.equal(f.state().payments[0].status, "CREATED");
+  assert.equal(result.provider, "RAZORPAY"); assert.equal(result.amountPaise, 204400); assert.equal(result.totalPaise, 208400); assert.equal(result.walletAppliedPaise, 4000);
+  assert.equal(f.calls.find((c) => c.action === "razorpay.createOrder")!.input.amountPaise, 204400);
+  assert.equal(f.state().payments[0].amountPaise, 204400); assert.equal(f.state().payments[0].status, "CREATED");
   assert.equal(f.state().wallet.balancePaise, 300000); assert.equal(f.state().wallet.reservedPaise, 4000);
   assert.equal(f.state().inventory.onHand, 10); assert.equal(f.state().inventory.reserved, 1);
   assert.equal(f.state().orders[0].userId, "user-1"); assert.equal(f.state().cart.userId, "user-1");
@@ -173,7 +173,7 @@ test("disabled wallet rejects redemption but still permits normal cash checkout"
   await assert.rejects(() => f.service.prepare(input({ walletPaise: 4000 }), auth), /not enabled/);
   assert.deepEqual(f.calls, []);
   const result = await f.service.prepare(input(), auth);
-  assert.equal(result.amountPaise, 200000); assert.equal(result.walletAppliedPaise, 0);
+  assert.equal(result.amountPaise, 208400); assert.equal(result.walletAppliedPaise, 0);
   assert.equal(f.calls.some((c) => c.action.startsWith("wallet.")), false);
   assert.equal(f.state().orders[0].userId, "user-1");
 });
@@ -355,14 +355,14 @@ test("insufficient wallet or stock rolls back both order creation and wallet res
 });
 
 test("wallet amount and expected-total validation reject invalid money before gateway creation", async () => {
-  for (const changes of [{ walletPaise: -1 }, { walletPaise: 0.5 }, { walletPaise: Number.MAX_SAFE_INTEGER + 1 }, { walletPaise: 2147483648 }, { expectedTotalPaise: 2147483648 }, { walletPaise: 200001 }, { walletPaise: 199950 }, { expectedTotalPaise: 199999 }]) {
+  for (const changes of [{ walletPaise: -1 }, { walletPaise: 0.5 }, { walletPaise: Number.MAX_SAFE_INTEGER + 1 }, { walletPaise: 2147483648 }, { expectedTotalPaise: 2147483648 }, { walletPaise: 208401 }, { walletPaise: 208350 }, { expectedTotalPaise: 199999 }]) {
     const f = fixture(); await assert.rejects(() => f.service.prepare(input(changes), auth));
     assert.equal(f.state().orders.length, 0); assert.equal(f.calls.some((c) => c.action.startsWith("razorpay.")), false);
   }
 });
 
 test("provider order amount or currency mismatch cancels and releases both reservations", async () => {
-  for (const provider of [{ id: "provider-order", amount: 196001, currency: "INR" }, { id: "provider-order", amount: 196000, currency: "USD" }]) {
+  for (const provider of [{ id: "provider-order", amount: 204401, currency: "INR" }, { id: "provider-order", amount: 204400, currency: "USD" }]) {
     const f = fixture(); f.razorpay.createOrder = async () => provider;
     await assert.rejects(() => f.service.prepare(input({ walletPaise: 4000 }), auth), /unexpected order amount/);
     assert.equal(f.state().orders[0].status, "CANCELLED"); assert.equal(f.state().wallet.reservedPaise, 0); assert.equal(f.state().inventory.reserved, 0); assert.equal(f.state().payments.length, 0);
@@ -371,7 +371,7 @@ test("provider order amount or currency mismatch cancels and releases both reser
 
 test("checkout cancelled while awaiting the provider cannot publish a usable payment order", async () => {
   const f = fixture();
-  f.razorpay.createOrder = async () => { await f.service.releaseOrder("order-1"); return { id: "provider-order", amount: 196000, currency: "INR" }; };
+  f.razorpay.createOrder = async () => { await f.service.releaseOrder("order-1"); return { id: "provider-order", amount: 204400, currency: "INR" }; };
   await assert.rejects(() => f.service.prepare(input({ walletPaise: 4000 }), auth), /expired before payment was ready/);
   assert.equal(f.state().payments.length, 0); assert.equal(f.state().orders[0].status, "CANCELLED");
   assert.equal(f.state().wallet.reservedPaise, 0); assert.equal(f.state().inventory.reserved, 0);
@@ -388,8 +388,8 @@ test("a verified customer can adopt the same browser-session cart at purchase", 
 });
 
 
-for (const [price, shipping] of [[100,0],[99900,0],[149899,0],[149900,0],[149901,0],[200000,0]]) {
-  test(`zero shipping at ${price} paise persists and charges Razorpay once`, async () => {
+for (const [price, shipping] of [[100,16800],[99900,16800],[150000,16800],[150100,8400],[300000,8400],[300100,0],[350000,0]]) {
+  test(`tiered shipping at ${price} paise persists and charges Razorpay once`, async () => {
     const f = fixture({ price });
     const payload = input({ expectedTotalPaise: price, expectedPayableTotalPaise: price + shipping });
     const first = await f.service.prepare(payload); const second = await f.service.prepare(payload);
@@ -399,30 +399,30 @@ for (const [price, shipping] of [[100,0],[99900,0],[149899,0],[149900,0],[149901
     assert.equal(f.calls.filter(c => c.action === 'razorpay.createOrder').length, 1);
   });
 }
-test('quantity total keeps shipping zero using the whole merchandise subtotal', async () => {
-  const f = fixture({ price: 74950, quantity: 2 });
-  const result = await f.service.prepare(input({ expectedTotalPaise: 149900, expectedPayableTotalPaise: 149900 }));
-  assert.equal(result.shippingPaise, 0); assert.equal(result.totalPaise, 149900);
+test('quantity total updates tiered shipping using the whole merchandise subtotal', async () => {
+  const f = fixture({ price: 160000, quantity: 2 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 320000, expectedPayableTotalPaise: 320000 }));
+  assert.equal(result.shippingPaise, 0); assert.equal(result.totalPaise, 320000);
 });
 test('rewards do not change free shipping eligibility', async () => {
-  const f = fixture({ price: 149900 });
-  const result = await f.service.prepare(input({ expectedTotalPaise: 149900, expectedPayableTotalPaise: 149900, walletPaise: 50000 }), auth);
-  assert.equal(result.shippingPaise, 0); assert.equal(result.amountPaise, 99900);
+  const f = fixture({ price: 320000 });
+  const result = await f.service.prepare(input({ expectedTotalPaise: 320000, expectedPayableTotalPaise: 320000, walletPaise: 50000 }), auth);
+  assert.equal(result.shippingPaise, 0); assert.equal(result.amountPaise, 270000);
 });
-test('rewards can cover the entire order with zero shipping atomically', async () => {
+test('rewards can cover the entire order including shipping atomically', async () => {
   const f = fixture({ price: 100000 });
-  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 100000, walletPaise: 100000 }), auth);
-  assert.equal(result.provider, 'WALLET'); assert.equal(result.shippingPaise, 0); assert.equal(result.amountPaise, 0);
+  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 116800, walletPaise: 116800 }), auth);
+  assert.equal(result.provider, 'WALLET'); assert.equal(result.shippingPaise, 16800); assert.equal(result.amountPaise, 0);
   assert.equal(f.calls.some(c => c.action === 'razorpay.createOrder'), false);
 });
 test('omitted or manipulated client shipping never controls the server charge', async () => {
   const f = fixture({ price: 100000 });
-  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, shippingPaise: 9900, totalPaise: 109900 }));
-  assert.equal(result.amountPaise, 100000); assert.equal(result.shippingPaise, 0);
+  const result = await f.service.prepare(input({ expectedTotalPaise: 100000, shippingPaise: 0, totalPaise: 100000 }));
+  assert.equal(result.amountPaise, 116800); assert.equal(result.shippingPaise, 16800);
 });
 test('stale payable quote is rejected before stock or payment writes', async () => {
   const f = fixture({ price: 100000 });
-  await assert.rejects(f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 109900 })), /Shipping or prices changed/);
+  await assert.rejects(f.service.prepare(input({ expectedTotalPaise: 100000, expectedPayableTotalPaise: 100000 })), /Shipping or prices changed/);
   assert.equal(f.state().orders.length, 0); assert.equal(f.state().inventory.reserved, 0);
   assert.equal(f.calls.some(c => c.action === 'razorpay.createOrder'), false);
 });
@@ -435,9 +435,9 @@ for (const phone of ['abc9876543210','98+76543210','++919876543210','987 6543210
 
 async function withCod(run: () => Promise<void>) { const before=process.env.HIDI_COD_ENABLED; process.env.HIDI_COD_ENABLED="true"; try { await run(); } finally { if(before===undefined) delete process.env.HIDI_COD_ENABLED; else process.env.HIDI_COD_ENABLED=before; } }
 test("COD confirms unpaid order with shipping and consumes inventory once without gateway", () => withCod(async () => {
- const f=fixture({price:100000}); const payload=input({paymentMethod:"COD",expectedTotalPaise:100000,expectedPayableTotalPaise:100000});
+ const f=fixture({price:100000}); const payload=input({paymentMethod:"COD",expectedTotalPaise:100000,expectedPayableTotalPaise:116800});
  const first=await f.service.prepare(payload); const second=await f.service.prepare(payload);
- assert.equal(first.provider,"COD"); assert.equal(first.confirmed,true); assert.equal(first.captured,false); assert.equal(first.amountPaise,100000); assert.equal(first.shippingPaise,0); assert.equal(second.orderNumber,first.orderNumber);
+ assert.equal(first.provider,"COD"); assert.equal(first.confirmed,true); assert.equal(first.captured,false); assert.equal(first.amountPaise,116800); assert.equal(first.shippingPaise,16800); assert.equal(second.orderNumber,first.orderNumber);
  assert.equal(f.state().payments[0].status,"CREATED"); assert.equal(f.state().orders.length,1); assert.equal(f.state().payments.length,1); assert.equal(f.state().inventory.onHand,9); assert.equal(f.state().inventory.reserved,0); assert.equal(f.state().reservations[0].status,"CONSUMED"); assert.equal(f.state().cart.items.length,0); assert(!f.calls.some(c=>c.action.startsWith("razorpay.")));
 }));
 test("COD fails before order or stock mutation for unserviceable or unavailable carrier", () => withCod(async () => {

@@ -102,6 +102,18 @@ body:has(.checkout-page) #main-content {
 .checkout-silver-bar { width: 100%; height: 6px; margin: 0; border-radius: 999px; background: #e8dac5; overflow: hidden; }
 .checkout-silver-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b98338, #591d20); transition: width .25s ease; }
 .checkout-silver-cta { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; margin: 0; font-size: 12.5px; font-weight: 650; color: #591d20; text-decoration: underline; text-underline-offset: 4px; min-height: 24px; }
+.checkout-shipping-tier-note {
+  margin: 6px 0 4px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid #e4d4be;
+  background: #fffaf2;
+  color: #591d20;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.checkout-shipping-tier-note.is-mobile { margin: 8px 0; }
 .checkout-silver-meter .silver-coin-notice,
 .cart-silver-meter .silver-coin-notice { margin: 0; padding: 0; border: 0; background: transparent; font-size: 12.5px; line-height: 1.45; color: #5b483d; }
 .checkout-silver-meter.is-celebrating,

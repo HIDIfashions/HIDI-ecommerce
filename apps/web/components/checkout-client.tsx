@@ -372,7 +372,10 @@ export function CheckoutClient() {
   const payable = prepared?.amountPaise ?? Math.max(0, gross - previewWallet);
   const complimentaryShipping = cart.shippingPaise === 0;
   const shippingPaise = prepared?.shippingPaise ?? cart.shippingPaise;
-  const shippingLabel = shippingPaise !== undefined ? formatShippingPaise(shippingPaise) : "Confirming shipping…";
+  const shippingLabel = shippingPaise === 0
+    ? "Free (Above ₹3,000)"
+    : shippingPaise !== undefined ? formatShippingPaise(shippingPaise) : "Confirming shipping…";
+  const freeShippingRemaining = cart.subtotalPaise <= 300_000 ? 300_100 - cart.subtotalPaise : 0;
   const silverCoinGift = prepared ? (prepared.silverCoinGift ?? null) : qualifyingSilverCoinGift(cart.subtotalPaise);
   const silverProgress = silverCoinProgress(cart.subtotalPaise);
   const silverPercent = Math.min(100, Math.round((Math.max(0, cart.subtotalPaise) / 1_500_000) * 100));
@@ -424,6 +427,11 @@ export function CheckoutClient() {
           </div>
         )}
         <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>{shippingLabel}</strong></div>
+        <div className="checkout-shipping-tier-note is-mobile" role="status">
+          {freeShippingRemaining === 0
+            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
+            : `Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}
+        </div>
         {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
@@ -724,6 +732,13 @@ export function CheckoutClient() {
         </div>
 
         <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
+        <div className="checkout-shipping-tier-note" role="status">
+          {freeShippingRemaining === 0
+            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
+            : cart.subtotalPaise <= 150_000
+              ? `Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Free above ₹3,000 (add ${formatWalletPaise(freeShippingRemaining)} more)`
+              : `Shipping ₹84 (₹1,501–₹3,000) · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}
+        </div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
           <div className={`checkout-silver-meter ${silverCoinGift ? "is-celebrating" : ""}`}>
             <div className="checkout-silver-meter-head">

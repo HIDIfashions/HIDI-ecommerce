@@ -4,12 +4,18 @@
 .media[data-video-playing="true"] .video { opacity: 1; }
 .media[data-motion="running"]:not([data-video-playing="true"]) .poster { animation: ambient 5s ease-in-out infinite; }
 .motionControl { position: absolute; z-index: 3; right: max(24px, calc((100vw - 1440px) / 2 + 32px)); bottom: 28px; min-width: 44px; min-height: 44px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; color: #fff8ef; background: rgba(35, 35, 30, .5); border: 1px solid rgba(255, 248, 239, .45); border-radius: 0; cursor: pointer; font: inherit; font-size: var(--type-meta); letter-spacing: .06em; }
-.announcement { position: relative; min-height: 44px; padding: 10px 52px; display: flex; align-items: center; justify-content: center; background: var(--hidi-mulberry-clay-deep, #461416); color: #fff8ef; text-align: center; font-family: var(--font-sans); font-size: var(--type-meta); line-height: 1.4; letter-spacing: .04em; }
-.announcement > span { white-space: nowrap; }
-.announcement > button { position: absolute; inset: 0 4px 0 auto; min-width: 44px; min-height: 44px; background: transparent; border: 0; color: inherit; cursor: pointer; display: grid; place-items: center; }
-.message { animation: announcementIn 450ms ease both; }
+.announcement { position: relative; min-height: 44px; max-width: 100%; overflow: hidden; padding: 8px 48px 8px 12px; display: flex; align-items: center; background: var(--hidi-mulberry-clay-deep, #461416); color: #fff8ef; font-family: var(--font-sans); font-size: var(--type-meta); line-height: 1.4; letter-spacing: .04em; border-bottom: 1px solid rgba(220, 172, 101, .28); }
+.marqueeViewport { flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+.marqueeTrack { display: inline-flex; align-items: center; width: max-content; white-space: nowrap; will-change: transform; }
+.marqueeAnimated { animation: hidiMarquee 42s linear infinite; }
+.marqueeGroup { display: inline-flex; align-items: center; flex-shrink: 0; gap: 28px; padding-right: 28px; }
+.marqueeItem { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.marqueeGem { color: var(--hidi-mulberry-gold-bright, #f1c36e); font-size: .75rem; line-height: 1; }
+.marqueeSep { color: rgba(241, 195, 110, .55); }
+.marqueeBadge { color: var(--hidi-mulberry-gold-bright, #f1c36e); font-weight: 600; letter-spacing: .05em; }
+.announcementToggle { position: absolute; inset: 0 4px 0 auto; min-width: 44px; min-height: 44px; background: var(--hidi-mulberry-clay-deep, #461416); border: 0; color: inherit; cursor: pointer; display: grid; place-items: center; z-index: 2; }
 @keyframes ambient { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
-@keyframes announcementIn { from { opacity: .25; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 760px) { .poster, .video { object-position: 61% center; } .motionControl { right: 18px; bottom: 18px; } .motionControl span { display: none; } .announcement { padding-inline: 44px; letter-spacing: 0; } }
+@keyframes hidiMarquee { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }
+@media (max-width: 760px) { .poster, .video { object-position: 61% center; } .motionControl { right: 18px; bottom: 18px; } .motionControl span { display: none; } .announcement { min-height: 40px; padding: 6px 44px 6px 8px; letter-spacing: .02em; } .marqueeAnimated { animation-duration: 36s; } }
 @media (max-width: 359px) { .announcement { font-size: .6875rem; } }
-@media (prefers-reduced-motion: reduce) { .media .poster, .message { animation: none !important; } .video { display: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .media .poster, .marqueeAnimated { animation: none !important; } .marqueeViewport { mask-image: none; -webkit-mask-image: none; } .video { display: none; transition: none; } }

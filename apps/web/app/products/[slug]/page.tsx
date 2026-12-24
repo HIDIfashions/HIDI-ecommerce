@@ -170,7 +170,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         {product.shortDescription?.trim() && <div className="hidi-pdp-short-description" dangerouslySetInnerHTML={{ __html: renderProductCopy(product.shortDescription) }} />}
         <ProductPurchaseSummary key={product.id} product={product} />
         <AddToCart key={product.id} product={product} />
-        <div className={styles.services}><span>Free shipping</span><span>7-day returns on eligible items</span><Link href="/returns">View policy</Link></div>
+        <div className={styles.services}><span>Free delivery above ₹3,000</span><span>7-day returns on eligible items</span><Link href="/returns">View policy</Link></div>
         <DeliveryCheck />
         <ProductInfoAccordion product={product} specifications={information.specifications} />
         <ProductContactActions product={product} />

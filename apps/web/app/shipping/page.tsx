@@ -5,7 +5,7 @@ import styles from "@/components/policy-page.module.css";
 export const metadata: Metadata = { title: "Shipping Policy", description: "HIDI delivery availability, shipping threshold and tracking guidance.", alternates: { canonical: "/shipping" } };
 const questions = [
   { q: "Where is delivery available?", a: "Delivery is available within India. Check a six-digit PIN code on the product page; an availability result is not a guaranteed delivery date." },
-  { q: "What are the shipping charges?", a: SHIPPING_COPY + " There is no minimum order value." },
+  { q: "What are the shipping charges?", a: SHIPPING_COPY + " Orders above ₹3,000 qualify for Free delivery automatically." },
   { q: "When will my order arrive?", a: SHIPPING_TIMELINE },
   { q: "Where can I track an order?", a: "Open your order to view available shipment references and tracking updates. A reference appears only after it has been generated." },
   { q: "Can I change my address or reschedule delivery?", a: "Available changes depend on the shipment status and the courier. Do not assume an address can be changed once the parcel has been dispatched." },

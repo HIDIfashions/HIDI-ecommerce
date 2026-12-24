@@ -55,7 +55,7 @@ export default function AboutPage() {
       </section>
       <section className={styles.assurance} aria-label="Shop with confidence">
         <div><span>01 / TRANSPARENCY</span><h2>Know your purchase.</h2><p>Style details, available sizes and pricing on every product page.</p><Link href="/collections/all">Browse the collection ↗</Link></div>
-        <div><span>02 / CLARITY</span><h2>Clear policies.</h2><p>Shipping is ₹0.00 on every order. Review return eligibility before you buy.</p><Link href="/returns">Read our returns policy ↗</Link></div>
+        <div><span>02 / CLARITY</span><h2>Clear policies.</h2><p>Free delivery above ₹3,000 (₹84 for ₹1,501–₹3,000; ₹168 up to ₹1,500). Review return eligibility before you buy.</p><Link href="/returns">Read our returns policy ↗</Link></div>
         <div><span>03 / CONNECTION</span><h2>A team you can reach.</h2><p>Questions about a piece or an order? Find the right way to contact HIDI.</p><Link href="/contact">Contact HIDI ↗</Link></div>
       </section>
 

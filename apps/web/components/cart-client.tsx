@@ -159,7 +159,10 @@ export function CartClient() {
   if (cart.items.length === 0) return <div className="empty-state"><h2>Your bag is waiting.</h2><p>Find something you love from the latest HIDI edit.</p><Link className="button button-dark" href="/collections/all">Browse new arrivals</Link></div>;
 
   const groups = groupCartItems(cart.items);
-  const shippingLabel = cart.shippingPaise !== undefined ? formatPaise(cart.shippingPaise, 2) : "Calculated at checkout";
+  const shippingLabel = cart.shippingPaise === 0
+    ? "Free (Above ₹3,000)"
+    : cart.shippingPaise !== undefined ? formatPaise(cart.shippingPaise, 2) : "Calculated at checkout";
+  const freeShippingRemaining = cart.subtotalPaise <= 300_000 ? 300_100 - cart.subtotalPaise : 0;
 
   return <>
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -228,6 +231,13 @@ export function CartClient() {
         <h2>Order summary</h2>
         <div><span>Subtotal</span><strong>{formatPaise(cart.subtotalPaise)}</strong></div>
         <div><span>Shipping</span><span>{shippingLabel}</span></div>
+        <div className="checkout-shipping-tier-note" role="status">
+          {freeShippingRemaining === 0
+            ? "✓ Free Delivery unlocked (orders above ₹3,000)!"
+            : cart.subtotalPaise <= 150_000
+              ? `Shipping ₹168 (up to ₹1,500) · ₹84 for ₹1,501–₹3,000 · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery`
+              : `Shipping ₹84 (₹1,501–₹3,000) · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery above ₹3,000`}
+        </div>
         {(() => {
           const gift = cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise);
           const progress = silverCoinProgress(cart.subtotalPaise);
