@@ -48,8 +48,8 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
   assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
-  assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224c/);
-  assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224c/);
+  assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224d/);
+  assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224d/);
   assert.match(html, /width="265" height="122"/);
   assert.equal(html.includes("data:image/png;base64,"), false);
   assert.equal(html.includes("logo-34417d2c676e3317.png"), false);
