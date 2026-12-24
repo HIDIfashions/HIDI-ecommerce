@@ -273,6 +273,8 @@ def apply():
             s_twin, twin_html = http_get("/collections/twin-tales")
             s_offers, offers_html = http_get("/offers")
             s_prod, prod_body = http_get("/api/store/products/featured")
+            featured_slug = json.loads(prod_body)[0]["slug"] if s_prod == 200 and prod_body.startswith("[") and json.loads(prod_body) else ""
+            s_pdp, pdp_html = http_get(f"/products/{featured_slug}") if featured_slug else (0, "")
             s_twin_api, twin_api_body = http_get("/api/store/products?category=twin-tales")
             s_sitemap, sitemap_xml = http_get("/sitemap.xml")
             s_admin, _ = http_get("/api/admin/dashboard/overview", headers={"Cookie": "hidi_admin_access=invalid-probe"})
@@ -304,6 +306,9 @@ def apply():
                 and "Ethnic co-ord sets for women" in twin_html
                 and s_offers == 200 and "10g Silver Coin" in offers_html
                 and s_prod == 200 and prod_body.startswith("[")
+                and s_pdp == 200
+                and "Choose your size" not in pdp_html
+                and "sizePicker" not in pdp_html
                 and s_twin_api == 200 and twin_api_body.startswith("[") and len(json.loads(twin_api_body)) > 0
                 and s_sitemap == 200 and "/collections/twin-tales" in sitemap_xml
                 and s_admin in (401, 403)
