@@ -183,6 +183,7 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   } else if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
+  out = out.replaceAll("Shipping is ₹0.00 on every order", "Free delivery above ₹3,000 · ₹84 for ₹1,501–₹3,000 · ₹168 up to ₹1,500.");
   out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224d");
   out = out.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224d");
   out = out.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224d");

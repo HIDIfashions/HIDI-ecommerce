@@ -1,7 +1,7 @@
 /** Published facts only. This module does not calculate or authorize checkout. */
-export const SHIPPING_THRESHOLD_PAISE = 0;
+export const SHIPPING_THRESHOLD_PAISE = 300_000;
 export const RETURN_WINDOW_DAYS = 7;
-export const SHIPPING_COPY = "Shipping is ₹0.00 on every order.";
+export const SHIPPING_COPY = "Free delivery above ₹3,000 · ₹84 for ₹1,501–₹3,000 · ₹168 up to ₹1,500.";
 export const RETURN_COPY = "Eligible items may be returned within 7 days of delivery.";
 export const EXCHANGE_COPY = "Size exchanges are free of charge and subject to replacement stock availability.";
 export const SHIPPING_TIMELINE = "Check your PIN on the product page for delivery availability and any arrival estimate supplied by the courier. Estimates may change; follow your order for tracking updates.";

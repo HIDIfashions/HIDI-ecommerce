@@ -139,7 +139,7 @@ def compose():
     api_base, api_overlay, api_cand = api_dir / "base", api_dir / "overlay", api_dir / "cand"
     extract(api_base_img, api_base, pull=True)
     plan_raw = subprocess.check_output(
-        ["node", str(HERE / "patch-api.mjs"), str(api_base), str(api_overlay), "apps/api/dist/checkout/silver-coin-gift.js"],
+        ["node", str(HERE / "patch-api.mjs"), str(api_base), str(api_overlay), "apps/api/dist/checkout/silver-coin-gift.js", "apps/api/dist/checkout/shipping-policy.js"],
         text=True,
     )
     api_plan = json.loads(plan_raw)

@@ -49,17 +49,64 @@ export function AmbientHero({ videoSrc }: { videoSrc?: string }) {
     {allowed && <button type="button" className={styles.motionControl} data-hidi-motion-control onClick={() => setPaused(value => !value)} aria-label={paused ? "Play ambient motion" : "Pause ambient motion"} aria-pressed={paused}>{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}<span>Motion {paused ? "off" : "on"}</span></button>}
   </>;
 }
-const messages = ["Shipping · ₹0.00 on every order", "7-day returns · review eligibility", "Secure checkout. Considered style."];
+const announcements = [
+  { lead: "Earn 2 Reward Points on Every ₹100 Spent", badge: "1 Point = ₹1" },
+  { lead: "Shop above ₹5,000 & earn 2g Silver Coin · Shop above ₹10,000 & earn 5g Silver Coin · Shop above ₹15,000 & earn 10g Silver Coin", badge: "Silver Coin Rewards" },
+  { lead: "Flat ₹250 OFF on Your First Order", badge: "Use Code: WELCOME250" },
+  { lead: "Free Delivery Above ₹3,000 · ₹84 (₹1,501–₹3,000) · ₹168 (Up to ₹1,500)", badge: "Free Delivery ₹3,000+" },
+] as const;
+
 export function AnnouncementTicker() {
   const allowed = useMotionPreference();
-  const [index, setIndex] = useState(0), [paused, setPaused] = useState(false), [interacting, setInteracting] = useState(false);
-  useEffect(() => {
-    if (!allowed || paused || interacting) return;
-    const timer = window.setInterval(() => { if (!document.hidden) setIndex(value => (value + 1) % messages.length); }, 6000);
-    return () => window.clearInterval(timer);
-  }, [allowed, paused, interacting]);
-  return <div className={styles.announcement} role="region" aria-label="HIDI shopping services" onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={() => setInteracting(false)}>
-    <span key={index} className={allowed ? styles.message : undefined}>{messages[index]}</span>
-    {allowed && <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? "Play announcements" : "Pause announcements"} aria-pressed={paused}>{paused ? <Play size={12} aria-hidden="true" /> : <Pause size={12} aria-hidden="true" />}</button>}
-  </div>;
+  const [paused, setPaused] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const scrolling = allowed;
+  const active = scrolling && !paused && !interacting;
+
+  const renderItems = (hidden = false) => (
+    <div className={styles.marqueeGroup} aria-hidden={hidden || undefined}>
+      {announcements.map((item, i) => (
+        <span key={i} className={styles.marqueeItem}>
+          <span className={styles.marqueeGem} aria-hidden="true">✦</span>
+          <span>{item.lead}</span>
+          <span className={styles.marqueeSep} aria-hidden="true">|</span>
+          <strong className={styles.marqueeBadge}>{item.badge}</strong>
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <div
+      className={styles.announcement}
+      role="region"
+      aria-label="HIDI shopping services"
+      data-marquee-running={active ? "true" : "false"}
+      onMouseEnter={() => setInteracting(true)}
+      onMouseLeave={() => setInteracting(false)}
+      onFocusCapture={() => setInteracting(true)}
+      onBlurCapture={() => setInteracting(false)}
+    >
+      <div className={styles.marqueeViewport}>
+        <div
+          className={scrolling ? `${styles.marqueeTrack} ${styles.marqueeAnimated}` : styles.marqueeTrack}
+          style={scrolling && !active ? { animationPlayState: "paused" } : undefined}
+        >
+          {renderItems(false)}
+          {renderItems(true)}
+        </div>
+      </div>
+      {allowed && (
+        <button
+          type="button"
+          className={styles.announcementToggle}
+          onClick={() => setPaused((value) => !value)}
+          aria-label={paused ? "Play announcements" : "Pause announcements"}
+          aria-pressed={paused}
+        >
+          {paused ? <Play size={12} aria-hidden="true" /> : <Pause size={12} aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  );
 }

@@ -203,7 +203,7 @@ export function patchProductsService(code) {
   return out;
 }
 
-export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {
+export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingModulePath = null) {
   const base = resolve(baseDir);
   const overlay = resolve(overlayDir);
   const silverCode = readFileSync(resolve(silverModulePath), "utf8");
@@ -220,6 +220,13 @@ export function patchApiRuntime(baseDir, overlayDir, silverModulePath) {
   const silverOut = join(overlay, "apps/api/dist/checkout/silver-coin-gift.js");
   mkdirSync(dirname(silverOut), { recursive: true });
   writeFileSync(silverOut, silverCode, "utf8");
+
+  if (shippingModulePath) {
+    const shippingOut = join(overlay, "apps/api/dist/checkout/shipping-policy.js");
+    mkdirSync(dirname(shippingOut), { recursive: true });
+    writeFileSync(shippingOut, readFileSync(resolve(shippingModulePath), "utf8"), "utf8");
+    allowedFiles.push("apps/api/dist/checkout/shipping-policy.js");
+  }
 
   for (const [rel, transform] of targets) {
     const srcPath = join(base, rel);
@@ -241,6 +248,6 @@ if (
   (process.argv[1] && process.argv[1].endsWith("patch-api.mjs") && process.argv[2] && process.argv[3] && process.argv[4])
 ) {
   if (process.argv[2] && process.argv[3] && process.argv[4]) {
-    console.log(JSON.stringify(patchApiRuntime(process.argv[2], process.argv[3], process.argv[4]), null, 2));
+    console.log(JSON.stringify(patchApiRuntime(process.argv[2], process.argv[3], process.argv[4], process.argv[5] ?? null), null, 2));
   }
 }

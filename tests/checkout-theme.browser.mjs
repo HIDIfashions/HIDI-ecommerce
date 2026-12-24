@@ -55,9 +55,9 @@ export async function runCheckoutThemeChecks({browser,engine,scenario,until,base
   for(const product of products.slice(0,3)){
    await settleFixtureNetwork(page,{prefetchOnly:true});
    if(new URL(page.url()).pathname!=='/products/'+product.slug)await navigate(page,'/products/'+product.slug);const section=page.locator('[data-product-detail="delivery"]');await section.waitFor();
-   await page.locator('[data-hidi-react-pdp][data-hidi-hydrated="true"]').waitFor();assert.equal(await section.evaluate(e=>e.open),false);await section.locator('summary').click();assert(await section.evaluate(e=>e.open));assert.match(await section.innerText(),/Free shipping[\s\S]*7 days[\s\S]*Exchange eligibility/);
+   await page.locator('[data-hidi-react-pdp][data-hidi-hydrated="true"]').waitFor();assert.equal(await section.evaluate(e=>e.open),false);await section.locator('summary').click();assert(await section.evaluate(e=>e.open));assert.match(await section.innerText(),/Free delivery[\s\S]*7 days[\s\S]*Exchange eligibility/);
    await settleFixtureNetwork(page,{prefetchOnly:true});
-   const link=section.getByRole('link',{name:/View Shipping, Returns & Exchange Policy/});await link.click();await until(()=>page.evaluate(()=>location.pathname==='/returns'&&location.hash==='#shipping-returns-exchange'),'policy route and anchor');assert.match(await page.locator('#shipping-returns-exchange').innerText(),/₹0\.00/);
+   const link=section.getByRole('link',{name:/View Shipping, Returns & Exchange Policy/});await link.click();await until(()=>page.evaluate(()=>location.pathname==='/returns'&&location.hash==='#shipping-returns-exchange'),'policy route and anchor');assert.match(await page.locator('#shipping-returns-exchange').innerText(),/₹3,000/);
   }
  },{...phone,startPath:'/products/'+products[0].slug});
  await scenario(browser,engine,'FIX-07','Mobile Quick add retains the approved beige Add to Cart treatment through selection and success',async page=>{
