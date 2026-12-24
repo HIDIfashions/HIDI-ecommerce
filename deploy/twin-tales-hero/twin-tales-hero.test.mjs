@@ -8,6 +8,7 @@ import {
   patchLandingAdminHtml,
   patchLandingBundle,
   patchLandingHtml,
+  patchPaintPerformanceHead,
   patchPaintPerformanceHero,
   patchRuntime,
   patchSeoMetadata,
@@ -93,6 +94,13 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
     'const publicItem=item=>({type:item.type,url:item.url,assetId:item.assetId,desktopPosition:position(item.desktopPosition),mobilePosition:position(item.mobilePosition),...(item.type==="image"&&item.mobileUrl?{mobileAssetId:item.mobileAssetId,mobileUrl:item.mobileUrl}:{})});',
   );
   assert.equal(perfOut.includes("mobileUrl"), false);
+
+  const headOut = patchPaintPerformanceHead(
+    'const iconMarkup=(()=>{return "<link>";})();\nconst logoData=(()=>{return "data:image/png;base64,old";})();',
+  );
+  assert.equal(headOut.includes("const iconMarkup=null;"), true);
+  assert.equal(headOut.includes("const logoData=null;"), true);
+  assert.equal(patchPaintPerformanceHead(headOut), headOut);
 });
 
 test("patchRuntime outputs hashed bundle and single-image runtime files cleanly", () => {

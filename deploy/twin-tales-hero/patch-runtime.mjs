@@ -149,6 +149,9 @@ export function patchLandingBundle(source) {
 
   // 6. Apply updated HIDI brand identity logo across header, drawer, and footer.
   code = code.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  code = code.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  code = code.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  code = code.replaceAll('"images/hidi-logo.png"', '"/brand/hidi-logo-header-compact.png?v=20261224b"');
   code = code.replaceAll('width:"265",height:"139"', 'width:"265",height:"122"');
 
   return code;
@@ -163,6 +166,8 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
   out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  out = out.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
+  out = out.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224b");
   out = out.replace(
     /(<img\b[^>]*?)\bsrc=["']data:image\/png;base64,[^"']+["']([^>]*?\balt=["']HIDI\s*[—-]\s*Wear the feeling["'][^>]*>)/gi,
     '$1src="/brand/hidi-logo-header-compact.png?v=20261224b"$2',
@@ -248,6 +253,19 @@ export function patchPaintPerformanceHero(source) {
   if (code.includes(mobileSpread)) {
     code = code.replaceAll(mobileSpread, "");
   }
+  return code;
+}
+
+export function patchPaintPerformanceHead(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  code = code.replace(
+    /\bconst logoData=\(\(\)=>\{[\s\S]*?\}\)\(\);/,
+    "const logoData=null;",
+  );
+  code = code.replace(
+    /\bconst iconMarkup=\(\(\)=>\{[\s\S]*?\}\)\(\);/,
+    "const iconMarkup=null;",
+  );
   return code;
 }
 
@@ -389,6 +407,7 @@ export function patchRuntime(baseDir, overlayDir) {
     ["hero-media.mjs", patchHeroMediaServer],
     ["dist/landing-media-control.html", patchLandingAdminHtml],
     ["paint-performance/hero.mjs", patchPaintPerformanceHero],
+    ["paint-performance/head.mjs", patchPaintPerformanceHead],
     ["paint-performance/image-hero.mjs", () => SINGLE_IMAGE_HERO_MJS],
     ["seo-discovery/sitemap.mjs", patchSeoSitemap],
     ["seo-discovery/metadata.mjs", patchSeoMetadata],
