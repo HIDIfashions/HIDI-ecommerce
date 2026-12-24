@@ -142,6 +142,10 @@ export function patchLandingBundle(source) {
     code = code.replaceAll(mobileUrlNorm, ',mobileUrl:""');
   }
 
+  // 6. Apply updated HIDI brand identity logo across header, drawer, and footer.
+  code = code.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224");
+  code = code.replaceAll('width:"265",height:"139"', 'width:"265",height:"122"');
+
   return code;
 }
 
@@ -153,6 +157,10 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   } else if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
+  out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224");
+  out = out.replaceAll('width="265" height="139"', 'width="265" height="122"');
+  out = out.replaceAll("./hidi-brand-full-20260929-r4-180.png", "/brand/hidi-brand-180.png?v=20261224");
+  out = out.replace(/\/media-performance\/assets\/icon-[a-f0-9]+-(16|32|48|64)\.png/gi, "/brand/hidi-icon-$1.png?v=20261224");
   // Remove any baked-in mobile-only <source> or mobileUrl bootstrap fields from SSR HTML.
   out = out.replace(/<source\s+media=["']\(max-width:\s*700px\)["'][^>]*>\s*/gi, "");
   out = out.replace(/,"mobile(?:Url|AssetId|OriginalName)":"[^"]*"/g, "");
