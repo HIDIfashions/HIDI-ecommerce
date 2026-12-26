@@ -307,12 +307,15 @@ def apply():
             s_pdp, pdp_html = http_get(f"/products/{featured_slug}") if featured_slug else (0, "")
             s_twin_api, twin_api_body = http_get("/api/store/products?category=twin-tales")
             s_sitemap, sitemap_xml = http_get("/sitemap.xml")
+            s_landing_cfg, landing_cfg = http_get("/api/hidi/landing-media-config")
             s_admin, _ = http_get("/api/admin/dashboard/overview", headers={"Cookie": "hidi_admin_access=invalid-probe"})
             ok = (
                 s_home == 200
                 and "max-height:none !important" in home_html
                 and "padding-top:calc(var(--header-height,88px) + 38px)" in home_html
                 and 'data-hidi-top-marquee="true"' in home_html
+                and 'data-hidi-ad-reels-script="true"' in home_html
+                and s_landing_cfg == 200 and '"adVideos"' in landing_cfg
                 and "WELCOME250" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html

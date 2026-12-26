@@ -44,6 +44,8 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
   assert.match(html, /padding-top:calc\(var\(--header-height,88px\) \+ 38px\)/);
   assert.match(html, /data-hidi-top-marquee="true"/);
+  assert.match(html, /data-hidi-ad-reels-script="true"/);
+  assert.match(html, /\.hidi-ad-reels\{/);
   assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
@@ -90,15 +92,36 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
   assert.equal(patchHeroMediaServer(serverOut), serverOut);
 
   const adminSrc =
+    '<style>body{margin:0}</style>' +
+    '<div class="work-grid"></div>' +
     '<section id="heroDeviceImages" class="hero-device-images"><h3>Desktop &amp; mobile images</h3><button id="heroReplaceMobile"></button></section>' +
-    "<script>function renderHeroDeviceImages() {\n  $('heroDesktopName').textContent=item.originalName || 'Desktop image';\n}\n" +
-    'const deviceAsset=isHero() && side==="mobile" && asset.type==="image" && asset.mobileUrl ? {...asset,url:asset.mobileUrl} : asset;</script>';
+    "<script>function updateCurrent(current){}\nfunction renderHeroDeviceImages() {\n  $('heroDesktopName').textContent=item.originalName || 'Desktop image';\n}\n" +
+    'const deviceAsset=isHero() && side==="mobile" && asset.type==="image" && asset.mobileUrl ? {...asset,url:asset.mobileUrl} : asset;\n' +
+    'loadRangeText().catch(()=>{});</script>';
   const adminOut = patchLandingAdminHtml(adminSrc);
   assert.match(adminOut, /Single responsive image/);
   assert.match(adminOut, /Replace hero image/);
   assert.match(adminOut, /<div hidden aria-hidden="true">.*heroReplaceMobile/);
   assert.match(adminOut, /const deviceAsset=asset;/);
+  assert.match(adminOut, /id="adVideosEditor"/);
+  assert.match(adminOut, /\/api\/hidi\/landing-media-ad-videos-/);
   assert.equal(patchLandingAdminHtml(adminOut), adminOut);
+
+  const landingServerSrc =
+    'function publicLandingConfig(raw, rangeText = null) {\n' +
+    '  return {\n' +
+    '    ananya: null,\n' +
+    '    rangeText: publicRangeText(rangeText),\n' +
+    '  };\n' +
+    '}\n' +
+    'const [media,text]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY)]);\n' +
+    '        value = publicLandingConfig(media,text);\n' +
+    'if (pathname === "/api/hidi/landing-media-range-text") { return true; }\n';
+  const landingServerOut = patchHeroMediaServer(landingServerSrc);
+  assert.match(landingServerOut, /AD_VIDEOS_KEY/);
+  assert.match(landingServerOut, /adVideos: publicAdVideos\(adVideos\)/);
+  assert.match(landingServerOut, /\/api\/hidi\/landing-media-ad-videos-publish/);
+  assert.equal(patchHeroMediaServer(landingServerOut), landingServerOut);
 
   const perfOut = patchPaintPerformanceHero(
     'const publicItem=item=>({type:item.type,url:item.url,assetId:item.assetId,desktopPosition:position(item.desktopPosition),mobilePosition:position(item.mobilePosition),...(item.type==="image"&&item.mobileUrl?{mobileAssetId:item.mobileAssetId,mobileUrl:item.mobileUrl}:{})});',

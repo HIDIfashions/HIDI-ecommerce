@@ -2,6 +2,15 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  AD_VIDEOS_ADMIN_CSS,
+  AD_VIDEOS_ADMIN_HTML,
+  AD_VIDEOS_ADMIN_JS,
+  AD_VIDEOS_SERVER_CODE,
+  AD_VIDEOS_SERVER_HANDLERS,
+  AD_VIDEOS_STOREFRONT_CSS,
+  AD_VIDEOS_STOREFRONT_SCRIPT,
+} from "./ad-videos.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SINGLE_IMAGE_HERO_MJS = readFileSync(
@@ -86,6 +95,7 @@ export const RESPONSIVE_HERO_CSS =
   '#meet-hidi .portrait-gallery__shop{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;border-radius:999px !important;padding:12px 26px !important;font-weight:600;box-shadow:0 8px 20px rgba(89,29,32,.22) !important;transition:background .18s ease}' +
   '#meet-hidi .portrait-gallery__shop:hover{background:#471518 !important}' +
   '#meet-hidi .portrait-gallery__preview:focus-visible,#meet-hidi .portrait-gallery__shop:focus-visible,#meet-hidi .portrait-gallery__pause:focus-visible{outline-color:#591d20 !important}' +
+  AD_VIDEOS_STOREFRONT_CSS +
   '</style>';
 
 export const HOMEPAGE_KEYWORDS_META =
@@ -233,6 +243,10 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   if (oldBundlePath && newBundlePath && oldBundlePath !== newBundlePath) {
     out = out.replaceAll(oldBundlePath, newBundlePath);
   }
+  out = out.replace(/<script\b[^>]*data-hidi-ad-reels-script=["']true["'][\s\S]*?<\/script>/gi, "");
+  if (/<\/body>/i.test(out)) {
+    out = out.replace(/<\/body>/i, `${AD_VIDEOS_STOREFRONT_SCRIPT}</body>`);
+  }
   return out;
 }
 
@@ -267,6 +281,23 @@ export function patchHeroMediaServer(source) {
         '      fitMode: item.fitMode, altText: typeof item.altText === "string" ? item.altText.trim().slice(0, 220) : "" }, imagesOnly) };',
     );
   }
+  if (!code.includes("AD_VIDEOS_KEY") && code.includes("function publicLandingConfig(raw, rangeText = null) {")) {
+    const serverUpdates = [
+      ["function publicLandingConfig(raw, rangeText = null) {", `${AD_VIDEOS_SERVER_CODE}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`],
+      ["rangeText: publicRangeText(rangeText),", "rangeText: publicRangeText(rangeText),\n    adVideos: publicAdVideos(adVideos),"],
+      [
+        "const [media,text]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY)]);\n        value = publicLandingConfig(media,text);",
+        "const [media,text,adVideos]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY),storageGetJson(AD_VIDEOS_KEY)]);\n        value = publicLandingConfig(media,text,adVideos);",
+      ],
+      ['if (pathname === "/api/hidi/landing-media-range-text") {', `${AD_VIDEOS_SERVER_HANDLERS}\n      if (pathname === "/api/hidi/landing-media-range-text") {`],
+    ];
+    for (const [anchor, replacement] of serverUpdates) {
+      if (!code.includes(anchor)) {
+        throw new Error(`Expected hero-media.mjs anchor: ${anchor}`);
+      }
+      code = code.replace(anchor, replacement);
+    }
+  }
   return code;
 }
 
@@ -295,6 +326,23 @@ export function patchLandingAdminHtml(source) {
     "const deviceAsset=isHero() && side===\"mobile\" && asset.type===\"image\" && asset.mobileUrl ? {...asset,url:asset.mobileUrl} : asset;";
   if (html.includes(previewMobileLine)) {
     html = html.replaceAll(previewMobileLine, "const deviceAsset=asset;");
+  }
+  if (!html.includes('id="adVideosEditor"')) {
+    if (html.includes("</style>")) {
+      html = html.replace("</style>", `${AD_VIDEOS_ADMIN_CSS}\n</style>`);
+    }
+    if (html.includes('<div class="work-grid">')) {
+      html = html.replace('<div class="work-grid">', `${AD_VIDEOS_ADMIN_HTML}\n<div class="work-grid">`);
+    }
+    if (html.includes("function updateCurrent(current)")) {
+      html = html.replace("function updateCurrent(current)", `${AD_VIDEOS_ADMIN_JS}\nfunction updateCurrent(current)`);
+    }
+    if (html.includes("loadRangeText().catch(")) {
+      html = html.replace(
+        "loadRangeText().catch(",
+        "loadAdVideos().catch(error=>adVideosSay(error.message,true));\n  loadRangeText().catch(",
+      );
+    }
   }
   return html;
 }

@@ -1,0 +1,399 @@
+export const AD_VIDEOS_DEFAULTS = Object.freeze({
+  version: 1,
+  items: [
+    {
+      id: "ad-video-1",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261011/1791716760991-e92e5c8a-9f8a-46d9-8cad-c6ba3cd9e0cb.mp4",
+      posterUrl: "/products/myra-peach-comfort-kurta-set/01-main.png",
+      eyebrow: "NEW DROP",
+      title: "Everyday Kurta Sets",
+      ctaLabel: "Shop Daily Dose",
+      href: "/collections/casual-wear",
+    },
+    {
+      id: "ad-video-2",
+      videoUrl: "/video/discover-hidi.mp4",
+      posterUrl: "/products/ira-beige-office-kurta-set/01-main.png",
+      eyebrow: "WORK & BEYOND",
+      title: "Effortless Silhouettes",
+      ctaLabel: "Shop Chill Vibes",
+      href: "/collections/work-wear",
+    },
+    {
+      id: "ad-video-3",
+      videoUrl: "/assets/video/hidi-hero-desktop-luminous-v1.mp4",
+      posterUrl: "/products/anika-ivory-embroidered-set/01-main.png",
+      eyebrow: "FESTIVE & OCCASIONS",
+      title: "Crafted to Move With You",
+      ctaLabel: "Shop Ananya\u2019s Closet",
+      href: "/collections/ananyas-pick",
+    },
+  ],
+});
+
+const DEFAULTS_JSON = JSON.stringify(AD_VIDEOS_DEFAULTS);
+
+export const AD_VIDEOS_SERVER_CODE = `
+const AD_VIDEOS_DEFAULTS = ${DEFAULTS_JSON};
+const AD_VIDEOS_KEY = "brand/landing-media/ad-videos.json";
+const AD_VIDEOS_PREVIOUS_KEY = "brand/landing-media/ad-videos-previous.json";
+function cleanAdVideoText(value, fallback, limit) {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.replace(/[\\u0000-\\u001f]/g, " ").trim();
+  return trimmed && trimmed.length <= limit ? trimmed : fallback;
+}
+function safeAdVideoUrl(value, fallback) {
+  if (typeof value !== "string") return fallback;
+  const normalized = canonicalMediaUrl(value.trim());
+  if (!normalized || normalized.length > 500 || normalized.startsWith("//") || !normalized.startsWith("/")) return fallback;
+  return /[\\u0000-\\u0020"'<>]/.test(normalized) ? fallback : normalized;
+}
+function publicAdVideos(raw) {
+  const source = Array.isArray(raw?.items) ? raw.items : [];
+  return {
+    version: 1,
+    items: AD_VIDEOS_DEFAULTS.items.map((def, idx) => {
+      const entry = source[idx] && typeof source[idx] === "object" ? source[idx] : {};
+      return {
+        id: def.id,
+        videoUrl: safeAdVideoUrl(entry.videoUrl, def.videoUrl),
+        posterUrl: safeAdVideoUrl(entry.posterUrl, def.posterUrl),
+        eyebrow: cleanAdVideoText(entry.eyebrow, def.eyebrow, 40),
+        title: cleanAdVideoText(entry.title, def.title, 60),
+        ctaLabel: cleanAdVideoText(entry.ctaLabel, def.ctaLabel, 40),
+        href: safeAdVideoUrl(entry.href, def.href),
+      };
+    }),
+  };
+}
+function requestedAdVideos(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.items) || raw.items.length !== 3) {
+    throw new Error("Provide all 3 advertising video cards.");
+  }
+  return {
+    version: 1,
+    items: AD_VIDEOS_DEFAULTS.items.map((def, idx) => {
+      const entry = raw.items[idx];
+      if (!entry || typeof entry !== "object") throw new Error("Invalid ad video card " + (idx + 1));
+      const videoUrl = safeAdVideoUrl(entry.videoUrl, "");
+      if (!videoUrl) throw new Error("Choose a valid uploaded MP4/WebM video for card " + (idx + 1));
+      const eyebrow = cleanAdVideoText(entry.eyebrow, "", 40);
+      const title = cleanAdVideoText(entry.title, "", 60);
+      const ctaLabel = cleanAdVideoText(entry.ctaLabel, "", 40);
+      if (!title) throw new Error("Enter a title for ad video card " + (idx + 1));
+      if (!ctaLabel) throw new Error("Enter a button label for ad video card " + (idx + 1));
+      return {
+        id: def.id,
+        videoUrl,
+        posterUrl: safeAdVideoUrl(entry.posterUrl, def.posterUrl),
+        eyebrow: eyebrow || def.eyebrow,
+        title,
+        ctaLabel,
+        href: safeAdVideoUrl(entry.href, def.href),
+      };
+    }),
+  };
+}
+async function saveAdVideos(next) {
+  const before = publicAdVideos(await storageGetJson(AD_VIDEOS_KEY));
+  await storagePutJson(AD_VIDEOS_PREVIOUS_KEY, before);
+  await storagePutJson(AD_VIDEOS_KEY, { ...next, updatedAt: new Date().toISOString() });
+}
+`;
+
+export const AD_VIDEOS_SERVER_HANDLERS = `
+      if (pathname === "/api/hidi/landing-media-ad-videos") {
+        if (request.method !== "GET") { response.setHeader("Allow", "GET"); sendJson(response, 405, { message: "Method not allowed" }); return true; }
+        const [current, previous] = await Promise.all([storageGetJson(AD_VIDEOS_KEY), storageGetJson(AD_VIDEOS_PREVIOUS_KEY)]);
+        sendJson(response, 200, { current: publicAdVideos(current), previous: previous ? publicAdVideos(previous) : null });
+        return true;
+      }
+      if (["/api/hidi/landing-media-ad-videos-publish", "/api/hidi/landing-media-ad-videos-reset", "/api/hidi/landing-media-ad-videos-restore"].includes(pathname)) {
+        if (request.method !== "POST") { response.setHeader("Allow", "POST"); sendJson(response, 405, { message: "Method not allowed" }); return true; }
+        let next;
+        if (pathname.endsWith("-publish")) {
+          try { next = requestedAdVideos(await readJsonBody(request)); }
+          catch (error) { sendJson(response, 400, { message: error.message || "Use valid ad video details" }); return true; }
+        } else if (pathname.endsWith("-reset")) {
+          next = publicAdVideos(null);
+        } else {
+          const previous = await storageGetJson(AD_VIDEOS_PREVIOUS_KEY);
+          if (!previous) { sendJson(response, 404, { message: "There are no previous ad videos yet" }); return true; }
+          next = publicAdVideos(previous);
+        }
+        await saveAdVideos(next);
+        sendJson(response, 200, { current: publicAdVideos(next) });
+        return true;
+      }
+`;
+
+export const AD_VIDEOS_ADMIN_CSS = `
+.ad-videos-card{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--paper)}
+.ad-videos-card summary{cursor:pointer;font-size:17px;font-weight:700;color:var(--wine);list-style:none}
+.ad-videos-card summary::-webkit-details-marker{display:none}
+.ad-videos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:980px){.ad-videos-grid{grid-template-columns:1fr}}
+.ad-video-slot{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbf8f3;align-content:start}
+.ad-video-preview{position:relative;aspect-ratio:9/15;border-radius:10px;overflow:hidden;background:#241817;border:1px solid #d7c7ba}
+.ad-video-preview video{width:100%;height:100%;object-fit:cover;display:block}
+.ad-video-slot input[type="text"],.ad-video-slot select{width:100%;min-width:0;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:12.5px}
+.ad-video-upload-row{display:grid;gap:6px}
+.ad-video-upload-progress{font-size:11px;color:var(--wine);min-height:16px}
+`;
+
+export const AD_VIDEOS_ADMIN_HTML = `
+<details class="card ad-videos-card" id="adVideosEditor" open>
+<summary>Homepage Advertising Videos (3 Vertical Reels)</summary>
+<p class="hint">Upload or select up to 3 vertical campaign videos shown right between the hero / offer strip and “Explore our range.” on the homepage.</p>
+<form id="adVideosForm"><fieldset id="adVideosFields" disabled style="border:0;margin:0;padding:0">
+<div class="ad-videos-grid" id="adVideosGrid"></div>
+<div class="actions"><button id="adVideosSave" class="btn" type="submit">Save &amp; Publish Ad Videos</button><button id="adVideosRestore" class="btn secondary" type="button">Restore Previous Ad Videos</button><button id="adVideosReset" class="btn secondary" type="button">Use Built-in Videos</button></div>
+</fieldset></form>
+<p class="hint" id="adVideosStatus" role="status" aria-live="polite">Loading current ad videos...</p>
+</details>
+`;
+
+export const AD_VIDEOS_ADMIN_JS = `
+const adVideosDefaults = ${DEFAULTS_JSON};
+const adLinkOptions = [
+  ["/collections/casual-wear", "Daily Dose (Casual Wear)"],
+  ["/collections/work-wear", "Chill Vibes (Work Wear)"],
+  ["/collections/occasional-wear", "Pretty Little Plans (Occasional Wear)"],
+  ["/collections/ananyas-pick", "Ananya’s Closet"],
+  ["/collections/twin-tales", "Twin Tales"],
+  ["/collections/new-arrivals", "New Arrivals"],
+  ["/collections/all", "Shop All"],
+];
+let adVideosCurrent = structuredClone(adVideosDefaults), adVideosPrevious = null, adVideosLoaded = false, adVideosDirty = false, adVideosBusy = false;
+function adVideosSay(msg, err=false){$("adVideosStatus").textContent=msg;$("adVideosStatus").style.color=err?"#9b2424":"#602124";}
+function adVideosButtons(){
+  $("adVideosFields").disabled=!adVideosLoaded || adVideosBusy;
+  $("adVideosSave").disabled=demoMode || !adVideosDirty || adVideosBusy;
+  $("adVideosReset").disabled=demoMode || adVideosBusy;
+  $("adVideosRestore").disabled=demoMode || !adVideosPrevious || adVideosBusy;
+}
+function adVideosFormValue(){
+  return { items: [0,1,2].map(i=>({
+    id: adVideosDefaults.items[i].id,
+    videoUrl: $("adVidUrl-"+i).value,
+    posterUrl: adVideosCurrent.items[i]?.posterUrl || adVideosDefaults.items[i].posterUrl,
+    eyebrow: $("adVidEyebrow-"+i).value,
+    title: $("adVidTitle-"+i).value,
+    ctaLabel: $("adVidCta-"+i).value,
+    href: $("adVidHref-"+i).value,
+  })) };
+}
+function renderAdVideosForm(data){
+  adVideosCurrent = data || structuredClone(adVideosDefaults);
+  const host = $("adVideosGrid");
+  host.replaceChildren();
+  const libVideos = (typeof heroLibrary !== "undefined" && Array.isArray(heroLibrary)) ? heroLibrary.filter(a=>a && a.type==="video") : [];
+  adVideosDefaults.items.forEach((def, i) => {
+    const item = adVideosCurrent.items?.[i] || def;
+    const card = document.createElement("div"); card.className = "ad-video-slot";
+    const head = document.createElement("strong"); head.textContent = "Ad Video " + (i + 1);
+    const previewBox = document.createElement("div"); previewBox.className = "ad-video-preview";
+    const vid = document.createElement("video"); vid.src = item.videoUrl; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true; vid.controls = true; vid.preload = "metadata";
+    previewBox.append(vid);
+
+    const uploadWrap = document.createElement("div"); uploadWrap.className = "ad-video-upload-row";
+    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "video/mp4,video/webm"; fileInput.hidden = true;
+    const uploadBtn = document.createElement("button"); uploadBtn.type = "button"; uploadBtn.className = "btn secondary"; uploadBtn.textContent = "Upload MP4 / WebM video";
+    const prog = document.createElement("div"); prog.className = "ad-video-upload-progress";
+    uploadBtn.onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const f = fileInput.files?.[0]; if (!f) return;
+      if (!["video/mp4","video/webm"].includes(f.type)) { adVideosSay("Please select an MP4 or WebM video file.", true); return; }
+      adVideosBusy = true; adVideosButtons(); prog.textContent = "Uploading " + f.name + "...";
+      try {
+        const asset = demoMode ? { id: "demo-ad-"+Date.now(), type:"video", url: URL.createObjectURL(f), originalName: f.name } : await new Promise((resolve,reject)=>{
+          const xhr = new XMLHttpRequest(); xhr.open("POST","/api/hidi/hero-upload"); xhr.setRequestHeader("Content-Type",f.type); xhr.setRequestHeader("X-HIDI-Filename",encodeURIComponent(f.name));
+          xhr.upload.onprogress = ev => { if(ev.lengthComputable) prog.textContent = "Uploading " + Math.round(ev.loaded/ev.total*100) + "%"; };
+          xhr.onload = () => { try { const d = JSON.parse(xhr.responseText || "{}"); if (xhr.status<200 || xhr.status>=300) throw new Error(d.message || "Upload failed"); resolve(d.asset); } catch(e){ reject(e); } };
+          xhr.onerror = () => reject(new Error("Upload failed")); xhr.send(f);
+        });
+        if (!demoMode && typeof heroLibrary !== "undefined") heroLibrary = [asset, ...heroLibrary];
+        $("adVidUrl-"+i).value = asset.url;
+        if (![...$("adVidPick-"+i).options].some(o=>o.value===asset.url)) $("adVidPick-"+i).add(new Option("Uploaded: " + (asset.originalName || asset.url), asset.url));
+        $("adVidPick-"+i).value = asset.url;
+        vid.src = asset.url; vid.load();
+        adVideosDirty = true; prog.textContent = "Uploaded! Click Save & Publish Ad Videos."; adVideosSay("Video uploaded to card " + (i+1) + ". Click Save & Publish Ad Videos to make it live.");
+      } catch (err) { prog.textContent = ""; adVideosSay(err.message || "Video upload failed", true); }
+      finally { fileInput.value = ""; adVideosBusy = false; adVideosButtons(); }
+    };
+    uploadWrap.append(fileInput, uploadBtn, prog);
+
+    const pickLbl = document.createElement("label"); pickLbl.textContent = "Choose video";
+    const pickSel = document.createElement("select"); pickSel.id = "adVidPick-" + i;
+    pickSel.add(new Option("Built-in (" + def.title + ")", def.videoUrl));
+    for (const a of libVideos) {
+      if (a.url && a.url !== def.videoUrl) pickSel.add(new Option("Library: " + (a.originalName || a.id), a.url));
+    }
+    if (item.videoUrl && ![...pickSel.options].some(o=>o.value===item.videoUrl)) pickSel.add(new Option("Current video", item.videoUrl));
+    pickSel.value = item.videoUrl;
+    const urlHidden = document.createElement("input"); urlHidden.type = "hidden"; urlHidden.id = "adVidUrl-" + i; urlHidden.value = item.videoUrl;
+    pickSel.onchange = () => { urlHidden.value = pickSel.value; vid.src = pickSel.value; vid.load(); adVideosDirty = true; adVideosButtons(); adVideosSay("Unsaved changes — click Save & Publish Ad Videos."); };
+    pickLbl.append(pickSel, urlHidden);
+
+    const makeText = (lbl, id, val, max, req=false) => {
+      const l = document.createElement("label"); l.textContent = lbl;
+      const inp = document.createElement("input"); inp.type="text"; inp.id=id; inp.value=val; inp.maxLength=max; if(req) inp.required=true;
+      l.append(inp); return l;
+    };
+    const hrefLbl = document.createElement("label"); hrefLbl.textContent = "Link destination";
+    const hrefSel = document.createElement("select"); hrefSel.id = "adVidHref-" + i;
+    for (const [val, text] of adLinkOptions) hrefSel.add(new Option(text, val));
+    if (item.href && ![...hrefSel.options].some(o=>o.value===item.href)) hrefSel.add(new Option(item.href, item.href));
+    hrefSel.value = item.href || def.href;
+    hrefLbl.append(hrefSel);
+
+    card.append(
+      head,
+      previewBox,
+      uploadWrap,
+      pickLbl,
+      makeText("Small eyebrow", "adVidEyebrow-"+i, item.eyebrow || def.eyebrow, 40),
+      makeText("Card title", "adVidTitle-"+i, item.title || def.title, 60, true),
+      makeText("Button label", "adVidCta-"+i, item.ctaLabel || def.ctaLabel, 40, true),
+      hrefLbl
+    );
+    host.append(card);
+  });
+  adVideosDirty = false; adVideosLoaded = true; adVideosButtons();
+}
+async function loadAdVideos(){
+  if (demoMode) { renderAdVideosForm(adVideosDefaults); adVideosSay("Demo mode preview."); return; }
+  const r = await fetch("/api/hidi/landing-media-ad-videos", { cache:"no-store" });
+  const d = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(d.message || "Unable to load ad videos");
+  adVideosPrevious = d.previous; renderAdVideosForm(d.current); adVideosSay("Current ad videos loaded.");
+}
+async function saveAdVideosAction(action){
+  if (adVideosBusy || !adVideosLoaded || demoMode) return;
+  if (action==="publish" && !$("adVideosForm").reportValidity()) return;
+  adVideosBusy = true; adVideosButtons(); adVideosSay("Saving ad videos...");
+  try {
+    const before = adVideosCurrent;
+    const d = await request("/api/hidi/landing-media-ad-videos-"+action, action==="publish" ? adVideosFormValue() : {});
+    adVideosPrevious = before;
+    renderAdVideosForm(d.current);
+    adVideosSay(action==="publish" ? "Published! Refresh the homepage to see the updated videos." : action==="restore" ? "Previous ad videos restored." : "Built-in ad videos restored.");
+  } catch (err) { adVideosSay(err.message || "Unable to save ad videos", true); }
+  finally { adVideosBusy = false; adVideosButtons(); }
+}
+$("adVideosForm").addEventListener("input", () => { adVideosDirty = true; adVideosButtons(); adVideosSay("Unsaved changes — click Save & Publish Ad Videos."); });
+$("adVideosForm").addEventListener("submit", e => { e.preventDefault(); saveAdVideosAction("publish"); });
+$("adVideosReset").onclick = () => saveAdVideosAction("reset");
+$("adVideosRestore").onclick = () => saveAdVideosAction("restore");
+`;
+
+export const AD_VIDEOS_STOREFRONT_CSS =
+  '.hidi-ad-reels{padding:clamp(30px,4.5vw,56px) clamp(14px,3.2vw,40px) clamp(34px,5vw,60px);background:#faf6ef;color:#591d20;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
+  '.hidi-ad-reels__head{max-width:1080px;margin:0 auto clamp(20px,3vw,30px);text-align:center}' +
+  '.hidi-ad-reels__eyebrow{margin:0 0 6px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:11px;font-weight:600;letter-spacing:.18em;color:#9a6d38;text-transform:uppercase}' +
+  '.hidi-ad-reels__title{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,3.4vw,40px);font-weight:400;line-height:1.15;color:#591d20}' +
+  '.hidi-ad-reels__title em{font-style:italic;color:#7a3134}' +
+  '.hidi-ad-reels__grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.2vw,26px)}' +
+  '.hidi-ad-reel{position:relative;aspect-ratio:9/15;border-radius:16px;overflow:hidden;border:1px solid #dfd2c0;background:#261415;box-shadow:0 16px 34px rgba(89,29,32,.11);transform:translateZ(0)}' +
+  '.hidi-ad-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}' +
+  '.hidi-ad-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(44,14,16,.08) 0%,rgba(44,14,16,0) 42%,rgba(44,14,16,.88) 100%);pointer-events:none}' +
+  '.hidi-ad-reel__sound{position:absolute;top:12px;right:12px;z-index:3;width:38px;height:38px;min-width:38px;min-height:38px;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(241,195,110,.45);background:rgba(44,14,16,.64);color:#fff8ef;cursor:pointer;backdrop-filter:blur(6px);transition:background .18s ease}' +
+  '.hidi-ad-reel__sound:hover{background:rgba(89,29,32,.88)}' +
+  '.hidi-ad-reel__body{position:absolute;inset:auto 0 0 0;z-index:2;padding:18px 16px;display:grid;gap:6px;text-align:left}' +
+  '.hidi-ad-reel__eyebrow{font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:10.5px;font-weight:700;letter-spacing:.15em;color:#f1c36e;text-transform:uppercase}' +
+  '.hidi-ad-reel__name{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(18px,1.7vw,22px);font-weight:400;line-height:1.2;color:#fff8ef}' +
+  '.hidi-ad-reel__cta{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(255,248,239,.94);color:#591d20 !important;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12px;font-weight:700;text-decoration:none;letter-spacing:.03em;box-shadow:0 4px 14px rgba(24,8,9,.28);transition:transform .16s ease,background .16s ease}' +
+  '.hidi-ad-reel__cta:hover{background:#f1c36e;transform:translateY(-1px)}' +
+  '@media (max-width:760px){.hidi-ad-reels{padding:24px 0 28px}.hidi-ad-reels__head{padding-inline:16px;margin-bottom:16px}.hidi-ad-reels__grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(74vw,272px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 16px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.hidi-ad-reels__grid::-webkit-scrollbar{display:none}.hidi-ad-reel{scroll-snap-align:center}}@media (max-width:300px){.hidi-ad-reels__grid{grid-auto-columns:minmax(0,calc(100vw - 24px));padding-inline:12px}.hidi-ad-reel__body{padding:12px}.hidi-ad-reel__name{font-size:15px}.hidi-ad-reel__cta{padding:6px 10px;font-size:11px}}@media (prefers-reduced-motion:reduce){.hidi-ad-reel__cta,.hidi-ad-reel__sound{transition:none}}';
+
+export const AD_VIDEOS_STOREFRONT_SCRIPT = `<script data-hidi-ad-reels-script="true">(()=>{
+if(window.__hidiAdReelsInit)return;window.__hidiAdReelsInit=true;
+const DEFAULTS=${DEFAULTS_JSON};
+let current=DEFAULTS.items,section=null,placing=false;
+const iconMuted='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+const iconUnmuted='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function buildSection(items){
+  const el=document.createElement("section");
+  el.className="hidi-ad-reels";
+  el.setAttribute("data-hidi-ad-reels","true");
+  el.setAttribute("aria-label","HIDI campaign videos");
+  el.innerHTML='<header class="hidi-ad-reels__head"><p class="hidi-ad-reels__eyebrow">IN THE SPOTLIGHT</p><h2 class="hidi-ad-reels__title">Style in <em>motion.</em></h2></header><div class="hidi-ad-reels__grid"></div>';
+  syncCards(el,items);
+  return el;
+}
+function syncCards(host,items){
+  const grid=host.querySelector(".hidi-ad-reels__grid");
+  if(!grid)return;
+  const sig=JSON.stringify(items);
+  if(host.dataset.sig===sig && grid.children.length===items.length)return;
+  host.dataset.sig=sig;
+  grid.replaceChildren();
+  const reduced=typeof matchMedia==="function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  items.forEach((item,idx)=>{
+    const card=document.createElement("article");
+    card.className="hidi-ad-reel";
+    const vid=document.createElement("video");
+    vid.src=item.videoUrl;
+    if(item.posterUrl)vid.poster=item.posterUrl;
+    vid.muted=true;vid.defaultMuted=true;vid.loop=true;vid.playsInline=true;vid.preload="metadata";
+    if(!reduced)vid.autoplay=true;
+    vid.setAttribute("aria-label",item.title||("HIDI campaign video "+(idx+1)));
+    const scrim=document.createElement("div");scrim.className="hidi-ad-reel__scrim";scrim.setAttribute("aria-hidden","true");
+    const sound=document.createElement("button");sound.type="button";sound.className="hidi-ad-reel__sound";sound.innerHTML=iconMuted;
+    sound.setAttribute("aria-label","Unmute video "+(idx+1));sound.setAttribute("aria-pressed","false");
+    sound.onclick=()=>{
+      const nextUnmuted=vid.muted;
+      host.querySelectorAll("video").forEach((other,oIdx)=>{
+        if(other!==vid){other.muted=true;const btn=other.parentElement?.querySelector(".hidi-ad-reel__sound");if(btn){btn.innerHTML=iconMuted;btn.setAttribute("aria-pressed","false");btn.setAttribute("aria-label","Unmute video "+(oIdx+1));}}
+      });
+      vid.muted=!nextUnmuted;
+      if(nextUnmuted && vid.paused)vid.play().catch(()=>{});
+      sound.innerHTML=vid.muted?iconMuted:iconUnmuted;
+      sound.setAttribute("aria-pressed",vid.muted?"false":"true");
+      sound.setAttribute("aria-label",(vid.muted?"Unmute":"Mute")+" video "+(idx+1));
+    };
+    vid.onclick=()=>{if(vid.paused)vid.play().catch(()=>{});else vid.pause();};
+    const body=document.createElement("div");body.className="hidi-ad-reel__body";
+    body.innerHTML='<span class="hidi-ad-reel__eyebrow">'+esc(item.eyebrow)+'</span><h3 class="hidi-ad-reel__name">'+esc(item.title)+'</h3><a class="hidi-ad-reel__cta" href="'+esc(item.href)+'">'+esc(item.ctaLabel)+' <span aria-hidden="true">↗</span></a>';
+    card.append(vid,scrim,sound,body);
+    grid.append(card);
+    if(!reduced)vid.play().catch(()=>{});
+  });
+}
+function place(){
+  if(placing || location.pathname!=="/")return;
+  const hero=document.querySelector('section.hero--campaign,section.hero[aria-labelledby="hero-title"]');
+  if(!hero)return;
+  const offer=document.querySelector('[data-hidi-offer-strip]');
+  const anchor=(offer && offer.parentElement===hero.parentElement)?offer:hero;
+  placing=true;
+  try{
+    if(!section || !section.isConnected){
+      section=document.querySelector('[data-hidi-ad-reels="true"]') || buildSection(current);
+    }else{
+      syncCards(section,current);
+    }
+    if(section.previousElementSibling!==anchor)anchor.after(section);
+  }finally{placing=false;}
+}
+async function loadConfig(){
+  if(location.pathname!=="/")return;
+  try{
+    const r=await fetch("/api/hidi/landing-media-config",{cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(Array.isArray(d?.adVideos?.items) && d.adVideos.items.length===3){
+      current=d.adVideos.items;
+      place();
+    }
+  }catch{}
+}
+function boot(){
+  place();loadConfig();
+  const obs=new MutationObserver(()=>{if(!placing)place();});
+  obs.observe(document.body,{childList:true,subtree:true});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+window.addEventListener("pageshow",loadConfig);
+})();</script>`;

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, RefreshCcw, ShieldCheck, Truck } from "lucide-react";
 import { EditorialDetailImage } from "@/components/editorial-detail-image";
+import { EditorialAdReels } from "@/components/editorial-ad-reels";
 import { AmbientHero } from "@/components/editorial-motion";
 import { EditorialProductCard } from "@/components/editorial-product-card";
 import { EditorialLookbook } from "@/components/editorial-lookbook";
@@ -52,6 +53,7 @@ export default async function Home() {
       <div className={styles.heroShade} aria-hidden="true" />
       <div className={styles.heroContent}><p className={styles.heroEyebrow}>HIDI / NEW SEASON</p><h1 id="hidi-hero-title">Wear the feeling.</h1><p className={styles.heroIntro}>A quieter kind of statement.</p><Link href="/collections/all" className={styles.heroCta}>Discover the collection<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link></div>
     </section>
+    <EditorialAdReels />
     <section className={styles.editSection} aria-labelledby="hidi-edits-title" data-neutral-surface data-section="edits">
       <header className={styles.sectionHeader + " container"}><div><p className={styles.eyebrow}>SHOP BY EDIT</p><h2 id="hidi-edits-title">For every side of you.</h2></div><span className={styles.sectionNote}>Daily Dose. Chill Vibes. Pretty Little Plans. Ananya’s Closet.</span></header>
       <div className={styles.edits + " container"} aria-label="Shop HIDI edits">{edits.map((edit, index) => <Link className={styles.editCard} href={edit.href} key={edit.href}>
