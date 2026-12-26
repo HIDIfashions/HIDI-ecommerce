@@ -17,7 +17,8 @@ interface AdReelItem {
 const DEFAULT_REELS: readonly AdReelItem[] = [
   {
     id: "ad-video-1",
-    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261011/1791716760991-e92e5c8a-9f8a-46d9-8cad-c6ba3cd9e0cb.mp4",
+    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271615456-25a11a98-b261-4022-94e4-cd2af82aa9f5.mp4",
+    posterUrl: "/brand/reel-posters/daily-dose.webp?v=20261226",
     eyebrow: "DAILY DOSE",
     title: "Everyday Kurta Sets",
     ctaLabel: "Shop Daily Dose",
@@ -25,7 +26,8 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
   },
   {
     id: "ad-video-5",
-    videoUrl: "/media-performance/assets/hero-av1-b8ce8a98433c0031-1920.mp4",
+    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798270795199-503029e4-4b8b-4c48-81cd-0ee9077e5137.mp4",
+    posterUrl: "/brand/reel-posters/twin-tales.webp?v=20261226",
     eyebrow: "TWIN TALES",
     title: "Co-ord & Kurta Stories",
     ctaLabel: "Shop Twin Tales",
@@ -33,7 +35,8 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
   },
   {
     id: "ad-video-4",
-    videoUrl: "/assets/video/hidi-hero-desktop-luminous-v1.mp4",
+    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271427791-bf3ee52d-991d-43bb-8ea6-25518365d229.mp4",
+    posterUrl: "/brand/reel-posters/ananyas-closet.webp?v=20261226",
     eyebrow: "ANANYA\u2019S CLOSET",
     title: "Crafted to Move With You",
     ctaLabel: "Shop Ananya\u2019s Closet",
@@ -41,7 +44,8 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
   },
   {
     id: "ad-video-3",
-    videoUrl: "/media-performance/assets/hero-av1-8774287eb27ac5cd-1280.mp4",
+    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798270951150-66a4f292-da9d-4ae4-8413-09f5a3ffa71a.mp4",
+    posterUrl: "/brand/reel-posters/pretty-little-plans.webp?v=20261226",
     eyebrow: "PRETTY LITTLE PLANS",
     title: "Occasion Ready Sets",
     ctaLabel: "Shop Pretty Little Plans",
@@ -49,7 +53,8 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
   },
   {
     id: "ad-video-2",
-    videoUrl: "/video/discover-hidi.mp4",
+    videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271665146-9b68c819-271b-4204-b2d0-eaf42d6fbded.mp4",
+    posterUrl: "/brand/reel-posters/chill-vibes.webp?v=20261226",
     eyebrow: "CHILL VIBES",
     title: "Effortless Workwear",
     ctaLabel: "Shop Chill Vibes",
@@ -58,8 +63,9 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
 ];
 
 export function EditorialAdReels() {
-  const [items, setItems] = useState<readonly AdReelItem[] | null>(null);
+  const [items, setItems] = useState<readonly AdReelItem[]>(DEFAULT_REELS);
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
+  const [readyIds, setReadyIds] = useState<Record<string, boolean>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   useEffect(() => {
@@ -70,18 +76,13 @@ export function EditorialAdReels() {
         if (!active) return;
         if (Array.isArray(data?.adVideos?.items) && data.adVideos.items.length === 5) {
           setItems(data.adVideos.items);
-        } else {
-          setItems(DEFAULT_REELS);
         }
       })
-      .catch(() => {
-        if (active) setItems(DEFAULT_REELS);
-      });
+      .catch(() => {});
     return () => { active = false; };
   }, []);
 
   const toggleSound = (id: string) => {
-    if (!items) return;
     const nextId = unmutedId === id ? null : id;
     setUnmutedId(nextId);
     for (const item of items) {
@@ -99,19 +100,26 @@ export function EditorialAdReels() {
         <h2 className={styles.title}>Your Style, <em>Your Story.</em></h2>
       </header>
       <div className={styles.grid}>
-        {items ? items.map((item, idx) => {
+        {items.map((item, idx) => {
           const isUnmuted = unmutedId === item.id;
           const videoSrc = item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
+          const realPoster = item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined;
+          const markReady = () => setReadyIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
           return (
             <article className={styles.card} key={item.id}>
+              {realPoster ? <img className={styles.poster} src={realPoster} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="eager" decoding="sync" /> : null}
               <video
                 ref={(el) => { videoRefs.current[item.id] = el; }}
                 src={videoSrc}
+                poster={realPoster}
                 muted={!isUnmuted}
                 autoPlay
                 loop
                 playsInline
                 preload="auto"
+                data-ready={!realPoster || readyIds[item.id] ? "true" : undefined}
+                onLoadedData={markReady}
+                onPlaying={markReady}
                 aria-label={item.title || `HIDI campaign video ${idx + 1}`}
                 onClick={(e) => {
                   const v = e.currentTarget;
@@ -138,9 +146,7 @@ export function EditorialAdReels() {
               </div>
             </article>
           );
-        }) : Array.from({ length: 5 }, (_, idx) => (
-          <article className={styles.card} key={`loading-${idx}`} aria-hidden="true" />
-        ))}
+        })}
       </div>
     </section>
   );
