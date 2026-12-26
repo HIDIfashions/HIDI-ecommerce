@@ -12,10 +12,10 @@ import { trapFocus } from "@/lib/focus-management";
 
 const mobileLinks = [
   ["Daily Dose", "/collections/casual-wear"],
-  ["Chill Vibes", "/collections/work-wear"],
-  ["Pretty Little Plans", "/collections/occasional-wear"],
-  ["Ananya’s Closet", "/collections/ananyas-pick"],
   ["Twin Tales", "/collections/twin-tales"],
+  ["Ananya’s Closet", "/collections/ananyas-pick"],
+  ["Pretty Little Plans", "/collections/occasional-wear"],
+  ["Chill Vibes", "/collections/work-wear"],
 ] as const;
 
 export function Header() {
