@@ -53,6 +53,10 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /\/brand\/reel-posters\/daily-dose\.webp\?v=20261226/);
   assert.match(html, /hidi-ad-reel__poster/);
   assert.match(html, /\.hidi-ad-reels\{/);
+  assert.match(html, /\.hidi-home-reviews\{/);
+  assert.match(html, /data-hidi-customer-reviews-script="true"/);
+  assert.match(html, /\.hidi-wa-float\{/);
+  assert.match(html, /data-hidi-whatsapp-float="true"/);
   assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
@@ -250,6 +254,7 @@ test("patch-api helpers inject silver-coin-gift imports and fields idempotently"
   assert.match(pr1, /mrpPaise: 190000, pricePaise: 161500/);
   assert.match(pr1, /mrpPaise: 220000, pricePaise: 187000/);
   assert.match(pr1, /slug: "twin-tales"/);
+  assert.match(pr1, /seed:golden-petals-drive-1002/);
   assert.match(pr1, /"twin-tales": \{ collection: "twin-tales", category: "twin-tales" \}/);
   assert.equal(patchProductsService(pr1), pr1);
 

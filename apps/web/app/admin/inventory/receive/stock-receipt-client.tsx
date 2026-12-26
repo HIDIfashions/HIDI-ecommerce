@@ -7,7 +7,7 @@ import styles from "./stock-receipt.module.css";
 import { CreateProductInReceipt } from "@/components/admin-products/create-product-in-receipt";
 import { appendNewReceiptLines } from "@/lib/admin-products-contract";
 import { BulkReceiptCsvImport } from "@/components/admin-import/bulk-receipt-csv-import";
-import { uploadSkuPhotoBatch } from "@/lib/sku-photo-batch";
+import { importSkuVideoFromUrl, uploadSkuPhotoBatch } from "@/lib/sku-photo-batch";
 import { AdminNav } from "@/components/admin/admin-nav";
 
 type Variant = {
@@ -168,14 +168,43 @@ export function AdminStockReceiptClient() {
     try {
       const result = await uploadSkuPhotoBatch({
         variantId, files, applyToColor,
-        onProgress: ({ current, total }) => setPhotoProgress(`Uploading ${current} of ${total}…`),
+        onProgress: ({ current, total, percent }) =>
+          setPhotoProgress(
+            percent !== undefined && percent > 0
+              ? `Uploading ${current} of ${total} (${percent}%)…`
+              : `Uploading ${current} of ${total}…`,
+          ),
       });
-      success = `${result.uploaded} photo${result.uploaded === 1 ? "" : "s"} attached ${applyToColor ? "to all existing sizes in this colour" : "to this SKU"}.`;
+      success = `${result.uploaded} file${result.uploaded === 1 ? "" : "s"} attached ${applyToColor ? "to all existing sizes in this colour" : "to this SKU"}.`;
     } catch (caught) {
-      failure = caught instanceof Error ? caught.message : "Unable to upload photos";
+      failure = caught instanceof Error ? caught.message : "Unable to upload media";
     } finally {
       // load() preserves receipt quantities/costs through the Product Management patch.
       // It also clears errors, so display any batch failure AFTER the refresh.
+      await load();
+      if (failure) setError(failure);
+      if (success) setMessage(success);
+      setPhotoProgress("");
+      setPhotoBusy(null);
+      photoLock.current = false;
+    }
+  }
+
+  async function importVideoUrl(variantId: string, sourceUrl: string, applyToColor: boolean) {
+    if (photoLock.current || busy || !sourceUrl.trim()) return;
+    photoLock.current = true;
+    setPhotoBusy(variantId);
+    setPhotoProgress("Importing video from Drive / URL…");
+    setError(null);
+    setMessage(null);
+    let failure: string | null = null;
+    let success: string | null = null;
+    try {
+      await importSkuVideoFromUrl({ variantId, sourceUrl, applyToColor });
+      success = `Video imported and attached ${applyToColor ? "to all existing sizes in this colour" : "to this SKU"}.`;
+    } catch (caught) {
+      failure = caught instanceof Error ? caught.message : "Unable to import video link";
+    } finally {
       await load();
       if (failure) setError(failure);
       if (success) setMessage(success);
@@ -307,7 +336,7 @@ export function AdminStockReceiptClient() {
         </div>
 
         {lines.length === 0 ? <div className={styles.empty}>No SKUs added yet. Search above to begin this receipt.</div> : <div className={styles.lines}>
-          {lines.map((line) => <ReceiptLineRow key={line.variantId} line={line} busy={busy || Boolean(photoBusy)} uploading={photoBusy === line.variantId} progress={photoBusy === line.variantId ? photoProgress : ""} onChange={updateLine} onRemove={() => setLines((current) => current.filter((item) => item.variantId !== line.variantId))} onUpload={uploadPhoto} />)}
+          {lines.map((line) => <ReceiptLineRow key={line.variantId} line={line} busy={busy || Boolean(photoBusy)} uploading={photoBusy === line.variantId} progress={photoBusy === line.variantId ? photoProgress : ""} onChange={updateLine} onRemove={() => setLines((current) => current.filter((item) => item.variantId !== line.variantId))} onUpload={uploadPhoto} onImportVideoUrl={importVideoUrl} />)}
         </div>}
 
         <div className={styles.actions}>
@@ -324,7 +353,7 @@ export function AdminStockReceiptClient() {
   );
 }
 
-function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, onUpload }: {
+function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, onUpload, onImportVideoUrl }: {
   line: ReceiptLine;
   busy: boolean;
   uploading: boolean;
@@ -332,8 +361,11 @@ function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, o
   onChange: (id: string, field: keyof Pick<ReceiptLine, "acceptedQuantity" | "rejectedQuantity" | "unitCostRupees">, value: string) => void;
   onRemove: () => void;
   onUpload: (id: string, files: File[], applyToColor: boolean) => Promise<void>;
+  onImportVideoUrl: (id: string, sourceUrl: string, applyToColor: boolean) => Promise<void>;
 }) {
   const [applyToColor, setApplyToColor] = useState(true);
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
   return <article className={styles.line}>
     <div className={styles.lineIdentity}>{line.imageUrl ? <img src={line.imageUrl} alt="" /> : <div className={styles.placeholder}>H</div>}<div><strong>{line.productName}</strong><small>{line.sku}</small><span>{line.color} · {line.size} · {line.onHand} currently on hand</span></div></div>
     <label><span>Accepted</span><input type="number" min="0" step="1" value={line.acceptedQuantity} onChange={(event) => onChange(line.variantId, "acceptedQuantity", event.target.value)} /></label>
@@ -342,7 +374,7 @@ function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, o
     <div className={styles.photoControl}>
       <label className={styles.fileButton} aria-disabled={busy}>
         {uploading ? "Uploading media…" : line.photoCount ? `Add photos / videos (${line.photoCount})` : "Add SKU photos / videos"}
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" disabled={busy}
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime,.mov" disabled={busy}
           aria-label={`Add photos or videos for ${line.sku}`}
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
@@ -350,8 +382,20 @@ function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, o
             if (files.length) void onUpload(line.variantId, files, applyToColor);
           }} />
       </label>
+      <button type="button" className={styles.secondaryButton} style={{ minHeight: 30, fontSize: 9 }} disabled={busy} onClick={() => setUrlOpen((v) => !v)}>
+        {urlOpen ? "Close Drive / URL" : "Import Drive / video URL"}
+      </button>
+      {urlOpen && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <input type="url" value={videoUrl} disabled={busy} placeholder="Google Drive link or MP4 URL" onChange={(e) => setVideoUrl(e.target.value)} style={{ flex: "1 1 150px", minHeight: 34 }} />
+        <button type="button" className={styles.primaryButton} style={{ minHeight: 34 }} disabled={busy || !videoUrl.trim()} onClick={() => {
+          const url = videoUrl;
+          setUrlOpen(false);
+          setVideoUrl("");
+          void onImportVideoUrl(line.variantId, url, applyToColor);
+        }}>Import</button>
+      </div>}
       <label className={styles.check}><input type="checkbox" checked={applyToColor} disabled={busy} onChange={(event) => setApplyToColor(event.target.checked)} /> Use for all {line.color} sizes</label>
-      <small style={{ display: "block", lineHeight: 1.4 }} role="status" aria-live="polite">{uploading ? progress : "Select up to 8 photos or videos (photos 12 MB max, MP4/WebM videos 64 MB max)."}</small>
+      <small style={{ display: "block", lineHeight: 1.4 }} role="status" aria-live="polite">{uploading ? progress : "Select up to 8 photos or videos (photos 12 MB max, MP4/WebM/MOV videos 250 MB max, or Drive link)."}</small>
     </div>
     <button type="button" className={styles.remove} disabled={busy} onClick={onRemove} aria-label={`Remove ${line.sku}`}>×</button>
   </article>;

@@ -27,6 +27,7 @@ function harness({ products = [], bestSellers = [], whatsappNumber = '' } = {}) 
     '@/lib/api': {
       getProducts: async () => products, getBestSellers: async () => bestSellers,
       getFeaturedProducts: async (limit = 6) => { const ranked = bestSellers.length ? [...bestSellers, ...products.filter(product => !bestSellers.some(best => best.id === product.id))] : products; return ranked.slice(0, limit); },
+      getFeaturedReviews: async () => ({ averageRating: 0, reviewCount: 0, verifiedReviewCount: 0, reviews: [] }),
       formatPaise: value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100),
     },
   };

@@ -4,7 +4,7 @@ import { productMediaContainer } from "@/lib/azure-blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"]);
+const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm", "video/quicktime"]);
 
 function parseByteRange(header: string | null, total: number): { start: number; end: number } | null {
   if (!header || total <= 0) return null;
@@ -31,7 +31,7 @@ function parseByteRange(header: string | null, total: number): { start: number; 
 // Exposes product images and product videos stored under products/*.
 export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  if (path[0] !== "products" || path.some(p => !/^[a-zA-Z0-9_-]+(?:\.(?:jpg|jpeg|png|webp|avif|mp4|webm))?$/.test(p))) {
+  if (path[0] !== "products" || path.some(p => !/^[a-zA-Z0-9_-]+(?:\.(?:jpg|jpeg|png|webp|avif|mp4|webm|mov))?$/.test(p))) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   try {

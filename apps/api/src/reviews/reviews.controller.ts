@@ -1,9 +1,15 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { ReviewsService } from "./reviews.service.js";
 
 @Controller("reviews")
 export class ReviewsController {
   constructor(private readonly reviews: ReviewsService) {}
+
+  @Get("featured")
+  featured(@Query("limit") limit?: string) {
+    const parsed = limit === undefined ? undefined : Number(limit);
+    return this.reviews.featuredReviews(parsed);
+  }
 
   @Get("invitations/:token")
   invitation(@Param("token") token: string) {

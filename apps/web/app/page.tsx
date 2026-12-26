@@ -7,8 +7,9 @@ import { EditorialAdReels } from "@/components/editorial-ad-reels";
 import { AmbientHero } from "@/components/editorial-motion";
 import { EditorialProductCard } from "@/components/editorial-product-card";
 import { EditorialLookbook } from "@/components/editorial-lookbook";
+import { HomeCustomerReviews } from "@/components/home-customer-reviews";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { getFeaturedProducts } from "@/lib/api";
+import { getFeaturedProducts, getFeaturedReviews } from "@/lib/api";
 import { SHIPPING_COPY, RETURN_COPY, LAUNCH_OFFER_COPY } from "@/lib/shopping-guidance";
 import { configuredWhatsAppNumber } from "@/lib/product-sharing";
 import styles from "./home.module.css";
@@ -43,7 +44,15 @@ const services = [
   { icon: ShieldCheck, title: "Secure checkout", copy: "Read our payment guidance.", href: "/contact#payments" },
 ] as const;
 export default async function Home() {
-  const featured = await getFeaturedProducts(6);
+  const [featured, featuredReviews] = await Promise.all([
+    getFeaturedProducts(6),
+    getFeaturedReviews(8).catch(() => ({
+      averageRating: 0,
+      reviewCount: 0,
+      verifiedReviewCount: 0,
+      reviews: [],
+    })),
+  ]);
   const whatsapp = configuredWhatsAppNumber();
   const validWhatsapp = Boolean(whatsapp);
   const whatsappHref = validWhatsapp ? "https://wa.me/" + whatsapp + "?text=" + encodeURIComponent("Hi HIDI, I would like help choosing a style.") : "/contact";
@@ -79,6 +88,7 @@ export default async function Home() {
       </div>
     </section>
     <EditorialLookbook />
+    <HomeCustomerReviews data={featuredReviews} />
     <section className={styles.serviceStrip} aria-label="HIDI shopping services" data-neutral-surface data-section="services"><div className={styles.serviceGrid + " container"}>
       {services.map(({ icon: Icon, title, copy, href }) => <Link href={href} className={styles.serviceItem} key={title}><Icon size={18} strokeWidth={1.45} aria-hidden="true" /><div><strong>{title}</strong><span>{copy}</span></div></Link>)}
       <Link href={whatsappHref} className={styles.serviceItem + " " + styles.serviceLink} target={validWhatsapp ? "_blank" : undefined} rel={validWhatsapp ? "noreferrer" : undefined}><WhatsAppIcon size={18} className={styles.serviceWhatsappIcon} /><div><strong>{validWhatsapp ? "Human shopping help" : "Order & product help"}</strong><span>{validWhatsapp ? "Fit and product support on WhatsApp." : "Orders, size information and aftercare."}</span></div></Link>

@@ -42,19 +42,20 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 @media (min-width: 1001px) {
   .site-header .desktop-nav {
     gap: 0;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
   }
   .site-header .desktop-nav a {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 16px clamp(11px, 1.35vw, 24px);
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: start;
+    justify-items: center;
+    row-gap: 3px;
+    min-height: 58px;
+    padding: 15px clamp(12px, 1.35vw, 24px) 12px;
     text-align: center;
-    text-decoration: none;
+    text-decoration: none !important;
     line-height: 1.15;
   }
   .site-header .desktop-nav a + a::before {
@@ -64,44 +65,59 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     top: 50%;
     transform: translateY(-50%);
     width: 1px;
-    height: 32px;
-    background: rgba(255, 248, 239, .24);
+    height: 28px;
+    background: rgba(255, 248, 239, .22);
     pointer-events: none;
   }
   .site-header .desktop-nav a .nav-label {
     display: block;
-    font-family: var(--font-sans);
-    font-size: clamp(11px, .92vw, 13.5px);
-    font-weight: 600;
-    letter-spacing: .065em;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(11px, .88vw, 13px);
+    font-weight: 400;
+    letter-spacing: .1em;
     text-transform: uppercase;
-    line-height: 1.2;
+    line-height: 1.25;
     color: inherit;
+    white-space: nowrap;
+    text-decoration: none !important;
+    -webkit-font-smoothing: antialiased;
   }
   .site-header .desktop-nav a .nav-sublabel {
     display: block;
-    font-family: var(--font-display);
+    font-family: Georgia, "Times New Roman", serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(11px, .86vw, 13px);
-    letter-spacing: .015em;
+    font-size: clamp(10.5px, .8vw, 12px);
+    letter-spacing: .02em;
     text-transform: none;
-    color: rgba(255, 248, 239, .86);
-    line-height: 1.15;
+    color: rgba(255, 248, 239, .82);
+    line-height: 1.2;
+    white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
   }
-  .site-header .desktop-nav a[aria-current="page"] {
-    text-decoration: none;
+  .site-header .desktop-nav a::after {
+    content: "";
+    position: absolute;
+    left: 16%;
+    right: 100%;
+    bottom: 7px;
+    height: 1px;
+    background: rgba(248, 238, 228, .9);
+    transition: right .2s ease;
   }
+  .site-header .desktop-nav a:hover::after,
+  .site-header .desktop-nav a[aria-current="page"]::after {
+    right: 16%;
+  }
+  .site-header .desktop-nav a[aria-current="page"],
   .site-header .desktop-nav a[aria-current="page"] .nav-label {
-    text-decoration: underline;
-    text-underline-offset: 6px;
-    text-decoration-thickness: 1.5px;
+    text-decoration: none !important;
   }
 }
 @media (min-width: 1001px) and (max-width: 1180px) {
-  .site-header .desktop-nav a { padding: 14px 10px; }
-  .site-header .desktop-nav a .nav-label { font-size: 11px; letter-spacing: .04em; }
-  .site-header .desktop-nav a .nav-sublabel { font-size: 11px; }
+  .site-header .desktop-nav a { min-height: 54px; padding: 14px 10px 11px; }
+  .site-header .desktop-nav a .nav-label { font-size: 10.5px; letter-spacing: .07em; }
+  .site-header .desktop-nav a .nav-sublabel { font-size: 10.5px; }
 }
 .mobile-nav-links a .mobile-nav-copy {
   display: grid;
@@ -112,13 +128,15 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 .mobile-nav-links a .mobile-nav-label {
   margin-left: 0;
   color: inherit;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: inherit;
-  font-weight: inherit;
+  font-weight: 400;
+  letter-spacing: .04em;
   line-height: 1.2;
 }
 .mobile-nav-links a .mobile-nav-sublabel {
   margin-left: 0;
-  font-family: var(--font-display);
+  font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
   font-size: 13px;
@@ -129,4 +147,55 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 .mobile-nav-links a .mobile-nav-arrow {
   flex: 0 0 auto;
   margin-left: 16px;
+}
+
+/* Floating WhatsApp chat button in bottom-right corner */
+.hidi-wa-float {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  z-index: 950;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .24);
+  transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.hidi-wa-float:hover {
+  background: #1ebe5d;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .28);
+}
+.hidi-wa-float:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.hidi-wa-float svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+@media (max-width: 700px) {
+  .hidi-wa-float {
+    right: 14px;
+    bottom: 16px;
+    width: 50px;
+    height: 50px;
+  }
+  .hidi-wa-float svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+@media (max-width: 900px) {
+  body:has(.product-page) .hidi-wa-float {
+    bottom: 78px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hidi-wa-float { transition: none; }
 }

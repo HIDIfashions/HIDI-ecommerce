@@ -4,9 +4,10 @@ import { AnnouncementTicker } from "@/components/editorial-motion";
 import { BagCelebrationToast } from "@/components/bag-celebration-toast";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/site-footer";
+import { WhatsAppFloat } from "@/components/whatsapp-float";
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
   if (isAdmin) return <>{children}</>;
-  return <><a className="skip-link" href="#main-content">Skip to main content</a><AnnouncementTicker /><Header /><BagCelebrationToast /><main id="main-content" tabIndex={-1}>{children}</main><Footer /></>;
+  return <><a className="skip-link" href="#main-content">Skip to main content</a><AnnouncementTicker /><Header /><BagCelebrationToast /><main id="main-content" tabIndex={-1}>{children}</main><Footer /><WhatsAppFloat /></>;
 }

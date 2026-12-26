@@ -12,7 +12,7 @@ export type CardMedia =
   | { kind: "video"; id: string; url: string; label: string; position: number; poster?: string; captionsUrl?: string };
 
 export function isProductVideoUrl(input: unknown): boolean {
-  return typeof input === "string" && /\.(?:mp4|webm)(?:[?#].*)?$/i.test(input.trim());
+  return typeof input === "string" && /\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(input.trim());
 }
 
 /** Same-origin paths or HTTPS media only. Do not put secret/signed-expiring URLs here. */

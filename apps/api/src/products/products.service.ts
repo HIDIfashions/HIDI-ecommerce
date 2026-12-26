@@ -96,9 +96,57 @@ export class ProductsService implements OnModuleInit {
           }),
         ]);
       }
+      await this.seedGoldenPetalsVideoOnce();
     } catch {
       // Safe no-op during build/test runs without a live SQL database.
     }
+  }
+
+  private async seedGoldenPetalsVideoOnce() {
+    const tokenHash = "seed:golden-petals-drive-1002";
+    const videoUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+    if (typeof this.prisma?.adminMediaUploadTicket?.findUnique !== "function" || typeof this.prisma?.product?.findUnique !== "function") {
+      return;
+    }
+    const existingSeed = await this.prisma.adminMediaUploadTicket.findUnique({ where: { tokenHash } });
+    if (existingSeed) return;
+
+    const product = await this.prisma.product.findUnique({
+      where: { slug: "golden-yellow-designer-embroidered-kurta-set-with-dupatta" },
+      include: { variants: { orderBy: { size: "asc" }, include: { images: { orderBy: { position: "asc" } } } } },
+    });
+    if (!product?.variants?.length) return;
+
+    const firstVariantId = product.variants[0].id;
+    await this.prisma.$transaction(async (tx) => {
+      const again = await tx.adminMediaUploadTicket.findUnique({ where: { tokenHash } });
+      if (again) return;
+      for (const variant of product.variants) {
+        const hasVideo = variant.images.some((img) => /\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(img.url));
+        if (hasVideo) continue;
+        await tx.productVariantImage.upsert({
+          where: { variantId_url: { variantId: variant.id, url: videoUrl } },
+          create: {
+            variantId: variant.id,
+            url: videoUrl,
+            storagePath: "gdrive://12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B",
+            alt: `${product.name} · ${variant.color} · ${variant.size} video`,
+            position: variant.images.length,
+          },
+          update: {},
+        });
+      }
+      await tx.adminMediaUploadTicket.create({
+        data: {
+          tokenHash,
+          variantId: firstVariantId,
+          mimeType: "video/mp4",
+          maxBytes: 88281677,
+          usedAt: new Date(),
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
+        },
+      });
+    });
   }
 
   async listPublished(category?: string, limit?: number) {

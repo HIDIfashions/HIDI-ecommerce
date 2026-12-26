@@ -67,6 +67,23 @@ export type ApiProductReviews = {
   reviews: ApiProductReview[];
 };
 
+export type ApiFeaturedReview = ApiProductReview & {
+  product: {
+    id: string;
+    slug: string;
+    name: string;
+    imageUrl?: string | null;
+    imageAlt?: string | null;
+  };
+};
+
+export type ApiFeaturedReviews = {
+  averageRating: number;
+  reviewCount: number;
+  verifiedReviewCount: number;
+  reviews: ApiFeaturedReview[];
+};
+
 export type ApiProduct = {
   id: string;
   slug: string;
@@ -180,6 +197,22 @@ export async function getProductReviews(productId: string): Promise<ApiProductRe
     ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
     reviews: [],
   };
+  return response.json();
+}
+
+export async function getFeaturedReviews(limit = 8): Promise<ApiFeaturedReviews> {
+  const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 16) : 8;
+  const url = new URL(`${API_URL}/reviews/featured`);
+  url.searchParams.set("limit", String(safeLimit));
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) {
+    return {
+      averageRating: 0,
+      reviewCount: 0,
+      verifiedReviewCount: 0,
+      reviews: [],
+    };
+  }
   return response.json();
 }
 

@@ -21,7 +21,7 @@ export async function uploadProductImage(key: string, bytes: Buffer, contentType
     });
   } catch (error) {
     const status = (error as { statusCode?: number })?.statusCode;
-    if (!/^products\/variants\/[a-z0-9_-]+\/batch-[a-f0-9]{64}\.(?:jpg|png|webp|avif|mp4|webm)$/.test(key) || ![409, 412].includes(status ?? 0)) throw error;
+    if (!/^products\/variants\/[a-z0-9_-]+\/batch-[a-f0-9]{64}\.(?:jpg|png|webp|avif|mp4|webm|mov)$/.test(key) || ![409, 412].includes(status ?? 0)) throw error;
     const saved = await blob.getProperties();
     if (saved.contentLength !== bytes.length || saved.contentType !== contentType || !(await blob.downloadToBuffer(0, bytes.length)).equals(bytes)) {
       throw new Error("Saved batch image differs from this upload");
