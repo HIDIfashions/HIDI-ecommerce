@@ -19,7 +19,7 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
     id: "ad-video-1",
     videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261011/1791716760991-e92e5c8a-9f8a-46d9-8cad-c6ba3cd9e0cb.mp4",
     posterUrl: "/products/myra-peach-comfort-kurta-set/01-main.png",
-    eyebrow: "NEW DROP",
+    eyebrow: "DAILY DOSE",
     title: "Everyday Kurta Sets",
     ctaLabel: "Shop Daily Dose",
     href: "/collections/casual-wear",
@@ -28,19 +28,37 @@ const DEFAULT_REELS: readonly AdReelItem[] = [
     id: "ad-video-2",
     videoUrl: "/video/discover-hidi.mp4",
     posterUrl: "/products/ira-beige-office-kurta-set/01-main.png",
-    eyebrow: "WORK & BEYOND",
-    title: "Effortless Silhouettes",
+    eyebrow: "CHILL VIBES",
+    title: "Effortless Workwear",
     ctaLabel: "Shop Chill Vibes",
     href: "/collections/work-wear",
   },
   {
     id: "ad-video-3",
+    videoUrl: "/media-performance/assets/hero-av1-8774287eb27ac5cd-1280.mp4",
+    posterUrl: "/products/kiara-wine-festive-kurta-set/01-main.png",
+    eyebrow: "PRETTY LITTLE PLANS",
+    title: "Occasion Ready Sets",
+    ctaLabel: "Shop Pretty Little Plans",
+    href: "/collections/occasional-wear",
+  },
+  {
+    id: "ad-video-4",
     videoUrl: "/assets/video/hidi-hero-desktop-luminous-v1.mp4",
     posterUrl: "/products/anika-ivory-embroidered-set/01-main.png",
-    eyebrow: "FESTIVE & OCCASIONS",
+    eyebrow: "ANANYA\u2019S CLOSET",
     title: "Crafted to Move With You",
     ctaLabel: "Shop Ananya\u2019s Closet",
     href: "/collections/ananyas-pick",
+  },
+  {
+    id: "ad-video-5",
+    videoUrl: "/media-performance/assets/hero-av1-b8ce8a98433c0031-1920.mp4",
+    posterUrl: "/products/aara-sage-work-kurta/01-main.png",
+    eyebrow: "TWIN TALES",
+    title: "Co-ord & Kurta Stories",
+    ctaLabel: "Shop Twin Tales",
+    href: "/collections/twin-tales",
   },
 ];
 
@@ -54,7 +72,7 @@ export function EditorialAdReels() {
     fetch("/api/hidi/landing-media-config", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !Array.isArray(data?.adVideos?.items) || data.adVideos.items.length !== 3) return;
+        if (!active || !Array.isArray(data?.adVideos?.items) || data.adVideos.items.length !== 5) return;
         setItems(data.adVideos.items);
       })
       .catch(() => {});

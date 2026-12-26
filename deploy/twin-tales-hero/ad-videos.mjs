@@ -5,7 +5,7 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
       id: "ad-video-1",
       videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261011/1791716760991-e92e5c8a-9f8a-46d9-8cad-c6ba3cd9e0cb.mp4",
       posterUrl: "/products/myra-peach-comfort-kurta-set/01-main.png",
-      eyebrow: "NEW DROP",
+      eyebrow: "DAILY DOSE",
       title: "Everyday Kurta Sets",
       ctaLabel: "Shop Daily Dose",
       href: "/collections/casual-wear",
@@ -14,19 +14,37 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
       id: "ad-video-2",
       videoUrl: "/video/discover-hidi.mp4",
       posterUrl: "/products/ira-beige-office-kurta-set/01-main.png",
-      eyebrow: "WORK & BEYOND",
-      title: "Effortless Silhouettes",
+      eyebrow: "CHILL VIBES",
+      title: "Effortless Workwear",
       ctaLabel: "Shop Chill Vibes",
       href: "/collections/work-wear",
     },
     {
       id: "ad-video-3",
+      videoUrl: "/media-performance/assets/hero-av1-8774287eb27ac5cd-1280.mp4",
+      posterUrl: "/products/kiara-wine-festive-kurta-set/01-main.png",
+      eyebrow: "PRETTY LITTLE PLANS",
+      title: "Occasion Ready Sets",
+      ctaLabel: "Shop Pretty Little Plans",
+      href: "/collections/occasional-wear",
+    },
+    {
+      id: "ad-video-4",
       videoUrl: "/assets/video/hidi-hero-desktop-luminous-v1.mp4",
       posterUrl: "/products/anika-ivory-embroidered-set/01-main.png",
-      eyebrow: "FESTIVE & OCCASIONS",
+      eyebrow: "ANANYA\u2019S CLOSET",
       title: "Crafted to Move With You",
       ctaLabel: "Shop Ananya\u2019s Closet",
       href: "/collections/ananyas-pick",
+    },
+    {
+      id: "ad-video-5",
+      videoUrl: "/media-performance/assets/hero-av1-b8ce8a98433c0031-1920.mp4",
+      posterUrl: "/products/aara-sage-work-kurta/01-main.png",
+      eyebrow: "TWIN TALES",
+      title: "Co-ord & Kurta Stories",
+      ctaLabel: "Shop Twin Tales",
+      href: "/collections/twin-tales",
     },
   ],
 });
@@ -67,8 +85,8 @@ function publicAdVideos(raw) {
   };
 }
 function requestedAdVideos(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.items) || raw.items.length !== 3) {
-    throw new Error("Provide all 3 advertising video cards.");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.items) || raw.items.length !== 5) {
+    throw new Error("Provide all 5 advertising video cards.");
   }
   return {
     version: 1,
@@ -131,8 +149,7 @@ export const AD_VIDEOS_ADMIN_CSS = `
 .ad-videos-card{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--paper)}
 .ad-videos-card summary{cursor:pointer;font-size:17px;font-weight:700;color:var(--wine);list-style:none}
 .ad-videos-card summary::-webkit-details-marker{display:none}
-.ad-videos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
-@media(max-width:980px){.ad-videos-grid{grid-template-columns:1fr}}
+.ad-videos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:14px}
 .ad-video-slot{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbf8f3;align-content:start}
 .ad-video-preview{position:relative;aspect-ratio:9/15;border-radius:10px;overflow:hidden;background:#241817;border:1px solid #d7c7ba}
 .ad-video-preview video{width:100%;height:100%;object-fit:cover;display:block}
@@ -143,8 +160,8 @@ export const AD_VIDEOS_ADMIN_CSS = `
 
 export const AD_VIDEOS_ADMIN_HTML = `
 <details class="card ad-videos-card" id="adVideosEditor" open>
-<summary>Homepage Advertising Videos (3 Vertical Reels)</summary>
-<p class="hint">Upload or select up to 3 vertical campaign videos shown right between the hero / offer strip and “Explore our range.” on the homepage.</p>
+<summary>Homepage Advertising Videos (5 Category Reels)</summary>
+<p class="hint">Upload or select 5 vertical campaign videos (one for each HIDI category) shown between the hero / offer strip and “Explore our range.” on the homepage.</p>
 <form id="adVideosForm"><fieldset id="adVideosFields" disabled style="border:0;margin:0;padding:0">
 <div class="ad-videos-grid" id="adVideosGrid"></div>
 <div class="actions"><button id="adVideosSave" class="btn" type="submit">Save &amp; Publish Ad Videos</button><button id="adVideosRestore" class="btn secondary" type="button">Restore Previous Ad Videos</button><button id="adVideosReset" class="btn secondary" type="button">Use Built-in Videos</button></div>
@@ -173,10 +190,10 @@ function adVideosButtons(){
   $("adVideosRestore").disabled=demoMode || !adVideosPrevious || adVideosBusy;
 }
 function adVideosFormValue(){
-  return { items: [0,1,2].map(i=>({
-    id: adVideosDefaults.items[i].id,
+  return { items: adVideosDefaults.items.map((def, i)=>({
+    id: def.id,
     videoUrl: $("adVidUrl-"+i).value,
-    posterUrl: adVideosCurrent.items[i]?.posterUrl || adVideosDefaults.items[i].posterUrl,
+    posterUrl: adVideosCurrent.items[i]?.posterUrl || def.posterUrl,
     eyebrow: $("adVidEyebrow-"+i).value,
     title: $("adVidTitle-"+i).value,
     ctaLabel: $("adVidCta-"+i).value,
@@ -191,7 +208,7 @@ function renderAdVideosForm(data){
   adVideosDefaults.items.forEach((def, i) => {
     const item = adVideosCurrent.items?.[i] || def;
     const card = document.createElement("div"); card.className = "ad-video-slot";
-    const head = document.createElement("strong"); head.textContent = "Ad Video " + (i + 1);
+    const head = document.createElement("strong"); head.textContent = "Video " + (i + 1) + " · " + def.eyebrow;
     const previewBox = document.createElement("div"); previewBox.className = "ad-video-preview";
     const vid = document.createElement("video"); vid.src = item.videoUrl; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true; vid.controls = true; vid.preload = "metadata";
     previewBox.append(vid);
@@ -252,7 +269,7 @@ function renderAdVideosForm(data){
       previewBox,
       uploadWrap,
       pickLbl,
-      makeText("Small eyebrow", "adVidEyebrow-"+i, item.eyebrow || def.eyebrow, 40),
+      makeText("Category / eyebrow", "adVidEyebrow-"+i, item.eyebrow || def.eyebrow, 40),
       makeText("Card title", "adVidTitle-"+i, item.title || def.title, 60, true),
       makeText("Button label", "adVidCta-"+i, item.ctaLabel || def.ctaLabel, 40, true),
       hrefLbl
@@ -288,23 +305,23 @@ $("adVideosRestore").onclick = () => saveAdVideosAction("restore");
 `;
 
 export const AD_VIDEOS_STOREFRONT_CSS =
-  '.hidi-ad-reels{padding:clamp(30px,4.5vw,56px) clamp(14px,3.2vw,40px) clamp(34px,5vw,60px);background:#faf6ef;color:#591d20;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
-  '.hidi-ad-reels__head{max-width:1080px;margin:0 auto clamp(20px,3vw,30px);text-align:center}' +
+  '.hidi-ad-reels{padding:clamp(30px,4.5vw,56px) clamp(14px,3vw,36px) clamp(34px,5vw,60px);background:#faf6ef;color:#591d20;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
+  '.hidi-ad-reels__head{max-width:1320px;margin:0 auto clamp(20px,3vw,30px);text-align:center}' +
   '.hidi-ad-reels__eyebrow{margin:0 0 6px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:11px;font-weight:600;letter-spacing:.18em;color:#9a6d38;text-transform:uppercase}' +
   '.hidi-ad-reels__title{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,3.4vw,40px);font-weight:400;line-height:1.15;color:#591d20}' +
   '.hidi-ad-reels__title em{font-style:italic;color:#7a3134}' +
-  '.hidi-ad-reels__grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.2vw,26px)}' +
+  '.hidi-ad-reels__grid{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.5vw,20px)}' +
   '.hidi-ad-reel{position:relative;aspect-ratio:9/15;border-radius:16px;overflow:hidden;border:1px solid #dfd2c0;background:#261415;box-shadow:0 16px 34px rgba(89,29,32,.11);transform:translateZ(0)}' +
   '.hidi-ad-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}' +
-  '.hidi-ad-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(44,14,16,.08) 0%,rgba(44,14,16,0) 42%,rgba(44,14,16,.88) 100%);pointer-events:none}' +
-  '.hidi-ad-reel__sound{position:absolute;top:12px;right:12px;z-index:3;width:38px;height:38px;min-width:38px;min-height:38px;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(241,195,110,.45);background:rgba(44,14,16,.64);color:#fff8ef;cursor:pointer;backdrop-filter:blur(6px);transition:background .18s ease}' +
+  '.hidi-ad-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(44,14,16,.08) 0%,rgba(44,14,16,0) 42%,rgba(44,14,16,.9) 100%);pointer-events:none}' +
+  '.hidi-ad-reel__sound{position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;min-width:36px;min-height:36px;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(241,195,110,.45);background:rgba(44,14,16,.64);color:#fff8ef;cursor:pointer;backdrop-filter:blur(6px);transition:background .18s ease}' +
   '.hidi-ad-reel__sound:hover{background:rgba(89,29,32,.88)}' +
-  '.hidi-ad-reel__body{position:absolute;inset:auto 0 0 0;z-index:2;padding:18px 16px;display:grid;gap:6px;text-align:left}' +
-  '.hidi-ad-reel__eyebrow{font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:10.5px;font-weight:700;letter-spacing:.15em;color:#f1c36e;text-transform:uppercase}' +
-  '.hidi-ad-reel__name{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(18px,1.7vw,22px);font-weight:400;line-height:1.2;color:#fff8ef}' +
-  '.hidi-ad-reel__cta{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(255,248,239,.94);color:#591d20 !important;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12px;font-weight:700;text-decoration:none;letter-spacing:.03em;box-shadow:0 4px 14px rgba(24,8,9,.28);transition:transform .16s ease,background .16s ease}' +
+  '.hidi-ad-reel__body{position:absolute;inset:auto 0 0 0;z-index:2;padding:14px 12px;display:grid;gap:5px;text-align:left}' +
+  '.hidi-ad-reel__eyebrow{font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:10px;font-weight:700;letter-spacing:.14em;color:#f1c36e;text-transform:uppercase}' +
+  '.hidi-ad-reel__name{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,1.35vw,19px);font-weight:400;line-height:1.2;color:#fff8ef}' +
+  '.hidi-ad-reel__cta{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;background:rgba(255,248,239,.94);color:#591d20 !important;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:11.5px;font-weight:700;text-decoration:none;letter-spacing:.02em;box-shadow:0 4px 14px rgba(24,8,9,.28);transition:transform .16s ease,background .16s ease;max-width:100%;white-space:nowrap}' +
   '.hidi-ad-reel__cta:hover{background:#f1c36e;transform:translateY(-1px)}' +
-  '@media (max-width:760px){.hidi-ad-reels{padding:24px 0 28px}.hidi-ad-reels__head{padding-inline:16px;margin-bottom:16px}.hidi-ad-reels__grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(74vw,272px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 16px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.hidi-ad-reels__grid::-webkit-scrollbar{display:none}.hidi-ad-reel{scroll-snap-align:center}}@media (max-width:300px){.hidi-ad-reels__grid{grid-auto-columns:minmax(0,calc(100vw - 24px));padding-inline:12px}.hidi-ad-reel__body{padding:12px}.hidi-ad-reel__name{font-size:15px}.hidi-ad-reel__cta{padding:6px 10px;font-size:11px}}@media (prefers-reduced-motion:reduce){.hidi-ad-reel__cta,.hidi-ad-reel__sound{transition:none}}';
+  '@media (max-width:1023px){.hidi-ad-reels{padding:24px 0 28px}.hidi-ad-reels__head{padding-inline:16px;margin-bottom:16px}.hidi-ad-reels__grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(215px,36vw,260px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 16px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.hidi-ad-reels__grid::-webkit-scrollbar{display:none}.hidi-ad-reel{scroll-snap-align:center}}@media (max-width:760px){.hidi-ad-reels__grid{grid-auto-columns:min(72vw,270px)}}@media (max-width:300px){.hidi-ad-reels__grid{grid-auto-columns:minmax(0,calc(100vw - 24px));padding-inline:12px}.hidi-ad-reel__body{padding:11px}.hidi-ad-reel__name{font-size:14.5px}.hidi-ad-reel__cta{padding:6px 10px;font-size:11px}}@media (prefers-reduced-motion:reduce){.hidi-ad-reel__cta,.hidi-ad-reel__sound{transition:none}}';
 
 export const AD_VIDEOS_STOREFRONT_SCRIPT = `<script data-hidi-ad-reels-script="true">(()=>{
 if(window.__hidiAdReelsInit)return;window.__hidiAdReelsInit=true;
@@ -383,7 +400,7 @@ async function loadConfig(){
     const r=await fetch("/api/hidi/landing-media-config",{cache:"no-store"});
     if(!r.ok)return;
     const d=await r.json();
-    if(Array.isArray(d?.adVideos?.items) && d.adVideos.items.length===3){
+    if(Array.isArray(d?.adVideos?.items) && d.adVideos.items.length===5){
       current=d.adVideos.items;
       place();
     }

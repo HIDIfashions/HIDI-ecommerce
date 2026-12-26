@@ -121,6 +121,8 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
   assert.match(landingServerOut, /AD_VIDEOS_KEY/);
   assert.match(landingServerOut, /adVideos: publicAdVideos\(adVideos\)/);
   assert.match(landingServerOut, /\/api\/hidi\/landing-media-ad-videos-publish/);
+  assert.match(landingServerOut, /\/collections\/twin-tales/);
+  assert.match(landingServerOut, /\/collections\/occasional-wear/);
   assert.equal(patchHeroMediaServer(landingServerOut), landingServerOut);
 
   const perfOut = patchPaintPerformanceHero(
