@@ -390,9 +390,8 @@
     grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: 8px;
-    background: color-mix(in srgb, var(--hidi-page-bg, #fbf6f2) 96%, transparent);
+    background: var(--hidi-page-bg, #fbf6f2);
     border-bottom: 1px solid #e3e4df;
-    backdrop-filter: blur(12px);
   }
 
   .mobileFilterSort {
@@ -452,6 +451,15 @@
 
   .mobileProductCount {
     font-size: var(--type-meta);
+  }
+}
+
+@media (max-width: 420px) {
+  .mobileFilterSort {
+    font-size: 12.5px;
+    letter-spacing: .02em;
+    gap: 4px;
+    white-space: nowrap;
   }
 }
 

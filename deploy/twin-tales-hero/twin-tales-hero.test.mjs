@@ -70,6 +70,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
   assert.match(html, /\.media-sequence-controls button\{width:28px !important/);
+  assert.match(html, /@media \(max-width:540px\)\{\.hero--campaign:has\(img\.hero-live-media:not\(\[style\*="visibility: hidden"\]\)\) \.campaign-hero-action\{left:43% !important/);
   assert.match(html, /\/assets\/index-deadbeef12345678\.js/);
   assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
