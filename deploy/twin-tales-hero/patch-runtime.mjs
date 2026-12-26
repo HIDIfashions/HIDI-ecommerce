@@ -281,15 +281,33 @@ export function patchHeroMediaServer(source) {
         '      fitMode: item.fitMode, altText: typeof item.altText === "string" ? item.altText.trim().slice(0, 220) : "" }, imagesOnly) };',
     );
   }
-  if (!code.includes("AD_VIDEOS_KEY") && code.includes("function publicLandingConfig(raw, rangeText = null) {")) {
+  // Remove any previously injected ad-videos helpers/handlers (whether marked or unmarked from initial release)
+  code = code.replace(/\/\* HIDI_AD_VIDEOS_CODE_START \*\/[\s\S]*?\/\* HIDI_AD_VIDEOS_CODE_END \*\/\n?/g, "");
+  code = code.replace(/\nconst AD_VIDEOS_DEFAULTS =[\s\S]*?async function saveAdVideos\([\s\S]*?\n\}\n*(?=\nfunction publicLandingConfig)/g, "\n");
+  code = code.replace(/\/\* HIDI_AD_VIDEOS_HANDLERS_START \*\/[\s\S]*?\/\* HIDI_AD_VIDEOS_HANDLERS_END \*\/\n?/g, "");
+  code = code.replace(/\n\s*if \(pathname === "\/api\/hidi\/landing-media-ad-videos"\)[\s\S]*?\/api\/hidi\/landing-media-ad-videos-restore"[\s\S]*?return true;\n\s*\}\n*(?=\n[ \t]*if \(pathname === "\/api\/hidi\/landing-media-range-text"\))/g, "\n");
+
+  const serverCodeWrapped = `/* HIDI_AD_VIDEOS_CODE_START */\n${AD_VIDEOS_SERVER_CODE}\n/* HIDI_AD_VIDEOS_CODE_END */`;
+  const serverHandlersWrapped = `/* HIDI_AD_VIDEOS_HANDLERS_START */\n${AD_VIDEOS_SERVER_HANDLERS}\n/* HIDI_AD_VIDEOS_HANDLERS_END */`;
+
+  if (code.includes("function publicLandingConfig(raw, rangeText = null, adVideos = null) {")) {
+    code = code.replace(
+      "function publicLandingConfig(raw, rangeText = null, adVideos = null) {",
+      `${serverCodeWrapped}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`,
+    );
+    code = code.replace(
+      /([ \t]*)if \(pathname === "\/api\/hidi\/landing-media-range-text"\) \{/,
+      `${serverHandlersWrapped}\n$1if (pathname === "/api/hidi/landing-media-range-text") {`,
+    );
+  } else if (code.includes("function publicLandingConfig(raw, rangeText = null) {")) {
     const serverUpdates = [
-      ["function publicLandingConfig(raw, rangeText = null) {", `${AD_VIDEOS_SERVER_CODE}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`],
+      ["function publicLandingConfig(raw, rangeText = null) {", `${serverCodeWrapped}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`],
       ["rangeText: publicRangeText(rangeText),", "rangeText: publicRangeText(rangeText),\n    adVideos: publicAdVideos(adVideos),"],
       [
         "const [media,text]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY)]);\n        value = publicLandingConfig(media,text);",
         "const [media,text,adVideos]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY),storageGetJson(AD_VIDEOS_KEY)]);\n        value = publicLandingConfig(media,text,adVideos);",
       ],
-      ['if (pathname === "/api/hidi/landing-media-range-text") {', `${AD_VIDEOS_SERVER_HANDLERS}\n      if (pathname === "/api/hidi/landing-media-range-text") {`],
+      ['if (pathname === "/api/hidi/landing-media-range-text") {', `${serverHandlersWrapped}\n      if (pathname === "/api/hidi/landing-media-range-text") {`],
     ];
     for (const [anchor, replacement] of serverUpdates) {
       if (!code.includes(anchor)) {
@@ -327,22 +345,29 @@ export function patchLandingAdminHtml(source) {
   if (html.includes(previewMobileLine)) {
     html = html.replaceAll(previewMobileLine, "const deviceAsset=asset;");
   }
-  if (!html.includes('id="adVideosEditor"')) {
-    if (html.includes("</style>")) {
-      html = html.replace("</style>", `${AD_VIDEOS_ADMIN_CSS}\n</style>`);
-    }
-    if (html.includes('<div class="work-grid">')) {
-      html = html.replace('<div class="work-grid">', `${AD_VIDEOS_ADMIN_HTML}\n<div class="work-grid">`);
-    }
-    if (html.includes("function updateCurrent(current)")) {
-      html = html.replace("function updateCurrent(current)", `${AD_VIDEOS_ADMIN_JS}\nfunction updateCurrent(current)`);
-    }
-    if (html.includes("loadRangeText().catch(")) {
-      html = html.replace(
-        "loadRangeText().catch(",
-        "loadAdVideos().catch(error=>adVideosSay(error.message,true));\n  loadRangeText().catch(",
-      );
-    }
+  // Strip any previously injected ad-videos CSS/HTML/JS before re-injecting current version cleanly
+  html = html.replace(/\/\* HIDI_AD_VIDEOS_CSS_START \*\/[\s\S]*?\/\* HIDI_AD_VIDEOS_CSS_END \*\/\n?/g, "");
+  html = html.replace(/\n\.ad-videos-card\{[\s\S]*?\.ad-video-upload-progress\{[^\n]+\}\n*(?=\n<\/style>)/g, "");
+  html = html.replace(/<!-- HIDI_AD_VIDEOS_HTML_START -->[\s\S]*?<!-- HIDI_AD_VIDEOS_HTML_END -->\n?/g, "");
+  html = html.replace(/<details class="card ad-videos-card" id="adVideosEditor"[\s\S]*?<\/details>\n*/g, "");
+  html = html.replace(/\/\* HIDI_AD_VIDEOS_JS_START \*\/[\s\S]*?\/\* HIDI_AD_VIDEOS_JS_END \*\/\n?/g, "");
+  html = html.replace(/\nconst adVideosDefaults =[\s\S]*?\$\("adVideosRestore"\)\.onclick\s*=[^\n]+;\n*(?=\nfunction updateCurrent\(current\))/g, "\n");
+  html = html.replace(/[ \t]*loadAdVideos\(\)\.catch\(error=>adVideosSay\(error\.message,true\)\);\n?/g, "");
+
+  if (html.includes("</style>")) {
+    html = html.replace("</style>", `/* HIDI_AD_VIDEOS_CSS_START */\n${AD_VIDEOS_ADMIN_CSS}\n/* HIDI_AD_VIDEOS_CSS_END */\n</style>`);
+  }
+  if (html.includes('<div class="work-grid">')) {
+    html = html.replace('<div class="work-grid">', `<!-- HIDI_AD_VIDEOS_HTML_START -->\n${AD_VIDEOS_ADMIN_HTML}\n<!-- HIDI_AD_VIDEOS_HTML_END -->\n<div class="work-grid">`);
+  }
+  if (html.includes("function updateCurrent(current)")) {
+    html = html.replace("function updateCurrent(current)", `/* HIDI_AD_VIDEOS_JS_START */\n${AD_VIDEOS_ADMIN_JS}\n/* HIDI_AD_VIDEOS_JS_END */\nfunction updateCurrent(current)`);
+  }
+  if (html.includes("loadRangeText().catch(")) {
+    html = html.replace(
+      /([ \t]*)loadRangeText\(\)\.catch\(/,
+      "$1loadAdVideos().catch(error=>adVideosSay(error.message,true));\n$1loadRangeText().catch(",
+    );
   }
   return html;
 }
