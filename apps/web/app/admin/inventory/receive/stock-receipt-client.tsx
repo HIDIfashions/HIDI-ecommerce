@@ -341,9 +341,9 @@ function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, o
     <label><span>Unit cost ₹</span><input type="number" min="0" step="0.01" value={line.unitCostRupees} onChange={(event) => onChange(line.variantId, "unitCostRupees", event.target.value)} /></label>
     <div className={styles.photoControl}>
       <label className={styles.fileButton} aria-disabled={busy}>
-        {uploading ? "Uploading photos…" : line.photoCount ? `Add photos (${line.photoCount})` : "Add SKU photos"}
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy}
-          aria-label={`Add photos for ${line.sku}`}
+        {uploading ? "Uploading media…" : line.photoCount ? `Add photos / videos (${line.photoCount})` : "Add SKU photos / videos"}
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" disabled={busy}
+          aria-label={`Add photos or videos for ${line.sku}`}
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
@@ -351,7 +351,7 @@ function ReceiptLineRow({ line, busy, uploading, progress, onChange, onRemove, o
           }} />
       </label>
       <label className={styles.check}><input type="checkbox" checked={applyToColor} disabled={busy} onChange={(event) => setApplyToColor(event.target.checked)} /> Use for all {line.color} sizes</label>
-      <small style={{ display: "block", lineHeight: 1.4 }} role="status" aria-live="polite">{uploading ? progress : "Select up to 8 photos · max 12 MB each. Selection starts upload."}</small>
+      <small style={{ display: "block", lineHeight: 1.4 }} role="status" aria-live="polite">{uploading ? progress : "Select up to 8 photos or videos (photos 12 MB max, MP4/WebM videos 64 MB max)."}</small>
     </div>
     <button type="button" className={styles.remove} disabled={busy} onClick={onRemove} aria-label={`Remove ${line.sku}`}>×</button>
   </article>;

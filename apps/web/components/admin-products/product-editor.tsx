@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import { productApi } from "@/lib/admin-products-client";
 import { money, productSlug, receiveVariants, rupees, rupeesToPaise } from "@/lib/admin-products-contract";
 import type { ProductOptions, ProductRecord, ProductState, ProductVariant, ReceiveVariant } from "@/lib/admin-products-contract";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import styles from "./products.module.css";
 import { uploadSkuPhotoBatch } from "@/lib/sku-photo-batch";
 
@@ -232,29 +233,31 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       try {
         const result = await uploadSkuPhotoBatch({
           variantId: variant.id, files, applyToColor,
-          onProgress: ({ current, total }) => setMessage(`Uploading photo ${current} of ${total}…`),
+          onProgress: ({ current, total }) => setMessage(`Uploading file ${current} of ${total}…`),
         });
         uploaded = result.uploaded;
       } catch (error) {
-        failure = error instanceof Error ? error : new Error("Unable to upload photos.");
+        failure = error instanceof Error ? error : new Error("Unable to upload photos or videos.");
       }
       setMessage(null);
       try {
         accept(await productApi<ProductRecord>(`/${encodeURIComponent(productId)}`));
       } catch {
-        const saved = failure ? failure.message : `${uploaded} photos confirmed saved.`;
-        throw new Error(`${saved} The photo list could not refresh. Reload the product before uploading again.`);
+        const saved = failure ? failure.message : `${uploaded} files confirmed saved.`;
+        throw new Error(`${saved} The media list could not refresh. Reload the product before uploading again.`);
       }
       if (failure) throw failure;
-      setMessage(`${uploaded} photo${uploaded === 1 ? "" : "s"} attached ${applyToColor ? `to all existing ${variant.color} sizes` : `to ${variant.sku}`}.`);
+      setMessage(`${uploaded} file${uploaded === 1 ? "" : "s"} attached ${applyToColor ? `to all existing ${variant.color} sizes` : `to ${variant.sku}`}.`);
     });
   }
 
   function removePhoto(variant: ProductVariant, photo: ProductVariant["images"][number]) {
     if (!product || pending || busy) return;
+    const isVideo = isProductVideoUrl(photo.url);
+    const mediaLabel = isVideo ? "video" : "photo";
     const applyToColor = photoForColor;
     const scope = applyToColor ? `all existing ${variant.color} sizes` : variant.sku;
-    if (!window.confirm(`Remove this photo from ${scope}? This removes it from the HIDI product gallery.`)) return;
+    if (!window.confirm(`Remove this ${mediaLabel} from ${scope}? This removes it from the HIDI product gallery.`)) return;
 
     const productId = product.id;
     void run(async () => {
@@ -269,11 +272,11 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         const detail = Array.isArray(body?.message) ? body.message.join(". ") : body?.message;
-        throw new Error(typeof detail === "string" ? detail : "Unable to remove photo.");
+        throw new Error(typeof detail === "string" ? detail : `Unable to remove ${mediaLabel}.`);
       }
 
       accept(await productApi<ProductRecord>(`/${encodeURIComponent(productId)}`));
-      setMessage(`Photo removed from ${scope}.`);
+      setMessage(`${isVideo ? "Video" : "Photo"} removed from ${scope}.`);
     });
   }
 
@@ -305,12 +308,18 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
 
     {product && <>
       <section className={styles.card}>
-        <div className={styles.sectionTitle}><span>02</span><div><h2>SKUs, HIDI Fit & photography</h2><p>{product.variants.length} SKUs · {product.variants.reduce((n, v) => n + (v.inventory?.onHand ?? 0), 0)} pieces on hand. Add quantities only through Receive Stock.</p></div></div>
-        <label className={styles.inlineCheck}><input type="checkbox" checked={photoForColor} onChange={e => setPhotoForColor(e.target.checked)} disabled={busy || pending} /> Apply photo changes (add or remove) to all existing sizes of that colour</label>
-        <p className={styles.notice}>Select up to 8 photos at a time, no fixed file-size cap. Choosing files starts the upload. Uploads are saved separately from stock receipts. Keep this page open until the batch finishes.</p>
-        {pending && <p className={styles.notice}>Save or cancel your pending edits before uploading photos, publishing or returning SKUs to a receipt.</p>}
-        <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>SKU / colour / size</th><th>Selling / MRP</th><th>Stock</th><th>Photos</th><th>Actions</th></tr></thead><tbody>
-          {product.variants.map(v => <tr key={v.id}><td><strong>{v.color} / {v.size}</strong><small>{v.sku}</small><span className={styles.smallBadge}>{v.active ? "Enabled" : "Disabled"}</span>{[v.bustMm, v.waistMm, v.hipMm, v.shoulderMm, v.sleeveLengthMm, v.garmentLengthMm].some(value => value != null) && <span className={styles.smallBadge}> · HIDI Fit ready</span>}</td><td>{money(v.pricePaise)}<small>MRP {money(v.mrpPaise)}</small></td><td>{v.inventory?.onHand ?? 0} on hand<small>{v.inventory?.reserved ?? 0} reserved</small></td><td><div className={styles.thumbnails}>{v.images.length ? v.images.map(photo => <span className={styles.photoThumb} key={photo.id}><img src={photo.url} alt={photo.alt || `${v.color} ${v.size}`} loading="lazy" /><button type="button" className={styles.photoRemove} disabled={busy || pending} onClick={() => removePhoto(v, photo)} aria-label={`Remove photo from ${photoForColor ? `all ${v.color} sizes` : v.sku}`} title="Remove photo">×</button></span>) : <small>No photos</small>}</div><small>{v.images.length} photo{v.images.length === 1 ? "" : "s"}</small></td><td><div className={styles.rowActions}><button type="button" disabled={busy || pending} onClick={() => setEditing({
+        <div className={styles.sectionTitle}><span>02</span><div><h2>SKUs, HIDI Fit, photos &amp; videos</h2><p>{product.variants.length} SKUs · {product.variants.reduce((n, v) => n + (v.inventory?.onHand ?? 0), 0)} pieces on hand. Add quantities only through Receive Stock.</p></div></div>
+        <label className={styles.inlineCheck}><input type="checkbox" checked={photoForColor} onChange={e => setPhotoForColor(e.target.checked)} disabled={busy || pending} /> Apply photo or video changes (add or remove) to all existing sizes of that colour</label>
+        <p className={styles.notice}>Select up to 8 photos or videos at a time (photos up to 12 MB, MP4/WebM videos up to 64 MB each). Choosing files starts the upload. Uploads are saved separately from stock receipts. Keep this page open until the batch finishes.</p>
+        {pending && <p className={styles.notice}>Save or cancel your pending edits before uploading media, publishing or returning SKUs to a receipt.</p>}
+        <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>SKU / colour / size</th><th>Selling / MRP</th><th>Stock</th><th>Photos &amp; videos</th><th>Actions</th></tr></thead><tbody>
+          {product.variants.map(v => {
+            const photoCount = v.images.filter(img => !isProductVideoUrl(img.url)).length;
+            const videoCount = v.images.length - photoCount;
+            return <tr key={v.id}><td><strong>{v.color} / {v.size}</strong><small>{v.sku}</small><span className={styles.smallBadge}>{v.active ? "Enabled" : "Disabled"}</span>{[v.bustMm, v.waistMm, v.hipMm, v.shoulderMm, v.sleeveLengthMm, v.garmentLengthMm].some(value => value != null) && <span className={styles.smallBadge}> · HIDI Fit ready</span>}</td><td>{money(v.pricePaise)}<small>MRP {money(v.mrpPaise)}</small></td><td>{v.inventory?.onHand ?? 0} on hand<small>{v.inventory?.reserved ?? 0} reserved</small></td><td><div className={styles.thumbnails}>{v.images.length ? v.images.map(photo => {
+              const isVideo = isProductVideoUrl(photo.url);
+              return <span className={styles.photoThumb} key={photo.id}>{isVideo ? <><video src={photo.url} muted playsInline preload="metadata" /><span className={styles.videoBadge} aria-hidden="true">VIDEO</span></> : <img src={photo.url} alt={photo.alt || `${v.color} ${v.size}`} loading="lazy" />}<button type="button" className={styles.photoRemove} disabled={busy || pending} onClick={() => removePhoto(v, photo)} aria-label={`Remove ${isVideo ? "video" : "photo"} from ${photoForColor ? `all ${v.color} sizes` : v.sku}`} title={isVideo ? "Remove video" : "Remove photo"}>×</button></span>;
+            }) : <small>No media</small>}</div><small>{photoCount} photo{photoCount === 1 ? "" : "s"}{videoCount ? ` · ${videoCount} video${videoCount === 1 ? "" : "s"}` : ""}</small></td><td><div className={styles.rowActions}><button type="button" disabled={busy || pending} onClick={() => setEditing({
   variant: v,
   price: rupees(v.pricePaise),
   mrp: rupees(v.mrpPaise),
@@ -322,7 +331,8 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
   shoulder: measurementCm(v.shoulderMm),
   sleeveLength: measurementCm(v.sleeveLengthMm),
   garmentLength: measurementCm(v.garmentLengthMm),
-})}>Edit SKU</button><label className={styles.fileButton} aria-disabled={busy || pending}>Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy || pending} onChange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; if (files.length) upload(v, files); }} /></label></div></td></tr>)}
+})}>Edit SKU</button><label className={styles.fileButton} aria-disabled={busy || pending}>Add photos / videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" disabled={busy || pending} onChange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; if (files.length) upload(v, files); }} /></label></div></td></tr>;
+          })}
         </tbody></table></div>
         {editing && <form onSubmit={saveVariant} className={styles.variantEdit}><h3>Edit {editing.variant.color} / {editing.variant.size}</h3><p>SKU, colour, size and stock remain unchanged.</p><fieldset disabled={busy} className={styles.fieldset}><div className={styles.grid}>
           <label>Selling price ₹<input required inputMode="decimal" value={editing.price} onChange={e => setEditing({ ...editing, price: e.target.value })} /></label><label>MRP ₹<input required inputMode="decimal" value={editing.mrp} onChange={e => setEditing({ ...editing, mrp: e.target.value })} /></label><label>Weight (grams)<input inputMode="numeric" value={editing.weight} onChange={e => setEditing({ ...editing, weight: e.target.value })} /></label><label className={styles.inlineCheck}><input type="checkbox" checked={editing.active} onChange={e => setEditing({ ...editing, active: e.target.checked })} />SKU enabled</label>

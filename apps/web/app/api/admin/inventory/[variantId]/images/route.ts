@@ -7,7 +7,9 @@ import { adminApiHeaders, isAdminRequest } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
 const DEFAULT_R2_BUCKET = "hidi-product-media-prod";
 
 type R2UploadResult = {
@@ -91,6 +93,8 @@ function imageExtension(mimeType: string) {
     "image/png": "png",
     "image/webp": "webp",
     "image/avif": "avif",
+    "video/mp4": "mp4",
+    "video/webm": "webm",
   } as Record<string, string>)[mimeType] ?? "jpg";
 }
 
@@ -187,12 +191,14 @@ export async function POST(
 
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File)) return NextResponse.json({ message: "Choose an image file" }, { status: 400 });
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      return NextResponse.json({ message: "Use a JPEG, PNG, WebP or AVIF image" }, { status: 400 });
+    if (!(file instanceof File)) return NextResponse.json({ message: "Choose a photo or video file" }, { status: 400 });
+    const isVideo = ALLOWED_VIDEO_TYPES.has(file.type);
+    if (!ALLOWED_IMAGE_TYPES.has(file.type) && !isVideo) {
+      return NextResponse.json({ message: "Use a JPEG, PNG, WebP or AVIF image, or MP4/WebM video" }, { status: 400 });
     }
-    if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
-      return NextResponse.json({ message: "Image must be no larger than 12 MB" }, { status: 400 });
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (file.size < 1 || file.size > maxBytes) {
+      return NextResponse.json({ message: isVideo ? "Video must be no larger than 64 MB" : "Image must be no larger than 12 MB" }, { status: 400 });
     }
 
     let uploadKey: string | undefined;

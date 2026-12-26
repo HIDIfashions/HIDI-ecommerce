@@ -17,6 +17,7 @@ import {
   type ProductVariantSelection,
 } from "@/lib/product-sharing";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { BROWSER_API_URL } from "@/lib/browser-api";
 import styles from "./product-contact-actions.module.css";
 
@@ -46,7 +47,7 @@ export function ProductContactActions({ product }: { product: ApiProduct }) {
   const availableColors = useMemo(() => Array.from(new Set(snapshot.variants.map((variant) => variant.color))), [snapshot]);
   const colorVariants = snapshot.variants.filter((variant) => variant.color === color);
   const selected = snapshot.variants.find((variant) => variant.id === variantId);
-  const image = snapshot.images?.[0];
+  const image = snapshot.images?.find((entry) => entry.url && !isProductVideoUrl(entry.url));
   const configured = Boolean(configuredWhatsAppNumber());
   const unitPrice = selected?.pricePaise ?? snapshot.minPricePaise;
 

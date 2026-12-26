@@ -10,6 +10,7 @@ import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, validColourHex, variantsForColour } from "@/lib/product-card-utils";
 import { getWishlistItems, removeWishlistSlug, saveWishlistItem, WISHLIST_EVENT } from "@/lib/wishlist";
 import { ProductCardMedia } from "./product-card-media";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { getProductCardVideos } from "@/lib/product-card-videos";
 import { configuredWhatsAppNumber, shareProduct } from "@/lib/product-sharing";
 import { WhatsAppIcon } from "./whatsapp-icon";
@@ -57,7 +58,19 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
       })
       .sort((a, b) => a.position - b.position);
   })();
-  const cardImages = colourImages.length ? colourImages : product.images;
+  const allCardMedia = colourImages.length ? colourImages : product.images;
+  const cardImages = allCardMedia.filter((entry) => !isProductVideoUrl(entry.url));
+  const videoPoster = cardImages[0]?.url ?? product.images.find((entry) => !isProductVideoUrl(entry.url))?.url;
+  const uploadedVideos = allCardMedia
+    .filter((entry) => isProductVideoUrl(entry.url))
+    .map((entry, idx) => ({
+      id: entry.id,
+      url: entry.url,
+      poster: videoPoster,
+      label: entry.alt?.trim() || `${product.name} — video ${idx + 1}`,
+      position: entry.position,
+    }));
+  const cardVideos = [...uploadedVideos, ...getProductCardVideos(product.slug)];
   const canBuy = product.inStock && variants.some((entry) => entry.available > 0);
   const soldOut = !product.inStock || !product.variants.some((entry) => entry.available > 0);
   const busy = phase === "adding" || buying;
@@ -231,7 +244,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
       <ProductCardMedia
         name={product.name}
         images={cardImages ?? []}
-        videos={getProductCardVideos(product.slug)}
+        videos={cardVideos}
         soldOut={soldOut}
         href={href}
         priority={priorityMedia}

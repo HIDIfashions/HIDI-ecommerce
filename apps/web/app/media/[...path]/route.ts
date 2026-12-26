@@ -4,22 +4,76 @@ import { productMediaContainer } from "@/lib/azure-blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"]);
 
-// This route exposes only product images. Documents and migration exports use separate private containers.
+function parseByteRange(header: string | null, total: number): { start: number; end: number } | null {
+  if (!header || total <= 0) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if (!match) return null;
+  const [, rawStart, rawEnd] = match;
+  if (!rawStart && !rawEnd) return null;
+  let start = 0;
+  let end = total - 1;
+  if (!rawStart) {
+    const suffix = Number(rawEnd);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return null;
+    start = Math.max(0, total - suffix);
+  } else {
+    start = Number(rawStart);
+    end = rawEnd ? Math.min(total - 1, Number(rawEnd)) : total - 1;
+  }
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end || start >= total) {
+    return null;
+  }
+  return { start, end };
+}
+
+// Exposes product images and product videos stored under products/*.
 export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  if (path[0] !== "products" || path.some(p => !/^[a-zA-Z0-9_-]+(?:\.(?:jpg|jpeg|png|webp|avif))?$/.test(p))) {
+  if (path[0] !== "products" || path.some(p => !/^[a-zA-Z0-9_-]+(?:\.(?:jpg|jpeg|png|webp|avif|mp4|webm))?$/.test(p))) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   try {
-    const result = await productMediaContainer().getBlobClient(path.join("/")).download();
+    const blob = productMediaContainer().getBlobClient(path.join("/"));
+    const rangeHeader = request.headers.get("range");
+    if (rangeHeader) {
+      const props = await blob.getProperties();
+      const total = props.contentLength ?? 0;
+      const contentType = props.contentType ?? "";
+      if (!TYPES.has(contentType)) {
+        return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+      const range = parseByteRange(rangeHeader, total);
+      if (!range) {
+        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}`, "Accept-Ranges": "bytes" } });
+      }
+      const count = range.end - range.start + 1;
+      const result = await blob.download(range.start, count);
+      if (!result.readableStreamBody) {
+        return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+      const headers = new Headers({
+        "Content-Type": contentType,
+        "Content-Length": String(count),
+        "Content-Range": `bytes ${range.start}-${range.end}/${total}`,
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+      });
+      if (props.etag) headers.set("ETag", props.etag);
+      if (props.lastModified) headers.set("Last-Modified", props.lastModified.toUTCString());
+      return new Response(Readable.toWeb(result.readableStreamBody as Readable) as ReadableStream, { status: 206, headers });
+    }
+
+    const result = await blob.download();
     if (!result.readableStreamBody || !TYPES.has(result.contentType ?? "")) {
       (result.readableStreamBody as Readable | undefined)?.destroy();
       return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     const headers = new Headers({
       "Content-Type": result.contentType!,
+      "Accept-Ranges": "bytes",
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     });

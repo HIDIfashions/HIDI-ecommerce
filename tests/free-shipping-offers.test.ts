@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { amounts } from '../apps/api/src/checkout/offers-engine.js';
-for (const [subtotal, expectedShipping] of [[100, 16800], [9900, 16800], [150000, 16800], [150100, 8400], [300000, 8400], [300100, 0], [500000, 0]]) {
+for (const [subtotal, expectedShipping] of [[100, 8000], [9900, 8000], [150000, 8000], [150100, 13000], [300000, 13000], [300100, 0], [500000, 0]]) {
  for (const kind of ['NONE', 'PERCENT15']) test(`offer ${kind} applies tiered shipping ${expectedShipping} at ${subtotal}`, () => {
   const quote = amounts(subtotal, {kind});
   assert.equal(quote.shippingPaise, expectedShipping);

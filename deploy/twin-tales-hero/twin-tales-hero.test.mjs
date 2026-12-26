@@ -44,6 +44,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
   assert.match(html, /padding-top:calc\(var\(--header-height,88px\) \+ 38px\)/);
   assert.match(html, /data-hidi-top-marquee="true"/);
+  assert.match(html, /Free Delivery on Orders Above ₹3,000/);
   assert.match(html, /data-hidi-ad-reels-script="true"/);
   assert.match(html, /\.hidi-ad-reels\{/);
   assert.match(html, /WELCOME250/);
