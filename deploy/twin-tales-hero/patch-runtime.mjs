@@ -12,6 +12,7 @@ import {
   AD_VIDEOS_STOREFRONT_SCRIPT,
 } from "./ad-videos.mjs";
 import { CUSTOMER_REVIEWS_CSS, CUSTOMER_REVIEWS_SCRIPT } from "./customer-reviews.mjs";
+import { OFFER_POPUP_CSS, OFFER_POPUP_SCRIPT } from "./offer-popup.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SINGLE_IMAGE_HERO_MJS = readFileSync(
@@ -99,6 +100,8 @@ export const RESPONSIVE_HERO_CSS =
   '#meet-hidi .portrait-gallery__preview:focus-visible,#meet-hidi .portrait-gallery__shop:focus-visible,#meet-hidi .portrait-gallery__pause:focus-visible{outline-color:#591d20 !important}' +
   AD_VIDEOS_STOREFRONT_CSS +
   CUSTOMER_REVIEWS_CSS +
+  OFFER_POPUP_CSS +
+  '.footer-app-download,.store-icon--play,.store-icons-divider{display:none !important;visibility:hidden !important;pointer-events:none !important}' +
   '.hidi-wa-float{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:950;width:56px;height:56px;border-radius:50%;background:#25D366;color:#ffffff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.24);text-decoration:none;transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}' +
   '.hidi-wa-float:hover{background:#1ebe5d;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.28)}' +
   '.hidi-wa-float:focus-visible{outline:2px solid #ffffff;outline-offset:2px}' +
@@ -213,6 +216,21 @@ export function patchLandingBundle(source) {
   code = code.replace(/\/brand\/hidi-logo-header-compact\.png(?:\?v=[A-Za-z0-9_-]+)?/g, "/brand/hidi-logo-header-compact.png?v=20261224d");
   code = code.replaceAll('width:"265",height:"139"', 'width:"265",height:"122"');
 
+  // 7. Disable Play Store / Get the App download options across footer, drawer, and dialog handler.
+  code = code.replace(
+    /[A-Za-z_$][\w$]*\.jsxs\("button",\{className:"footer-app-download"[\s\S]*?"Get the App"\}\)\]\}\)/g,
+    "null",
+  );
+  code = code.replace(
+    /[A-Za-z_$][\w$]*\.jsxs\("button",\{type:"button",onClick:[A-Za-z_$][\w$]*,children:\[[A-Za-z_$][\w$]*\.jsx\([^)]+\)," Get the HIDI app"\]\}\)/g,
+    "null",
+  );
+  code = code.replace(
+    /[A-Za-z_$][\w$]*\.jsxs\("button",\{type:"button",className:"button button--header button--small",onClick:[A-Za-z_$][\w$]*,children:\[[A-Za-z_$][\w$]*\.jsx\([^)]+\)," Get App"\]\}\)/g,
+    "null",
+  );
+  code = code.replace(/openApp:\(\)=>[A-Za-z_$][\w$]*\(\{type:"app"\}\)/g, "openApp:()=>{}");
+
   return code;
 }
 
@@ -277,11 +295,13 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   if (oldBundlePath && newBundlePath && oldBundlePath !== newBundlePath) {
     out = out.replaceAll(oldBundlePath, newBundlePath);
   }
+  out = out.replace(/<button\b[^>]*class="[^"]*footer-app-download[^"]*"[\s\S]*?<\/button>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-ad-reels-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-customer-reviews-script=["']true["'][\s\S]*?<\/script>/gi, "");
+  out = out.replace(/<script\b[^>]*data-hidi-offer-popup-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<a\b[^>]*data-hidi-whatsapp-float=["']true["'][\s\S]*?<\/a>/gi, "");
   if (/<\/body>/i.test(out)) {
-    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}</body>`);
+    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}</body>`);
   }
   return out;
 }
