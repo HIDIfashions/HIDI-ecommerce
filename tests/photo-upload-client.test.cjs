@@ -29,6 +29,11 @@ test("single-SKU selection accepts large photos and rejects invalid sizes before
   assert.equal(batch.MAX_PHOTO_BYTES,Number.MAX_SAFE_INTEGER);
   for(const type of ["image/jpeg","image/png","image/webp","image/avif"])
     for (const size of [1,max,max+1,100*1024*1024,3*1024*1024*1024]) batch.validatePhotoSelection([{name:"photo",size,type}]);
+  batch.validatePhotoSelection([
+    {name:"look-1.jpg",size:1024,type:"image/jpeg"},
+    {name:"walk-1.mp4",size:20*1024*1024,type:"video/mp4"},
+    {name:"detail-2.webm",size:15*1024*1024,type:"video/webm"},
+  ]);
   for(const size of [0,-1,NaN,Infinity,1.5])
     assert.throws(()=>batch.validatePhotoSelection([{name:"first",size:1,type:"image/jpeg"},{name:"second",size,type:"image/jpeg"}]),/valid non-empty photo/);
   assert.throws(()=>batch.validatePhotoSelection(Array.from({length:9},()=>({name:"photo",size:1,type:"image/jpeg"}))),/up to 8 photos/);

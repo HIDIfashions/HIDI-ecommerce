@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { canOptimizeProductImage, productImageSource } from "@/lib/product-image";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Play, Plus, X } from "lucide-react";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { CatalogImage } from "./catalog-image";
 import styles from "./product-gallery.module.css";
 import { reviewedPortraitPhoto } from "@/lib/product-photo-framing.mjs";
@@ -31,6 +32,9 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
   const selected = selectedIndex === null ? null : images[selectedIndex];
+  const firstPhotoUrl = images.find((image) => image.url && !isProductVideoUrl(image.url))?.url;
+  const activeIsVideo = isProductVideoUrl(images[activeIndex]?.url);
+  const selectedIsVideo = selected ? isProductVideoUrl(selected.url) : false;
 
   function open(index: number, opener?: HTMLButtonElement | null) {
     if (!images[index]?.url) return;
@@ -86,8 +90,8 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
       }
       if (event.key === "ArrowLeft") previous();
       if (event.key === "ArrowRight") next();
-      if (event.key === "+" || event.key === "=") zoomIn();
-      if (event.key === "-") zoomOut();
+      if (!selectedIsVideo && (event.key === "+" || event.key === "=")) zoomIn();
+      if (!selectedIsVideo && event.key === "-") zoomOut();
       trapFocus(event, dialogRef.current);
     }
 
@@ -122,13 +126,90 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
   return (
     <>
       <div ref={galleryRef} className={styles.galleryLayout}>
-      <div className={styles.thumbnails} role="group" aria-label="Product photographs">
-        {images.map((image, index) => <button key={image.id ?? index} type="button" aria-label={`View product image ${index + 1}`} aria-pressed={activeIndex === index} onClick={() => setActiveIndex(index)}>
-          <CatalogImage src={image.url} alt={image.alt || productName} sizes="72px" />
-        </button>)}
+      <div className={styles.thumbnails} role="group" aria-label="Product photographs and videos">
+        {images.map((image, index) => {
+          const isVideo = isProductVideoUrl(image.url);
+          return <button key={image.id ?? index} type="button" aria-label={isVideo ? `View product video ${index + 1}` : `View product image ${index + 1}`} aria-pressed={activeIndex === index} onClick={() => setActiveIndex(index)}>
+            {isVideo ? (
+              <span className={styles.videoThumb}>
+                <video src={image.url} muted playsInline preload="metadata" poster={firstPhotoUrl} aria-hidden="true" />
+                <span className={styles.videoThumbPlay} aria-hidden="true"><Play size={14} fill="currentColor" /></span>
+              </span>
+            ) : (
+              <CatalogImage src={image.url} alt={image.alt || productName} sizes="72px" />
+            )}
+          </button>;
+        })}
       </div>
       <div className={`pdp-gallery ${styles.gallery}`}>
-        {images.map((image, index) => (
+        {images.map((image, index) => isProductVideoUrl(image.url) ? (
+          <div
+            key={image.id ?? `${image.url}-${index}`}
+            className={`pdp-image product-art ${styles.videoStage} ${index === activeIndex ? styles.activeImage : styles.hiddenImage}`}
+            style={{
+              position: "relative",
+              background: "#16100e",
+              padding: 0,
+              margin: 0,
+              width: "100%",
+              overflow: "hidden",
+            }}
+          >
+            <video
+              src={image.url}
+              poster={firstPhotoUrl}
+              controls
+              muted
+              playsInline
+              loop
+              preload="metadata"
+              aria-label={image.alt || `${productName} video ${index + 1}`}
+              className={styles.stageVideo}
+            />
+            <span
+              className={styles.galleryCounter}
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: 14,
+                top: 14,
+                zIndex: 3,
+                padding: "6px 8px",
+                background: "var(--hidi-page-bg, #fbf6f2)",
+                color: "#42352c",
+                fontSize: 9,
+                letterSpacing: ".12em",
+                textTransform: "uppercase",
+              }}
+            >
+              {String(index + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              onClick={(event) => open(index, event.currentTarget)}
+              aria-label={`Expand ${image.alt || `${productName} video ${index + 1}`}`}
+              title="Expand video"
+              style={{
+                position: "absolute",
+                right: 14,
+                top: 14,
+                zIndex: 3,
+                width: 38,
+                height: 38,
+                borderRadius: "50%",
+                border: 0,
+                display: "grid",
+                placeItems: "center",
+                cursor: "pointer",
+                background: "var(--hidi-page-bg, #fbf6f2)",
+                color: "#4a1719",
+                boxShadow: "0 2px 12px rgba(0,0,0,.18)",
+              }}
+            >
+              <Plus size={18} />
+            </button>
+          </div>
+        ) : (
           <button
             key={image.id ?? `${image.url}-${index}`}
             type="button"
@@ -200,7 +281,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
           </button>
         ))}
       </div>
-      <p className={styles.galleryHint}>{activeIndex + 1} / {images.length} <span>Tap image to zoom</span></p>
+      <p className={styles.galleryHint}>{activeIndex + 1} / {images.length} <span>{activeIsVideo ? "Tap play to watch" : "Tap image to zoom"}</span></p>
       </div>
 
       {selected && selectedIndex !== null ? (
@@ -209,51 +290,70 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
           role="dialog"
           aria-modal="true"
           tabIndex={-1}
-          aria-label={`${productName} detailed image viewer`}
+          aria-label={selectedIsVideo ? `${productName} video viewer` : `${productName} detailed image viewer`}
           className={styles.dialog}
           onClick={(event) => {
             if (event.target === event.currentTarget) close();
           }}
         >
-          <div className={styles.topBar}>
-            <button type="button" className={styles.zoomButton} onClick={zoomOut} disabled={zoom <= 1} aria-label="Zoom out">
-              <Minus size={18} />
-            </button>
-            <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
-            <button type="button" className={styles.zoomButton} onClick={zoomIn} disabled={zoom >= 4.2} aria-label="Zoom in">
-              <Plus size={18} />
-            </button>
-          </div>
+          {!selectedIsVideo && (
+            <div className={styles.topBar}>
+              <button type="button" className={styles.zoomButton} onClick={zoomOut} disabled={zoom <= 1} aria-label="Zoom out">
+                <Minus size={18} />
+              </button>
+              <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
+              <button type="button" className={styles.zoomButton} onClick={zoomIn} disabled={zoom >= 4.2} aria-label="Zoom in">
+                <Plus size={18} />
+              </button>
+            </div>
+          )}
 
-          <div
-            className={`${styles.viewport} ${dragging ? styles.viewportDragging : ""}`}
-            {...handlers}
-            title={zoom > 1 ? "Drag to inspect stitching details" : "Double-click or use + to zoom"}
-          >
-            <div
-              className={styles.zoomLayer}
-              style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
-            >
-              <Image
-                src={productImageSource(selected.url)}
-                unoptimized={!canOptimizeProductImage(productImageSource(selected.url))}
-                alt={selected.alt || `${productName} enlarged image`}
-                fill
-                priority
-                sizes="100vw"
-                className={styles.image}
+          {selectedIsVideo ? (
+            <div className={styles.videoModalViewport}>
+              <video
+                key={selected.url}
+                src={selected.url}
+                poster={firstPhotoUrl}
+                controls
+                autoPlay
+                muted
+                playsInline
+                loop
+                className={styles.videoModal}
+                aria-label={selected.alt || `${productName} video`}
               />
             </div>
-          </div>
+          ) : (
+            <div
+              className={`${styles.viewport} ${dragging ? styles.viewportDragging : ""}`}
+              {...handlers}
+              title={zoom > 1 ? "Drag to inspect stitching details" : "Double-click or use + to zoom"}
+            >
+              <div
+                className={styles.zoomLayer}
+                style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
+              >
+                <Image
+                  src={productImageSource(selected.url)}
+                  unoptimized={!canOptimizeProductImage(productImageSource(selected.url))}
+                  alt={selected.alt || `${productName} enlarged image`}
+                  fill
+                  priority
+                  sizes="100vw"
+                  className={styles.image}
+                />
+              </div>
+            </div>
+          )}
 
           <div className={styles.controls} aria-label="Image controls">
-            <button type="button" className={styles.navButton} onClick={previous} aria-label="Previous product image">
+            <button type="button" className={styles.navButton} onClick={previous} aria-label="Previous product media">
               <ChevronLeft size={23} />
             </button>
-            <button type="button" className={styles.closeButton} onClick={close} aria-label="Close image viewer">
+            <button type="button" className={styles.closeButton} onClick={close} aria-label="Close media viewer">
               <X size={24} />
             </button>
-            <button type="button" className={styles.navButton} onClick={next} aria-label="Next product image">
+            <button type="button" className={styles.navButton} onClick={next} aria-label="Next product media">
               <ChevronRight size={23} />
             </button>
           </div>
@@ -262,7 +362,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
             {selectedIndex + 1} / {images.length}
           </div>
           <div className={styles.hint}>
-            Scroll / + to zoom · Drag to inspect · Double-click to reset
+            {selectedIsVideo ? "Use video controls to play · Arrow keys for next/previous" : "Scroll / + to zoom · Drag to inspect · Double-click to reset"}
           </div>
         </div>
       ) : null}

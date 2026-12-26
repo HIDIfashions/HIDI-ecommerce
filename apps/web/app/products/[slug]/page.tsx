@@ -13,6 +13,7 @@ import { ProductCard } from "@/components/product-card";
 import { RecentlyViewedProducts } from "@/components/recently-viewed-products";
 import { getProduct, getProductReviews, getRelatedProducts } from "@/lib/api";
 import { absoluteUrl, safeJsonLd } from "@/lib/site-url";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { productOffers } from "@/lib/seo";
 import { pdpInformation } from "@/lib/pdp-information";
 import { reviewedPdpSpecifications } from "@/lib/pdp-source-specifications";
@@ -51,10 +52,13 @@ export async function generateMetadata({
 
   const description = productDescription(product);
   const canonical = `/products/${encodeURIComponent(product.slug)}`;
-  const images = product.images.slice(0, 4).map((image) => ({
-    url: image.url,
-    alt: image.alt || product.name,
-  }));
+  const images = product.images
+    .filter((image) => Boolean(image.url) && !isProductVideoUrl(image.url))
+    .slice(0, 4)
+    .map((image) => ({
+      url: image.url,
+      alt: image.alt || product.name,
+    }));
 
   return {
     title: product.name,
@@ -104,7 +108,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const information = pdpInformation(product, reviewedPdpSpecifications(product));
   const canonicalUrl = absoluteUrl(`/products/${encodeURIComponent(product.slug)}`);
   const schemaImages = product.images
-    .filter((image) => Boolean(image.url))
+    .filter((image) => Boolean(image.url) && !isProductVideoUrl(image.url))
     .map((image) => absoluteUrl(image.url));
   const productJsonLd = {
     "@context": "https://schema.org",

@@ -1,9 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
 
 export const SHIPPING_TIER_LOW_MAX_PAISE = 150_000;
-export const SHIPPING_TIER_LOW_PAISE = 16_800;
+export const SHIPPING_TIER_LOW_PAISE = 8_000;
 export const FREE_SHIPPING_THRESHOLD_PAISE = 300_000;
-export const STANDARD_SHIPPING_PAISE = 8_400;
+export const STANDARD_SHIPPING_PAISE = 13_000;
 const MAX_PAISE = 2_147_483_647;
 
 /** Merchandise subtotal before rewards. Rewards are tender, not a price discount. */

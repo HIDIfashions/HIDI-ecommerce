@@ -8,6 +8,7 @@ import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, variantsForColour } from "@/lib/product-card-utils";
 import { getWishlistItems, removeWishlistSlug, saveWishlistItem, WISHLIST_EVENT } from "@/lib/wishlist";
 import { trapFocus } from "@/lib/focus-management";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { CatalogImage } from "./catalog-image";
 import { EditorialDetailImage } from "./editorial-detail-image";
 import styles from "./editorial-product-card.module.css";
@@ -24,7 +25,9 @@ export function EditorialProductCard({ product }: { product: ApiProduct }) {
   const soldOut = !product.inStock || !product.variants.some(v => v.available > 0 && !unavailable.includes(v.id));
   const price = cardPrice(product.variants, "", product.minPricePaise), selectionPrice = cardPrice(variants, selected?.id ?? "", product.minPricePaise);
   const href = `/products/${encodeURIComponent(product.slug)}`;
-  const images = [...(product.images ?? [])].sort((a, b) => a.position - b.position);
+  const images = [...(product.images ?? [])]
+    .filter((image) => !isProductVideoUrl(image.url))
+    .sort((a, b) => a.position - b.position);
   const detail = images.find((image, i) => i > 0 && /detail|texture|weave|close|03-/i.test(image.alt + image.url)) ?? images[1];
   useEffect(() => {
     const sync = () => { setSaved(getWishlistItems().some(item => item.slug === product.slug)); setReady(true); };

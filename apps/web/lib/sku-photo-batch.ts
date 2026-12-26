@@ -6,7 +6,7 @@
 export const MAX_PHOTOS_PER_SELECTION = 8;
 // Numeric representation bound, not a file-size policy.
 export const MAX_PHOTO_BYTES = Number.MAX_SAFE_INTEGER;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"]);
 
 export type PhotoProgress = { current: number; total: number; fileName: string };
 export type PhotoBatchResult = { uploaded: number; total: number };
@@ -26,7 +26,7 @@ export function validatePhotoSelection(files: readonly File[]): void {
   }
   for (const file of files) {
     if (!ALLOWED.has(file.type)) {
-      throw new Error(`${file.name}: use JPEG, PNG, WebP or AVIF. Nothing was uploaded.`);
+      throw new Error(`${file.name}: use JPEG, PNG, WebP, AVIF, MP4 or WebM. Nothing was uploaded.`);
     }
     if (!Number.isSafeInteger(file.size) || file.size < 1) {
       throw new Error(`${file.name}: choose a valid non-empty photo. Nothing was uploaded.`);

@@ -77,7 +77,10 @@
 .fileButton[aria-disabled=true] { opacity: .5; cursor: not-allowed; }
 .thumbnails { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
 .photoThumb { position: relative; display: inline-block; width: 44px; height: 58px; flex: 0 0 auto; }
-.thumbnails .photoThumb img { width: 44px; height: 58px; object-fit: cover; background: #ffffff; display: block; border: 1px solid #ddd7ce; }
+.thumbnails .photoThumb img,
+.thumbnails .photoThumb video { width: 44px; height: 58px; object-fit: cover; background: #1e1714; display: block; border: 1px solid #ddd7ce; }
+.thumbnails .photoThumb img { background: #ffffff; }
+.videoBadge { position: absolute; left: 3px; bottom: 3px; padding: 1px 4px; border-radius: 3px; background: rgb(25 14 14 / 82%); color: #fff; font-size: 9px; line-height: 1.2; letter-spacing: .04em; pointer-events: none; }
 .editor .photoRemove {
   position: absolute;
   top: -6px;

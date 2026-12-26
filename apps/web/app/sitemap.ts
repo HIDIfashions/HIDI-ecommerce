@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/api";
+import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { absoluteUrl } from "@/lib/site-url";
 import { isSearchIndexingEnabled } from "@/lib/seo";
 
@@ -34,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: absoluteUrl(`/products/${encodeURIComponent(product.slug)}`),
       changeFrequency: "daily",
       priority: 0.8,
-      images: product.images.filter((image) => Boolean(image.url)).map((image) => absoluteUrl(image.url)),
+      images: product.images.filter((image) => Boolean(image.url) && !isProductVideoUrl(image.url)).map((image) => absoluteUrl(image.url)),
     }));
 
     return [...staticEntries, ...productEntries];

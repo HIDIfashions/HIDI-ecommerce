@@ -204,6 +204,7 @@ const TOP_MARQUEE_GROUP =
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Earn 2 Reward Points on Every ₹100 Spent</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">1 Point = ₹1</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Shop above ₹5,000 &amp; earn 2g Silver Coin · Shop above ₹10,000 &amp; earn 5g Silver Coin · Shop above ₹15,000 &amp; earn 10g Silver Coin</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Silver Coin Rewards</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Flat ₹250 OFF on Your First Order</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Use Code: WELCOME250</strong></span>' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Free Delivery on Orders Above ₹3,000</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Free Shipping ₹3,000+</strong></span>' +
   '</div>';
 
 export const TOP_MARQUEE_HTML =

@@ -1,18 +1,18 @@
 .section {
-  padding: clamp(30px, 4.5vw, 56px) clamp(14px, 3vw, 36px) clamp(34px, 5vw, 60px);
+  padding: clamp(28px, 3.6vw, 56px) clamp(14px, 2.5vw, 48px) clamp(32px, 4vw, 60px);
   background: #faf6ef;
   color: #591d20;
   border-bottom: 1px solid #eadfce;
 }
 .head {
-  max-width: 1320px;
-  margin: 0 auto clamp(20px, 3vw, 30px);
+  max-width: 1760px;
+  margin: 0 auto clamp(18px, 2.4vw, 32px);
   text-align: center;
 }
 .eyebrow {
   margin: 0 0 6px;
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
-  font-size: 11px;
+  font-size: clamp(10px, .78vw, 12.5px);
   font-weight: 600;
   letter-spacing: .18em;
   color: #9a6d38;
@@ -21,23 +21,25 @@
 .title {
   margin: 0;
   font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(26px, 3.4vw, 40px);
+  font-size: clamp(24px, 2.8vw, 46px);
   font-weight: 400;
   line-height: 1.15;
   color: #591d20;
 }
 .title em { font-style: italic; color: #7a3134; }
 .grid {
-  max-width: 1320px;
+  max-width: 1760px;
+  width: 100%;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(10px, 1.5vw, 20px);
+  gap: clamp(10px, 1.3vw, 26px);
+  align-items: stretch;
 }
 .card {
   position: relative;
   aspect-ratio: 9 / 15;
-  border-radius: 16px;
+  border-radius: clamp(12px, 1.05vw, 20px);
   overflow: hidden;
   border: 1px solid #dfd2c0;
   background: #261415;
@@ -60,11 +62,11 @@
 }
 .sound {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: clamp(8px, .8vw, 14px);
+  right: clamp(8px, .8vw, 14px);
   z-index: 3;
-  width: 36px;
-  height: 36px;
+  width: clamp(32px, 2.4vw, 42px);
+  height: clamp(32px, 2.4vw, 42px);
   display: grid;
   place-items: center;
   border-radius: 999px;
@@ -80,14 +82,14 @@
   position: absolute;
   inset: auto 0 0 0;
   z-index: 2;
-  padding: 14px 12px;
+  padding: clamp(12px, 1.1vw, 20px) clamp(10px, .95vw, 18px);
   display: grid;
   gap: 5px;
   text-align: left;
 }
 .cardEyebrow {
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
-  font-size: 10px;
+  font-size: clamp(9.5px, .72vw, 12.5px);
   font-weight: 700;
   letter-spacing: .14em;
   color: #f1c36e;
@@ -96,7 +98,7 @@
 .cardTitle {
   margin: 0;
   font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(15px, 1.35vw, 19px);
+  font-size: clamp(14.5px, 1.25vw, 23px);
   font-weight: 400;
   line-height: 1.2;
   color: #fff8ef;
@@ -107,12 +109,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  padding: clamp(6px, .5vw, 9px) clamp(10px, .9vw, 16px);
   border-radius: 999px;
   background: rgba(255, 248, 239, .94);
   color: #591d20 !important;
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
-  font-size: 11.5px;
+  font-size: clamp(10.5px, .8vw, 13.5px);
   font-weight: 700;
   text-decoration: none;
   letter-spacing: .02em;
@@ -120,6 +122,8 @@
   transition: transform .16s ease, background .16s ease;
   max-width: 100%;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cta:hover { background: #f1c36e; transform: translateY(-1px); }
 @media (max-width: 1023px) {
@@ -128,7 +132,7 @@
   .grid {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: clamp(215px, 36vw, 260px);
+    grid-auto-columns: clamp(225px, 35vw, 290px);
     gap: 14px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -137,9 +141,11 @@
   }
   .grid::-webkit-scrollbar { display: none; }
   .card { scroll-snap-align: center; }
+  .cardTitle { font-size: 17px; }
+  .cta { font-size: 11.5px; padding: 7px 12px; }
 }
 @media (max-width: 760px) {
-  .grid { grid-auto-columns: min(72vw, 270px); }
+  .grid { grid-auto-columns: min(74vw, 290px); }
 }
 @media (max-width: 300px) {
   .grid { grid-auto-columns: calc(100vw - 24px); padding-inline: 12px; }

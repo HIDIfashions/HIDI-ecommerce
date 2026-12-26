@@ -304,11 +304,16 @@ export class AdminInventoryService {
   async createVariantImageUploadTicket(variantId: string, input: VariantImageUploadTicketInput) {
     const mimeType = input.mimeType?.trim().toLowerCase() ?? "";
     const sizeBytes = Number(input.sizeBytes);
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+    const allowedImages = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+    const allowedVideos = new Set(["video/mp4", "video/webm"]);
+    const isVideo = allowedVideos.has(mimeType);
 
-    if (!allowed.has(mimeType)) throw new BadRequestException("Use a JPEG, PNG, WebP or AVIF image");
-    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 12 * 1024 * 1024) {
-      throw new BadRequestException("Image must be no larger than 12 MB");
+    if (!allowedImages.has(mimeType) && !isVideo) {
+      throw new BadRequestException("Use a JPEG, PNG, WebP or AVIF image, or MP4/WebM video");
+    }
+    const maxBytes = isVideo ? 64 * 1024 * 1024 : 12 * 1024 * 1024;
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > maxBytes) {
+      throw new BadRequestException(isVideo ? "Video must be no larger than 64 MB" : "Image must be no larger than 12 MB");
     }
 
     const variant = await this.prisma.productVariant.findUnique({
