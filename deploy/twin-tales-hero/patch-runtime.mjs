@@ -134,35 +134,38 @@ export function patchLandingBundle(source) {
     );
   }
 
-  // 2. Add Twin Tales to "The world of HIDI." slide-out Menu drawer (campaign-panel-nav).
-  if (!code.includes('href:"/collections/twin-tales",children:["Twin Tales')) {
-    const navRe =
-      /(className:"campaign-panel-nav","aria-label":"Explore HIDI",children:\[[\s\S]*?)([A-Za-z_$][\w$]*)\.jsxs\("a",\{href:"\/collections\/ananyas-pick",children:\["Ananya(?:\u2019|\\u2019)s Closet ",([A-Za-z_$][\w$]*\.jsx\([^)]+\))\]\}\)\]\}\)/;
-    const navMatch = code.match(navRe);
-    if (!navMatch) {
-      throw new Error("Expected campaign-panel-nav anchor in landing bundle");
-    }
-    const [, prefix, jsxIdent, arrowExpr] = navMatch;
-    code = code.replace(
-      navRe,
-      `${prefix}${jsxIdent}.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya\u2019s Closet ",${arrowExpr}]}),${jsxIdent}.jsxs("a",{href:"/collections/twin-tales",children:["Twin Tales ",${arrowExpr}]})]})`,
-    );
+  // 2. Reorder & maintain all 5 collections in "The world of HIDI." slide-out Menu drawer (campaign-panel-nav).
+  const orderedCollections = [
+    ["Daily Dose", "/collections/casual-wear", "casual-wear"],
+    ["Twin Tales", "/collections/twin-tales", "twin-tales"],
+    ["Ananya\u2019s Closet", "/collections/ananyas-pick", "ananyas-pick"],
+    ["Pretty Little Plans", "/collections/occasional-wear", "occasional-wear"],
+    ["Chill Vibes", "/collections/work-wear", "work-wear"],
+  ];
+  const navRe =
+    /(className:"campaign-panel-nav","aria-label":"Explore HIDI",children:\[)[\s\S]*?([A-Za-z_$][\w$]*)\.jsxs\("a",\{href:"\/collections\/[^"]+",children:\[[^\]]+?([A-Za-z_$][\w$]*\.jsx\([^)]+\))\]\}\)\]\}\)/;
+  const navMatch = code.match(navRe);
+  if (!navMatch) {
+    throw new Error("Expected campaign-panel-nav anchor in landing bundle");
   }
+  const [, navPrefix, navJsxIdent, arrowExpr] = navMatch;
+  const navItems = orderedCollections
+    .map(([label, href]) => `${navJsxIdent}.jsxs("a",{href:"${href}",children:["${label} ",${arrowExpr}]})`)
+    .join(",");
+  code = code.replace(navRe, `${navPrefix}${navItems}]})`);
 
-  // 3. Add Twin Tales to homepage footer Collections column.
-  if (!code.includes('HidiSeoLinkProps("/collections/twin-tales"')) {
-    const footerRe =
-      /(children:"Collections"\}\),[\s\S]*?)([A-Za-z_$][\w$]*)\.jsx\("a",\{\.\.\.HidiSeoLinkProps\("\/collections\/ananyas-pick",\(\)=>([A-Za-z_$][\w$]*)\("ananyas-pick"\)\),children:"Ananya(?:\u2019|\\u2019)s Closet"\}\)\]\}\)/;
-    const footerMatch = code.match(footerRe);
-    if (!footerMatch) {
-      throw new Error("Expected Collections footer anchor in landing bundle");
-    }
-    const [, prefix, jsxIdent, navFn] = footerMatch;
-    code = code.replace(
-      footerRe,
-      `${prefix}${jsxIdent}.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>${navFn}("ananyas-pick")),children:"Ananya\u2019s Closet"}),${jsxIdent}.jsx("a",{...HidiSeoLinkProps("/collections/twin-tales",()=>${navFn}("twin-tales")),children:"Twin Tales"})]})`,
-    );
+  // 3. Reorder & maintain homepage footer Collections column.
+  const footerRe =
+    /(children:"Collections"\}\),)[\s\S]*?([A-Za-z_$][\w$]*)\.jsx\("a",\{\.\.\.HidiSeoLinkProps\("\/collections\/[^"]+",\(\)=>([A-Za-z_$][\w$]*)\("[^"]+"\)\),children:"[^"]+"\}\)\]\}\)/;
+  const footerMatch = code.match(footerRe);
+  if (!footerMatch) {
+    throw new Error("Expected Collections footer anchor in landing bundle");
   }
+  const [, footerPrefix, footerJsxIdent, navFn] = footerMatch;
+  const footerItems = orderedCollections
+    .map(([label, href, slug]) => `${footerJsxIdent}.jsx("a",{...HidiSeoLinkProps("${href}",()=>${navFn}("${slug}")),children:"${label}"})`)
+    .join(",");
+  code = code.replace(footerRe, `${footerPrefix}${footerItems}]})`);
 
   // 3b. Route homepage range carousel cards for Twin Tales & Pretty Lil Plans accurately.
   if (!code.includes('"Twin Tales":"twin-tales"')) {
