@@ -197,6 +197,10 @@
  :global(.product-page) .galleryLayout .gallery .activeImage { height: clamp(340px, 58svh, 522px) !important; }
  :global(.product-page) .galleryLayout .thumbnails { padding: 2px 12px; }
 }
+@media (max-width: 420px) {
+ :global(.product-page) .galleryLayout .thumbnails { gap: 4px; }
+ :global(.product-page) .galleryLayout .thumbnails button { flex: 0 0 36px; width: 36px; height: 42px; min-height: 42px; }
+}
 
 /* Desktop PDP image sizing: larger editorial product view with responsive safeguards.
    500px is the target maximum, not a rigid fixed width. Tablet/mobile rules stay untouched. */

@@ -231,6 +231,18 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     bottom: 78px;
   }
 }
+@media (max-width: 420px) {
+  body:has(.product-page) .hidi-wa-float {
+    right: 8px;
+    bottom: 72px;
+    width: 40px;
+    height: 40px;
+  }
+  body:has(.product-page) .hidi-wa-float svg {
+    width: 22px;
+    height: 22px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .hidi-wa-float { transition: none; }
 }
