@@ -58,7 +58,7 @@ export const RESPONSIVE_HERO_CSS =
   '.hero--campaign:has(img.hero-live-media) .hero-shade{display:none}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{bottom:clamp(12px,2vw,24px);z-index:6}' +
   '.hero--campaign:has(img.hero-live-media) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:rgba(229,194,121,.45);border-radius:999px;min-width:clamp(210px,18.5vw,290px) !important;min-height:clamp(54px,4.8vw,66px) !important;padding:clamp(14px,1.3vw,20px) clamp(32px,3vw,52px) !important;font-size:clamp(.9rem,1.15vw,1.12rem) !important;font-weight:700;letter-spacing:.12em;box-shadow:0 8px 22px rgba(89,30,34,.28)}' +
-  '.hero--campaign .media-sequence-controls{bottom:clamp(10px,1.8vw,22px) !important;right:clamp(10px,2vw,28px) !important;padding:2px 5px !important;gap:1px !important;min-height:0 !important;height:auto !important;transform:none !important}' +
+  '.hero--campaign .media-sequence-controls{bottom:clamp(10px,1.8vw,22px) !important;right:clamp(88px,6.8vw,112px) !important;padding:2px 5px !important;gap:1px !important;min-height:0 !important;height:auto !important;transform:none !important}' +
   '.hero--campaign .media-sequence-controls button{width:28px !important;height:28px !important;min-width:28px !important;min-height:28px !important;padding:0 !important}' +
   '.hero--campaign .media-sequence-controls svg{width:14px !important;height:14px !important}' +
   '.hero--campaign .media-sequence-dots{width:auto !important;height:28px !important;padding:0 3px !important;gap:3px !important}' +
@@ -102,6 +102,8 @@ export const RESPONSIVE_HERO_CSS =
   CUSTOMER_REVIEWS_CSS +
   OFFER_POPUP_CSS +
   '.footer-app-download,.store-icon--play,.store-icons-divider{display:none !important;visibility:hidden !important;pointer-events:none !important}' +
+  '[data-hidi-ad-reels],.range-section,#meet-hidi,.hidi-home-reviews,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 560px}' +
+  'main img,main video,.hero img,.hero video,.hidi-ad-reel,.portrait-gallery__frame,.pdp-gallery,.product-art{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}' +
   '.hidi-wa-float{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:950;width:56px;height:56px;border-radius:50%;background:#25D366;color:#ffffff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.24);text-decoration:none;transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}' +
   '.hidi-wa-float:hover{background:#1ebe5d;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.28)}' +
   '.hidi-wa-float:focus-visible{outline:2px solid #ffffff;outline-offset:2px}' +
@@ -254,6 +256,20 @@ export const WHATSAPP_FLOAT_HTML =
   '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#ffffff" fill-rule="evenodd" clip-rule="evenodd" d="M16 3C8.82 3 3 8.82 3 16c0 2.49.7 4.82 1.92 6.8L3.4 28.6l5.95-1.56A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3Zm7.52 18.42c-.31.88-1.82 1.69-2.51 1.79-.67.1-1.52.14-2.45-.15-.57-.18-1.3-.42-2.23-.82-3.92-1.7-6.48-5.66-6.68-5.92-.2-.26-1.6-2.13-1.6-4.06 0-1.93 1.01-2.88 1.37-3.27.36-.39.79-.49 1.05-.49.26 0 .53 0 .76.01.24.01.57-.09.89.68.33.79 1.12 2.74 1.22 2.94.1.2.17.43.03.69-.14.26-.2.43-.4.66-.2.23-.42.51-.6.69-.2.2-.41.42-.18.82.23.4 1.04 1.72 2.23 2.78 1.53 1.36 2.82 1.79 3.22 1.99.4.2.63.17.86-.1.23-.26 1.01-1.18 1.28-1.58.27-.4.54-.33.9-.2.36.13 2.31 1.09 2.71 1.29.4.2.66.3.76.46.1.17.1.95-.21 1.83Z"/></svg>' +
   '</a>';
 
+export const MEDIA_PROTECT_SCRIPT =
+  '<script data-hidi-media-protect-script="true">(()=>{' +
+  'if(window.__hidiMediaProtect)return;window.__hidiMediaProtect=true;' +
+  'const S="img,video,picture,.hero-media,.hidi-ad-reel,.portrait-gallery__frame,.pdp-gallery,.product-art";' +
+  'const protect=v=>{if(!v||v.dataset.hidiProtected==="true")return;v.dataset.hidiProtected="true";v.setAttribute("controlsList","nodownload noplaybackrate");v.disablePictureInPicture=true;if("disableRemotePlayback" in v)v.disableRemotePlayback=true;v.draggable=false;};' +
+  'const guard=e=>{if(location.pathname.startsWith("/admin"))return;if(e.target&&e.target.closest&&e.target.closest(S))e.preventDefault();};' +
+  'document.addEventListener("contextmenu",guard,true);' +
+  'document.addEventListener("dragstart",guard,true);' +
+  'document.addEventListener("play",e=>{if(e.target&&e.target.tagName==="VIDEO")protect(e.target);},true);' +
+  'document.addEventListener("loadedmetadata",e=>{if(e.target&&e.target.tagName==="VIDEO")protect(e.target);},true);' +
+  'const init=()=>{if(location.pathname.startsWith("/admin"))return;document.querySelectorAll("video").forEach(protect);document.querySelectorAll("img").forEach(i=>{i.draggable=false;});};' +
+  'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();' +
+  '})();</script>';
+
 const REEL_POSTER_PRELOADS =
   '<link rel="preload" as="image" href="/brand/reel-posters/daily-dose.webp?v=20261226" />' +
   '<link rel="preload" as="image" href="/brand/reel-posters/twin-tales.webp?v=20261226" />' +
@@ -299,9 +315,10 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   out = out.replace(/<script\b[^>]*data-hidi-ad-reels-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-customer-reviews-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-offer-popup-script=["']true["'][\s\S]*?<\/script>/gi, "");
+  out = out.replace(/<script\b[^>]*data-hidi-media-protect-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<a\b[^>]*data-hidi-whatsapp-float=["']true["'][\s\S]*?<\/a>/gi, "");
   if (/<\/body>/i.test(out)) {
-    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}</body>`);
+    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}${MEDIA_PROTECT_SCRIPT}</body>`);
   }
   return out;
 }

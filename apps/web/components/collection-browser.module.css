@@ -102,6 +102,10 @@
   column-gap: clamp(24px, 3vw, 52px);
   row-gap: clamp(64px, 6vw, 96px);
 }
+.productGrid > article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 460px;
+}
 
 .empty {
   padding: 100px 0 120px;
@@ -156,9 +160,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: color-mix(in srgb, var(--hidi-page-bg, #fbf6f2) 96%, transparent);
+  background: var(--hidi-page-bg, #fbf6f2);
   border-bottom: 1px solid #e1e2dd;
-  backdrop-filter: blur(12px);
   color: #4d3932;
   font-size: var(--type-ui);
   font-weight: 700;

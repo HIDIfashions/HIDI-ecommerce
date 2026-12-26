@@ -32,7 +32,7 @@ const CACHE_KEY="hidi_featured_reviews_v1";
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>typeof u==="string"&&(u.startsWith("/")&&!u.startsWith("//")||/^https:\\/\\//i.test(u))?u:"";
 const fmtDate=v=>{try{return new Intl.DateTimeFormat("en-IN",{dateStyle:"medium"}).format(new Date(v));}catch{return "";}};
-let current=null,section=null,placing=false;
+let current=null,section=null,placing=false,placeQueued=false,revObs=null;
 try{const raw=localStorage.getItem(CACHE_KEY);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.reviews))current=d;}}catch{}
 function renderBody(host,data){
   if(!data || !Array.isArray(data.reviews) || !data.reviews.length){
@@ -49,7 +49,7 @@ function renderBody(host,data){
     const rating=Math.max(1,Math.min(5,Math.round(Number(r.rating)||5)));
     const stars="\u2605".repeat(rating)+"\u2606".repeat(5-rating);
     const title=r.title?('<h3 class="hidi-review-card__heading">'+esc(r.title)+'</h3>'):"";
-    const prod=r.product&&r.product.slug?('<a class="hidi-review-card__product" href="/products/'+encodeURIComponent(r.product.slug)+'">'+(safeUrl(r.product.imageUrl)?'<img class="hidi-review-card__thumb" src="'+esc(safeUrl(r.product.imageUrl))+'" alt="'+esc(r.product.imageAlt||r.product.name)+'" loading="lazy">':"")+'<span class="hidi-review-card__prodcopy"><span class="hidi-review-card__prodname">'+esc(r.product.name)+'</span><span class="hidi-review-card__prodcta">View piece \u2192</span></span></a>'):"";
+    const prod=r.product&&r.product.slug?('<a class="hidi-review-card__product" href="/products/'+encodeURIComponent(r.product.slug)+'">'+(safeUrl(r.product.imageUrl)?'<img class="hidi-review-card__thumb" src="'+esc(safeUrl(r.product.imageUrl))+'" alt="'+esc(r.product.imageAlt||r.product.name)+'" loading="lazy" draggable="false">':"")+'<span class="hidi-review-card__prodcopy"><span class="hidi-review-card__prodname">'+esc(r.product.name)+'</span><span class="hidi-review-card__prodcta">View piece \u2192</span></span></a>'):"";
     return '<article class="hidi-review-card"><div><div class="hidi-review-card__top"><span class="hidi-home-reviews__stars" role="img" aria-label="'+rating+' out of 5 stars">'+stars+'</span>'+(r.verifiedPurchase?'<span class="hidi-review-card__badge">Verified purchase</span>':"")+'</div>'+title+'<p class="hidi-review-card__body">'+esc(r.body)+'</p></div><div>'+prod+'<div class="hidi-review-card__meta"><span class="hidi-review-card__author">'+esc(r.reviewerName||"HIDI Customer")+'</span><span>'+esc(fmtDate(r.createdAt))+'</span></div></div></article>';
   }).join("");
   host.innerHTML='<div class="hidi-home-reviews__wrap"><header class="hidi-home-reviews__head"><div><p class="hidi-home-reviews__eyebrow">CUSTOMER REVIEWS</p><h2 id="hidi-home-reviews-title" class="hidi-home-reviews__title">Worn &amp; loved by <em>our customers.</em></h2></div><div class="hidi-home-reviews__summary"><span class="hidi-home-reviews__stars" aria-hidden="true">\u2605\u2605\u2605\u2605\u2605</span><span>'+esc(avg)+' / 5 · '+cnt+' verified review'+(cnt===1?"":"s")+'</span></div></header><div class="hidi-home-reviews__grid">'+cards+'</div></div>';
@@ -79,12 +79,16 @@ function place(){
     }
   }finally{placing=false;}
 }
+function schedulePlace(){
+  if(placeQueued || placing)return;
+  placeQueued=true;
+  requestAnimationFrame(()=>{placeQueued=false;place();});
+}
 async function loadReviews(){
   if(location.pathname!=="/")return;
   try{
-    const r=await fetch("/api/store/reviews/featured?limit=8",{cache:"no-store"});
-    if(!r.ok)return;
-    const d=await r.json();
+    window.__hidiFeaturedReviewsPromise=window.__hidiFeaturedReviewsPromise||fetch("/api/store/reviews/featured?limit=8",{cache:"no-store"}).then(r=>r.ok?r.json():null);
+    const d=await window.__hidiFeaturedReviewsPromise;
     if(d && Array.isArray(d.reviews)){
       current=d;
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(d));}catch{}
@@ -94,9 +98,10 @@ async function loadReviews(){
 }
 function boot(){
   place();loadReviews();
-  const obs=new MutationObserver(()=>{if(!placing)place();});
-  obs.observe(document.body,{childList:true,subtree:true});
+  revObs=new MutationObserver(()=>{if(!placing && (!section || !section.isConnected))schedulePlace();});
+  revObs.observe(document.body,{childList:true,subtree:true});
+  setTimeout(()=>{if(revObs && section && section.isConnected)revObs.disconnect();},8000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
-window.addEventListener("pageshow",loadReviews);
+window.addEventListener("pageshow",place);
 })();</script>`;

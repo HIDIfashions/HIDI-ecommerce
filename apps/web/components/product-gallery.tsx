@@ -132,7 +132,11 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
           return <button key={image.id ?? index} type="button" aria-label={isVideo ? `View product video ${index + 1}` : `View product image ${index + 1}`} aria-pressed={activeIndex === index} onClick={() => setActiveIndex(index)}>
             {isVideo ? (
               <span className={styles.videoThumb}>
-                <video src={image.url} muted playsInline preload="metadata" poster={firstPhotoUrl} aria-hidden="true" />
+                {firstPhotoUrl ? (
+                  <CatalogImage src={firstPhotoUrl} alt={`${productName} video thumbnail`} sizes="72px" />
+                ) : (
+                  <video src={image.url} muted playsInline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture aria-hidden="true" />
+                )}
                 <span className={styles.videoThumbPlay} aria-hidden="true"><Play size={14} fill="currentColor" /></span>
               </span>
             ) : (
@@ -159,10 +163,14 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
               src={image.url}
               poster={firstPhotoUrl}
               controls
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
               muted
               playsInline
               loop
-              preload="metadata"
+              preload={index === activeIndex ? "metadata" : "none"}
+              onContextMenu={(e) => e.preventDefault()}
               aria-label={image.alt || `${productName} video ${index + 1}`}
               className={styles.stageVideo}
             />
@@ -315,10 +323,14 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
                 src={selected.url}
                 poster={firstPhotoUrl}
                 controls
+                controlsList="nodownload noplaybackrate"
+                disablePictureInPicture
+                disableRemotePlayback
                 autoPlay
                 muted
                 playsInline
                 loop
+                onContextMenu={(e) => e.preventDefault()}
                 className={styles.videoModal}
                 aria-label={selected.alt || `${productName} video`}
               />

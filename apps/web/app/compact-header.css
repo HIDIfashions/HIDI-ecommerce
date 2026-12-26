@@ -244,9 +244,7 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(36, 10, 12, .52);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(28, 8, 10, .62);
 }
 .hidi-offer-modal__card {
   position: relative;
@@ -401,4 +399,19 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 }
 @media (prefers-reduced-motion: reduce) {
   .hidi-offer-modal__card, .hidi-offer-modal__bar { animation: none; }
+}
+
+/* Storefront photo & video anti-download safeguards (clicks & zoom still work) */
+main img,
+main video,
+.hero img,
+.hero video,
+.hidi-ad-reel,
+.portrait-gallery__frame,
+.pdp-gallery,
+.product-art {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
