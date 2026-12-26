@@ -32,16 +32,16 @@ test("oversize, empty and malformed sizes are denied before any upload ticket wr
   }
   assert.equal(writes.length, 0);
 });
-test("product video tickets accept MP4 and WebM up to 64 MB and deny larger videos", async () => {
+test("product video tickets accept MP4, WebM and MOV up to 250 MB and deny larger videos", async () => {
   const { service, writes } = fixture();
-  const VIDEO_MAX = 64 * 1024 * 1024;
-  for (const mimeType of ["video/mp4", "video/webm"]) {
+  const VIDEO_MAX = 250 * 1024 * 1024;
+  for (const mimeType of ["video/mp4", "video/webm", "video/quicktime"]) {
     const result = await service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX });
     assert.equal(typeof result.token, "string");
     assert.equal(writes.at(-1).mimeType, mimeType);
-    await assert.rejects(() => service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX + 1 }), /no larger than 64 MB/);
+    await assert.rejects(() => service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX + 1 }), /no larger than 250 MB/);
   }
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
 });
 test("larger uploads keep the existing format restriction", async () => {
   const { service, writes } = fixture();
@@ -50,15 +50,15 @@ test("larger uploads keep the existing format restriction", async () => {
   }
   assert.equal(writes.length, 0);
 });
-test("product video tickets accept MP4 and WebM up to 64 MB and deny larger videos", async () => {
+test("product video tickets accept MP4, WebM and MOV up to 250 MB and deny larger videos", async () => {
   const { service, writes } = fixture();
-  const VIDEO_MAX = 64 * 1024 * 1024;
-  for (const mimeType of ["video/mp4", "video/webm"]) {
+  const VIDEO_MAX = 250 * 1024 * 1024;
+  for (const mimeType of ["video/mp4", "video/webm", "video/quicktime"]) {
     const result = await service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX });
     assert.equal(typeof result.token, "string");
     assert.equal(writes.at(-1).mimeType, mimeType);
-    await assert.rejects(() => service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX + 1 }), /no larger than 64 MB/);
+    await assert.rejects(() => service.createVariantImageUploadTicket("fixture_variant", { mimeType, sizeBytes: VIDEO_MAX + 1 }), /no larger than 250 MB/);
   }
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
 });
 

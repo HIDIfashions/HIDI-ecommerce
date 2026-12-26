@@ -224,13 +224,13 @@ function renderAdVideosForm(data){
     previewBox.append(vid);
 
     const uploadWrap = document.createElement("div"); uploadWrap.className = "ad-video-upload-row";
-    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "video/mp4,video/webm"; fileInput.hidden = true;
-    const uploadBtn = document.createElement("button"); uploadBtn.type = "button"; uploadBtn.className = "btn secondary"; uploadBtn.textContent = "Upload MP4 / WebM video";
+    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "video/mp4,video/webm,video/quicktime,.mov"; fileInput.hidden = true;
+    const uploadBtn = document.createElement("button"); uploadBtn.type = "button"; uploadBtn.className = "btn secondary"; uploadBtn.textContent = "Upload MP4 / WebM / MOV video";
     const prog = document.createElement("div"); prog.className = "ad-video-upload-progress";
     uploadBtn.onclick = () => fileInput.click();
     fileInput.onchange = async () => {
       const f = fileInput.files?.[0]; if (!f) return;
-      if (!["video/mp4","video/webm"].includes(f.type)) { adVideosSay("Please select an MP4 or WebM video file.", true); return; }
+      if (!["video/mp4","video/webm","video/quicktime"].includes(f.type) && !/\.(?:mp4|webm|mov)$/i.test(f.name || "")) { adVideosSay("Please select an MP4, WebM or MOV video file.", true); return; }
       adVideosBusy = true; adVideosButtons(); prog.textContent = "Uploading " + f.name + "...";
       try {
         const asset = demoMode ? { id: "demo-ad-"+Date.now(), type:"video", url: URL.createObjectURL(f), originalName: f.name } : await new Promise((resolve,reject)=>{

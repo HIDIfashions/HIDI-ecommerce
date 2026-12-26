@@ -305,15 +305,15 @@ export class AdminInventoryService {
     const mimeType = input.mimeType?.trim().toLowerCase() ?? "";
     const sizeBytes = Number(input.sizeBytes);
     const allowedImages = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-    const allowedVideos = new Set(["video/mp4", "video/webm"]);
+    const allowedVideos = new Set(["video/mp4", "video/webm", "video/quicktime"]);
     const isVideo = allowedVideos.has(mimeType);
 
     if (!allowedImages.has(mimeType) && !isVideo) {
-      throw new BadRequestException("Use a JPEG, PNG, WebP or AVIF image, or MP4/WebM video");
+      throw new BadRequestException("Use a JPEG, PNG, WebP or AVIF image, or MP4/WebM/MOV video");
     }
-    const maxBytes = isVideo ? 64 * 1024 * 1024 : 12 * 1024 * 1024;
+    const maxBytes = isVideo ? 250 * 1024 * 1024 : 12 * 1024 * 1024;
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > maxBytes) {
-      throw new BadRequestException(isVideo ? "Video must be no larger than 64 MB" : "Image must be no larger than 12 MB");
+      throw new BadRequestException(isVideo ? "Video must be no larger than 250 MB" : "Image must be no larger than 12 MB");
     }
 
     const variant = await this.prisma.productVariant.findUnique({

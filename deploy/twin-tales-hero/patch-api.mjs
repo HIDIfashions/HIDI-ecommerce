@@ -200,10 +200,54 @@ export function patchProductsService(code) {
       "products wearGroups twin-tales",
     );
   }
+  if (!out.includes("seed:golden-petals-drive-1002")) {
+    out = replaceOnce(
+      out,
+      /(async onModuleInit\(\)\s*\{)/,
+      `$1
+        try {
+            const tokenHash = "seed:golden-petals-drive-1002";
+            const videoUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+            if (typeof this.prisma?.adminMediaUploadTicket?.findUnique === "function" && typeof this.prisma?.product?.findUnique === "function") {
+                const seeded = await this.prisma.adminMediaUploadTicket.findUnique({ where: { tokenHash } });
+                if (!seeded) {
+                    const product = await this.prisma.product.findUnique({
+                        where: { slug: "golden-yellow-designer-embroidered-kurta-set-with-dupatta" },
+                        include: { variants: { orderBy: { size: "asc" }, include: { images: { orderBy: { position: "asc" } } } } },
+                    });
+                    if (product?.variants?.length) {
+                        const firstVariantId = product.variants[0].id;
+                        await this.prisma.$transaction(async (tx) => {
+                            if (await tx.adminMediaUploadTicket.findUnique({ where: { tokenHash } })) return;
+                            for (const variant of product.variants) {
+                                if (variant.images.some(img => /\\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(img.url))) continue;
+                                await tx.productVariantImage.upsert({
+                                    where: { variantId_url: { variantId: variant.id, url: videoUrl } },
+                                    create: {
+                                        variantId: variant.id,
+                                        url: videoUrl,
+                                        storagePath: "gdrive://12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B",
+                                        alt: product.name + " · " + variant.color + " · " + variant.size + " video",
+                                        position: variant.images.length,
+                                    },
+                                    update: {},
+                                });
+                            }
+                            await tx.adminMediaUploadTicket.create({
+                                data: { tokenHash, variantId: firstVariantId, mimeType: "video/mp4", maxBytes: 88281677, usedAt: new Date(), expiresAt: new Date("2099-01-01T00:00:00Z") },
+                            });
+                        });
+                    }
+                }
+            }
+        } catch {}`,
+      "products seed golden petals video",
+    );
+  }
   return out;
 }
 
-export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingModulePath = null, inventoryModulePath = null) {
+export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingModulePath = null, inventoryModulePath = null, ...extraModules) {
   const base = resolve(baseDir);
   const overlay = resolve(overlayDir);
   const silverCode = readFileSync(resolve(silverModulePath), "utf8");
@@ -235,6 +279,17 @@ export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingM
     allowedFiles.push("apps/api/dist/admin/admin-inventory.service.js");
   }
 
+  for (const extra of extraModules.flat().filter(Boolean)) {
+    const norm = String(extra).replace(/\\/g, "/");
+    if (!norm.startsWith("apps/api/dist/")) {
+      throw new Error(`Invalid extra API runtime path: ${extra}`);
+    }
+    const extraOut = join(overlay, norm);
+    mkdirSync(dirname(extraOut), { recursive: true });
+    writeFileSync(extraOut, readFileSync(resolve(extra), "utf8"), "utf8");
+    allowedFiles.push(norm);
+  }
+
   for (const [rel, transform] of targets) {
     const srcPath = join(base, rel);
     if (!existsSync(srcPath)) {
@@ -255,6 +310,6 @@ if (
   (process.argv[1] && process.argv[1].endsWith("patch-api.mjs") && process.argv[2] && process.argv[3] && process.argv[4])
 ) {
   if (process.argv[2] && process.argv[3] && process.argv[4]) {
-    console.log(JSON.stringify(patchApiRuntime(process.argv[2], process.argv[3], process.argv[4], process.argv[5] ?? null, process.argv[6] ?? null), null, 2));
+    console.log(JSON.stringify(patchApiRuntime(process.argv[2], process.argv[3], process.argv[4], process.argv[5] ?? null, process.argv[6] ?? null, ...process.argv.slice(7)), null, 2));
   }
 }

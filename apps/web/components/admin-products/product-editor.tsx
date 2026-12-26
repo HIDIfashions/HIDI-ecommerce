@@ -9,7 +9,7 @@ import { money, productSlug, receiveVariants, rupees, rupeesToPaise } from "@/li
 import type { ProductOptions, ProductRecord, ProductState, ProductVariant, ReceiveVariant } from "@/lib/admin-products-contract";
 import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import styles from "./products.module.css";
-import { uploadSkuPhotoBatch } from "@/lib/sku-photo-batch";
+import { importSkuVideoFromUrl, uploadSkuPhotoBatch } from "@/lib/sku-photo-batch";
 
 type Fields = { name: string; slug: string; categoryId: string; shortDescription: string; description: string; fabric: string; care: string; collectionIds: string[] };
 type Matrix = { colors: Array<{ name: string; hex: string }>; sizes: string[]; price: string; mrp: string; weight: string };
@@ -78,6 +78,8 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [photoForColor, setPhotoForColor] = useState(true);
+  const [videoUrlVariantId, setVideoUrlVariantId] = useState<string | null>(null);
+  const [videoUrlInput, setVideoUrlInput] = useState("");
   const busyRef = useRef(false);
   const requestId = useRef<string | null>(null);
   const pending = dirty || addDirty || editing !== null;
@@ -233,7 +235,12 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       try {
         const result = await uploadSkuPhotoBatch({
           variantId: variant.id, files, applyToColor,
-          onProgress: ({ current, total }) => setMessage(`Uploading file ${current} of ${total}…`),
+          onProgress: ({ current, total, percent }) =>
+            setMessage(
+              percent !== undefined && percent > 0
+                ? `Uploading file ${current} of ${total} (${percent}%)…`
+                : `Uploading file ${current} of ${total}…`,
+            ),
         });
         uploaded = result.uploaded;
       } catch (error) {
@@ -248,6 +255,20 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       }
       if (failure) throw failure;
       setMessage(`${uploaded} file${uploaded === 1 ? "" : "s"} attached ${applyToColor ? `to all existing ${variant.color} sizes` : `to ${variant.sku}`}.`);
+    });
+  }
+
+  function importVideoLink(variant: ProductVariant, sourceUrl: string) {
+    if (!product || pending || !sourceUrl.trim()) return;
+    const productId = product.id;
+    const applyToColor = photoForColor;
+    void run(async () => {
+      setMessage("Importing video from link / Google Drive…");
+      await importSkuVideoFromUrl({ variantId: variant.id, sourceUrl, applyToColor });
+      accept(await productApi<ProductRecord>(`/${encodeURIComponent(productId)}`));
+      setVideoUrlVariantId(null);
+      setVideoUrlInput("");
+      setMessage(`Video imported and attached ${applyToColor ? `to all existing ${variant.color} sizes` : `to ${variant.sku}`}.`);
     });
   }
 
@@ -310,7 +331,7 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       <section className={styles.card}>
         <div className={styles.sectionTitle}><span>02</span><div><h2>SKUs, HIDI Fit, photos &amp; videos</h2><p>{product.variants.length} SKUs · {product.variants.reduce((n, v) => n + (v.inventory?.onHand ?? 0), 0)} pieces on hand. Add quantities only through Receive Stock.</p></div></div>
         <label className={styles.inlineCheck}><input type="checkbox" checked={photoForColor} onChange={e => setPhotoForColor(e.target.checked)} disabled={busy || pending} /> Apply photo or video changes (add or remove) to all existing sizes of that colour</label>
-        <p className={styles.notice}>Select up to 8 photos or videos at a time (photos up to 12 MB, MP4/WebM videos up to 64 MB each). Choosing files starts the upload. Uploads are saved separately from stock receipts. Keep this page open until the batch finishes.</p>
+        <p className={styles.notice}>Select up to 8 photos or videos at a time (photos up to 12 MB, MP4/WebM/MOV videos up to 250 MB each), or import a Google Drive folder/file link or video URL. Choosing files starts the upload. Uploads are saved separately from stock receipts. Keep this page open until the batch finishes.</p>
         {pending && <p className={styles.notice}>Save or cancel your pending edits before uploading media, publishing or returning SKUs to a receipt.</p>}
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>SKU / colour / size</th><th>Selling / MRP</th><th>Stock</th><th>Photos &amp; videos</th><th>Actions</th></tr></thead><tbody>
           {product.variants.map(v => {
@@ -331,7 +352,13 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
   shoulder: measurementCm(v.shoulderMm),
   sleeveLength: measurementCm(v.sleeveLengthMm),
   garmentLength: measurementCm(v.garmentLengthMm),
-})}>Edit SKU</button><label className={styles.fileButton} aria-disabled={busy || pending}>Add photos / videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" disabled={busy || pending} onChange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; if (files.length) upload(v, files); }} /></label></div></td></tr>;
+})}>Edit SKU</button><label className={styles.fileButton} aria-disabled={busy || pending}>Add photos / videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime,.mov" disabled={busy || pending} onChange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; if (files.length) upload(v, files); }} /></label><button type="button" disabled={busy || pending} onClick={() => { setVideoUrlVariantId(curr => curr === v.id ? null : v.id); setVideoUrlInput(""); }}>Add video URL / Drive</button></div>
+            {videoUrlVariantId === v.id && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+              <input type="url" value={videoUrlInput} onChange={e => setVideoUrlInput(e.target.value)} placeholder="Paste Google Drive link or MP4 video URL" style={{ flex: "1 1 220px", minWidth: 160 }} />
+              <button type="button" className={styles.primary} disabled={busy || !videoUrlInput.trim()} onClick={() => importVideoLink(v, videoUrlInput)}>Import video</button>
+              <button type="button" disabled={busy} onClick={() => { setVideoUrlVariantId(null); setVideoUrlInput(""); }}>Cancel</button>
+            </div>}
+          </td></tr>;
           })}
         </tbody></table></div>
         {editing && <form onSubmit={saveVariant} className={styles.variantEdit}><h3>Edit {editing.variant.color} / {editing.variant.size}</h3><p>SKU, colour, size and stock remain unchanged.</p><fieldset disabled={busy} className={styles.fieldset}><div className={styles.grid}>

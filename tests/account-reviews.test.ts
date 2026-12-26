@@ -141,3 +141,53 @@ test("public product reviews return verified count and full rating distribution"
     5: 1,
   });
 });
+
+test("featured reviews return published reviews on active products with non-video image fallback", async () => {
+  let capturedWhere: unknown = null;
+  const db = {
+    productReview: {
+      findMany: async (args: { where: unknown }) => {
+        capturedWhere = args.where;
+        return [
+          {
+            id: "rev-feat-1",
+            rating: 5,
+            title: "Elegant drape",
+            body: "Rich colour and comfortable cotton silk.",
+            reviewerName: "Anusha",
+            verifiedPurchase: true,
+            createdAt: new Date("2026-10-01T00:00:00Z"),
+            product: {
+              id: "prod-1",
+              slug: "zyla-embroidered-anarkali-set",
+              name: "Zyla Embroidered Anarkali Set",
+              images: [
+                { url: "https://cdn.example/reel.mp4", alt: "Video" },
+                { url: "https://cdn.example/front.jpg", alt: "Front view" },
+              ],
+            },
+          },
+        ];
+      },
+      aggregate: async () => ({
+        _avg: { rating: 4.8 },
+        _count: { rating: 4 },
+      }),
+      count: async () => 4,
+    },
+  };
+
+  const service = new ReviewsService(db as never);
+  const result = await service.featuredReviews(8);
+
+  assert.deepEqual(capturedWhere, {
+    published: true,
+    product: { is: { status: "ACTIVE" } },
+  });
+  assert.equal(result.averageRating, 4.8);
+  assert.equal(result.reviewCount, 4);
+  assert.equal(result.verifiedReviewCount, 4);
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0]?.product.slug, "zyla-embroidered-anarkali-set");
+  assert.equal(result.reviews[0]?.product.imageUrl, "https://cdn.example/front.jpg");
+});

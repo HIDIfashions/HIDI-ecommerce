@@ -295,5 +295,71 @@ export class ReviewsService {
       reviews,
     };
   }
+
+  async featuredReviews(limit = 8) {
+    const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 16) : 8;
+    const where = { published: true, product: { is: { status: "ACTIVE" } } } as const;
+    const [rows, aggregate, verifiedReviewCount] = await Promise.all([
+      this.prisma.productReview.findMany({
+        where,
+        orderBy: [{ verifiedPurchase: "desc" }, { createdAt: "desc" }],
+        take: safeLimit,
+        select: {
+          id: true,
+          rating: true,
+          title: true,
+          body: true,
+          reviewerName: true,
+          verifiedPurchase: true,
+          createdAt: true,
+          product: {
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              images: {
+                orderBy: { position: "asc" },
+                take: 4,
+                select: { url: true, alt: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.productReview.aggregate({
+        where,
+        _avg: { rating: true },
+        _count: { rating: true },
+      }),
+      this.prisma.productReview.count({
+        where: { ...where, verifiedPurchase: true },
+      }),
+    ]);
+
+    return {
+      averageRating: aggregate._avg.rating ?? 0,
+      reviewCount: aggregate._count.rating,
+      verifiedReviewCount,
+      reviews: rows.map((row) => {
+        const photo = row.product.images.find((img) => !/\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(img.url));
+        return {
+          id: row.id,
+          rating: row.rating,
+          title: row.title,
+          body: row.body,
+          reviewerName: row.reviewerName,
+          verifiedPurchase: row.verifiedPurchase,
+          createdAt: row.createdAt,
+          product: {
+            id: row.product.id,
+            slug: row.product.slug,
+            name: row.product.name,
+            imageUrl: photo?.url ?? null,
+            imageAlt: photo?.alt ?? row.product.name,
+          },
+        };
+      }),
+    };
+  }
 }
 
