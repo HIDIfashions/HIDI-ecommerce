@@ -125,6 +125,28 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
   assert.match(landingServerOut, /\/collections\/occasional-wear/);
   assert.equal(patchHeroMediaServer(landingServerOut), landingServerOut);
 
+  // Also test upgrading an unmarked 3-card server/admin payload to 5 cards cleanly
+  const legacy3Server =
+    '\nconst AD_VIDEOS_DEFAULTS = {"version":1,"items":[{"id":"ad-video-1"},{"id":"ad-video-2"},{"id":"ad-video-3"}]};\nconst AD_VIDEOS_KEY = "k";\nasync function saveAdVideos(next) {}\n' +
+    'function publicLandingConfig(raw, rangeText = null, adVideos = null) { return { adVideos: publicAdVideos(adVideos) }; }\n' +
+    '      if (pathname === "/api/hidi/landing-media-ad-videos") { return true; }\n      if (["/api/hidi/landing-media-ad-videos-restore"].includes(pathname)) { return true; }\n' +
+    '      if (pathname === "/api/hidi/landing-media-range-text") { return true; }\n';
+  const upgradedServer = patchHeroMediaServer(legacy3Server);
+  assert.match(upgradedServer, /ad-video-5/);
+  assert.match(upgradedServer, /raw\.items\.length !== 5/);
+  assert.equal(upgradedServer.includes('items:[{"id":"ad-video-1"}'), false);
+  assert.equal(patchHeroMediaServer(upgradedServer), upgradedServer);
+
+  const legacy3Admin =
+    '<style>body{margin:0}\n.ad-videos-card{color:red}\n.ad-video-upload-progress{font-size:11px}\n</style>' +
+    '<details class="card ad-videos-card" id="adVideosEditor" open>old</details>' +
+    '<div class="work-grid"></div>' +
+    '<script>\nconst adVideosDefaults = {"items":[]};\n$("adVideosRestore").onclick = () => {};\nfunction updateCurrent(current){}\nloadAdVideos().catch(error=>adVideosSay(error.message,true));\nloadRangeText().catch(()=>{});</script>';
+  const upgradedAdmin = patchLandingAdminHtml(legacy3Admin);
+  assert.match(upgradedAdmin, /5 Category Reels/);
+  assert.equal(upgradedAdmin.includes('const adVideosDefaults = {"items":[]}'), false);
+  assert.equal(patchLandingAdminHtml(upgradedAdmin), upgradedAdmin);
+
   const perfOut = patchPaintPerformanceHero(
     'const publicItem=item=>({type:item.type,url:item.url,assetId:item.assetId,desktopPosition:position(item.desktopPosition),mobilePosition:position(item.mobilePosition),...(item.type==="image"&&item.mobileUrl?{mobileAssetId:item.mobileAssetId,mobileUrl:item.mobileUrl}:{})});',
   );

@@ -315,7 +315,7 @@ def apply():
                 and "padding-top:calc(var(--header-height,88px) + 38px)" in home_html
                 and 'data-hidi-top-marquee="true"' in home_html
                 and 'data-hidi-ad-reels-script="true"' in home_html
-                and s_landing_cfg == 200 and '"adVideos"' in landing_cfg
+                and s_landing_cfg == 200 and '"adVideos"' in landing_cfg and '"ad-video-5"' in landing_cfg and '"/collections/twin-tales"' in landing_cfg
                 and "WELCOME250" in home_html
                 and "Trending kurti sets for women" in home_html
                 and "Latest Women Indian Wear Online | HIDI India" in home_html
