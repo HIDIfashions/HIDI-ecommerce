@@ -234,3 +234,171 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 @media (prefers-reduced-motion: reduce) {
   .hidi-wa-float { transition: none; }
 }
+
+/* Auto-opening / auto-closing Offer Popup */
+.hidi-offer-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(36, 10, 12, .52);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.hidi-offer-modal__card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #642326 0%, #531a1d 55%, #431416 100%);
+  color: #fff8ef;
+  border: 1px solid rgba(229, 194, 121, .42);
+  box-shadow: 0 24px 60px rgba(24, 6, 8, .42);
+  padding: 26px 24px 22px;
+  box-sizing: border-box;
+  animation: hidiOfferIn .26s ease both;
+}
+.hidi-offer-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 194, 121, .4);
+  background: rgba(48, 12, 14, .55);
+  color: #fff8ef;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.hidi-offer-modal__close:hover {
+  background: #73282c;
+  border-color: #f1c36e;
+}
+.hidi-offer-modal__eyebrow {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #f1c36e;
+}
+.hidi-offer-modal__title {
+  margin: 0 0 14px;
+  padding-right: 34px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 4.5vw, 28px);
+  font-weight: 400;
+  line-height: 1.18;
+  color: #fff8ef;
+}
+.hidi-offer-modal__title em {
+  font-style: italic;
+  color: #f6d992;
+}
+.hidi-offer-modal__list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.hidi-offer-modal__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 248, 239, .08);
+  border: 1px solid rgba(229, 194, 121, .22);
+}
+.hidi-offer-modal__gem {
+  color: #f1c36e;
+  font-size: 12px;
+  line-height: 1.4;
+  flex: 0 0 auto;
+}
+.hidi-offer-modal__item strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff8ef;
+  line-height: 1.3;
+}
+.hidi-offer-modal__item span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255, 248, 239, .82);
+  line-height: 1.35;
+}
+.hidi-offer-modal__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hidi-offer-modal__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #e5c279;
+  color: #3d1517 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+.hidi-offer-modal__cta:hover {
+  background: #f1d394;
+}
+.hidi-offer-modal__timer {
+  font-size: 11.5px;
+  color: rgba(255, 248, 239, .72);
+}
+.hidi-offer-modal__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(229, 194, 121, .22);
+  overflow: hidden;
+}
+.hidi-offer-modal__bar {
+  height: 100%;
+  width: 100%;
+  background: #f1c36e;
+  transform-origin: left center;
+  animation: hidiOfferBar 5s linear forwards;
+}
+@keyframes hidiOfferIn {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hidiOfferBar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (max-width: 480px) {
+  .hidi-offer-modal__card { padding: 22px 18px 20px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hidi-offer-modal__card, .hidi-offer-modal__bar { animation: none; }
+}
