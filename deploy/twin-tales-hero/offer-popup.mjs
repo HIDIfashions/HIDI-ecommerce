@@ -1,5 +1,5 @@
 export const OFFER_POPUP_CSS =
-  '.hidi-offer-modal{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(36,10,12,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .28s ease}' +
+  '.hidi-offer-modal{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,8,10,.62);opacity:0;pointer-events:none;transition:opacity .24s ease}' +
   '.hidi-offer-modal.is-open{opacity:1;pointer-events:auto}' +
   '.hidi-offer-modal__card{position:relative;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:hidden;border-radius:16px;background:linear-gradient(155deg,#642326 0%,#531a1d 55%,#431416 100%);color:#fff8ef;border:1px solid rgba(229,194,121,.42);box-shadow:0 24px 60px rgba(24,6,8,.42);padding:26px 24px 22px;transform:translateY(12px) scale(.98);transition:transform .28s ease;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);box-sizing:border-box}' +
   '.hidi-offer-modal.is-open .hidi-offer-modal__card{transform:translateY(0) scale(1)}' +

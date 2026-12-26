@@ -66,7 +66,9 @@ export function EditorialAdReels() {
   const [items, setItems] = useState<readonly AdReelItem[]>(DEFAULT_REELS);
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
   const [readyIds, setReadyIds] = useState<Record<string, boolean>>({});
+  const [activeIds, setActiveIds] = useState<Record<string, boolean>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     let active = true;
@@ -81,6 +83,48 @@ export function EditorialAdReels() {
       .catch(() => {});
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      const all: Record<string, boolean> = {};
+      for (const item of items) all[item.id] = true;
+      setActiveIds(all);
+      return;
+    }
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.reelId;
+          if (!id) continue;
+          const video = videoRefs.current[id];
+          if (entry.isIntersecting) {
+            setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+            if (video && !reduced && !document.hidden && video.src) {
+              void video.play().catch(() => {});
+            }
+          } else if (video && !video.paused) {
+            video.pause();
+          }
+        }
+      },
+      { rootMargin: "200px 0px", threshold: 0.1 },
+    );
+    for (const item of items) {
+      const card = cardRefs.current[item.id];
+      if (card) obs.observe(card);
+    }
+    const onVis = () => {
+      if (document.hidden) {
+        for (const item of items) videoRefs.current[item.id]?.pause();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [items]);
 
   const toggleSound = (id: string) => {
     const nextId = unmutedId === id ? null : id;
@@ -104,19 +148,24 @@ export function EditorialAdReels() {
           const isUnmuted = unmutedId === item.id;
           const videoSrc = item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
           const realPoster = item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined;
+          const isVisible = Boolean(activeIds[item.id]);
           const markReady = () => setReadyIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
           return (
-            <article className={styles.card} key={item.id}>
-              {realPoster ? <img className={styles.poster} src={realPoster} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="eager" decoding="sync" /> : null}
+            <article className={styles.card} key={item.id} data-reel-id={item.id} ref={(el) => { cardRefs.current[item.id] = el; }}>
+              {realPoster ? <img className={styles.poster} src={realPoster} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="eager" decoding="async" draggable={false} /> : null}
               <video
                 ref={(el) => { videoRefs.current[item.id] = el; }}
-                src={videoSrc}
+                src={isVisible ? videoSrc : undefined}
                 poster={realPoster}
                 muted={!isUnmuted}
-                autoPlay
+                autoPlay={isVisible}
                 loop
                 playsInline
-                preload="auto"
+                preload={isVisible ? "metadata" : "none"}
+                controlsList="nodownload noplaybackrate"
+                disablePictureInPicture
+                disableRemotePlayback
+                onContextMenu={(e) => e.preventDefault()}
                 data-ready={!realPoster || readyIds[item.id] ? "true" : undefined}
                 onLoadedData={markReady}
                 onPlaying={markReady}

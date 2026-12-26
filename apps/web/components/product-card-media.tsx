@@ -267,6 +267,10 @@ function InlineVideo({ item, owner }: {
         playsInline
         preload="none"
         controls={requested && !failed}
+        controlsList="nodownload noplaybackrate"
+        disablePictureInPicture
+        disableRemotePlayback
+        onContextMenu={(e) => e.preventDefault()}
         aria-label={item.label}
         onPlay={() => {
           setPlaying(true);

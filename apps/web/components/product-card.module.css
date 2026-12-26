@@ -52,10 +52,9 @@
   place-items: center;
   border: 1px solid rgba(89,29,32,.14);
   border-radius: 50%;
-  background: rgba(255,248,239,.94);
+  background: rgba(255,248,239,.96);
   color: var(--card-brand);
   box-shadow: 0 5px 18px rgba(65,38,29,.09);
-  backdrop-filter: blur(8px);
   cursor: pointer;
   transition: background .18s ease, color .18s ease, transform .18s ease;
 }
