@@ -297,10 +297,10 @@
   }
 
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-shop-button {
-    min-width: clamp(124px, 38vw, 196px);
-    min-height: clamp(30px, 8vw, 46px);
-    padding: clamp(6px, 1.8vw, 12px) clamp(16px, 4vw, 28px);
-    font-size: clamp(.68rem, 2.2vw, .88rem);
+    min-width: clamp(150px, 44vw, 236px);
+    min-height: clamp(36px, 9.5vw, 52px);
+    padding: clamp(8px, 2.2vw, 14px) clamp(20px, 5vw, 34px);
+    font-size: clamp(.78rem, 2.6vw, .98rem);
     border-radius: 999px;
   }
 
