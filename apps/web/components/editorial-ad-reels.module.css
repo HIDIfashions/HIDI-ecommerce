@@ -142,7 +142,7 @@
   .grid { grid-auto-columns: min(72vw, 270px); }
 }
 @media (max-width: 300px) {
-  .grid { grid-auto-columns: minmax(0, calc(100vw - 24px)); padding-inline: 12px; }
+  .grid { grid-auto-columns: calc(100vw - 24px); padding-inline: 12px; }
   .body { padding: 11px; }
   .cardTitle { font-size: 14.5px; }
   .cta { padding: 6px 10px; font-size: 11px; }
