@@ -37,3 +37,96 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   #site-header .campaign-brand,
   #site-header .campaign-brand img { width: 100px; }
 }
+
+/* Desktop & mobile navigation with curated collection subcategories. */
+@media (min-width: 1001px) {
+  .site-header .desktop-nav {
+    gap: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  .site-header .desktop-nav a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 16px clamp(11px, 1.35vw, 24px);
+    text-align: center;
+    text-decoration: none;
+    line-height: 1.15;
+  }
+  .site-header .desktop-nav a + a::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 32px;
+    background: rgba(255, 248, 239, .24);
+    pointer-events: none;
+  }
+  .site-header .desktop-nav a .nav-label {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: clamp(11px, .92vw, 13.5px);
+    font-weight: 600;
+    letter-spacing: .065em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    color: inherit;
+  }
+  .site-header .desktop-nav a .nav-sublabel {
+    display: block;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(11px, .86vw, 13px);
+    letter-spacing: .015em;
+    text-transform: none;
+    color: rgba(255, 248, 239, .86);
+    line-height: 1.15;
+  }
+  .site-header .desktop-nav a[aria-current="page"] {
+    text-decoration: none;
+  }
+  .site-header .desktop-nav a[aria-current="page"] .nav-label {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 1.5px;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .site-header .desktop-nav a { padding: 14px 10px; }
+  .site-header .desktop-nav a .nav-label { font-size: 11px; letter-spacing: .04em; }
+  .site-header .desktop-nav a .nav-sublabel { font-size: 11px; }
+}
+.mobile-nav-links a .mobile-nav-copy {
+  display: grid;
+  gap: 2px;
+  margin-left: 0;
+  color: inherit;
+}
+.mobile-nav-links a .mobile-nav-label {
+  margin-left: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1.2;
+}
+.mobile-nav-links a .mobile-nav-sublabel {
+  margin-left: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: .02em;
+  color: rgba(241, 195, 110, .88);
+  line-height: 1.2;
+}
+.mobile-nav-links a .mobile-nav-arrow {
+  flex: 0 0 auto;
+  margin-left: 16px;
+}

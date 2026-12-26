@@ -18,6 +18,13 @@ const mobileLinks = [
   ["Chill Vibes", "/collections/work-wear"],
 ] as const;
 
+const sublabels: Readonly<Record<string, string>> = {
+  "/collections/casual-wear": "Casual Wear",
+  "/collections/twin-tales": "Coord Sets",
+  "/collections/occasional-wear": "Ethnic Wear",
+  "/collections/work-wear": "Office Wear",
+};
+
 export function Header() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -117,7 +124,7 @@ export function Header() {
       <div className="header-inner">
         <button ref={menuButtonRef} className="mobile-menu" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => menuOpen ? closeMenu(false) : setMenuOpen(true)}>{menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</button>
         <a className="wordmark" href="/" aria-label="HIDI India home" onClick={handleWordmarkClick}><img src="/brand/hidi-logo-header-compact.png?v=20261224d" alt="HIDI India — Wear the Feeling" /></a>
-        <nav className="desktop-nav" aria-label="Primary navigation">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
+        <nav className="desktop-nav" aria-label="Primary navigation">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined}><span className="nav-label">{label}</span>{sublabels[href] && <span className="nav-sublabel">{sublabels[href]}</span>}</Link>)}</nav>
         <nav className="utility-nav" aria-label="Utilities">
           <HeaderSearch onOpen={() => closeMenu(false)} />
           <Link prefetch={false} href="/account" className={`${iconStyles.iconLink} desktop-only`} aria-label="Account" title="Account"><UserRound className={iconStyles.icon} aria-hidden="true" /></Link>
@@ -127,7 +134,7 @@ export function Header() {
       </div>
       {menuOpen && <><button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-hidden="true" onClick={() => closeMenu(true)} />
         <nav ref={menuPanelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation" aria-modal="true" role="dialog" tabIndex={-1}>
-          <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}>{label}<span aria-hidden="true">→</span></Link>)}</div>
+          <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}><span className="mobile-nav-copy"><span className="mobile-nav-label">{label}</span>{sublabels[href] && <span className="mobile-nav-sublabel">{sublabels[href]}</span>}</span><span className="mobile-nav-arrow" aria-hidden="true">→</span></Link>)}</div>
           <div className="mobile-nav-account"><Link prefetch={false} href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link prefetch={false} href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist</Link></div>
         </nav>
       </>}

@@ -40,6 +40,7 @@ export const RESPONSIVE_HERO_CSS =
   '#site-header .campaign-brand,#site-header .campaign-brand img{width:146px !important;height:auto !important}' +
   '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:none !important}' +
   '.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo{width:156px !important;height:auto !important}' +
+  '.campaign-panel-nav .hidi-drawer-copy{display:grid;gap:2px}.campaign-panel-nav .hidi-drawer-title{line-height:1.2}.campaign-panel-nav .hidi-drawer-sub{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:13px;font-weight:400;letter-spacing:.02em;color:#f1c36e;opacity:.9;line-height:1.2}' +
   '.campaign-panel:not(.campaign-nav-panel) .dialog-brand{background:transparent !important;padding:0 !important;display:inline-flex !important;align-items:center !important}' +
   '.footer-brand .brand-logo{width:min(230px,72vw) !important;height:auto !important}' +
   '@media (max-width:1000px) and (min-width:701px){#site-header .campaign-brand,#site-header .campaign-brand img{width:130px !important}}' +
@@ -136,21 +137,26 @@ export function patchLandingBundle(source) {
 
   // 2. Reorder & maintain all 5 collections in "The world of HIDI." slide-out Menu drawer (campaign-panel-nav).
   const orderedCollections = [
-    ["Daily Dose", "/collections/casual-wear", "casual-wear"],
-    ["Twin Tales", "/collections/twin-tales", "twin-tales"],
-    ["Ananya\u2019s Closet", "/collections/ananyas-pick", "ananyas-pick"],
-    ["Pretty Little Plans", "/collections/occasional-wear", "occasional-wear"],
-    ["Chill Vibes", "/collections/work-wear", "work-wear"],
+    ["Daily Dose", "Casual Wear", "/collections/casual-wear", "casual-wear"],
+    ["Twin Tales", "Coord Sets", "/collections/twin-tales", "twin-tales"],
+    ["Ananya\u2019s Closet", "", "/collections/ananyas-pick", "ananyas-pick"],
+    ["Pretty Little Plans", "Ethnic Wear", "/collections/occasional-wear", "occasional-wear"],
+    ["Chill Vibes", "Office Wear", "/collections/work-wear", "work-wear"],
   ];
   const navRe =
-    /(className:"campaign-panel-nav","aria-label":"Explore HIDI",children:\[)[\s\S]*?([A-Za-z_$][\w$]*)\.jsxs\("a",\{href:"\/collections\/[^"]+",children:\[[^\]]+?([A-Za-z_$][\w$]*\.jsx\([^)]+\))\]\}\)\]\}\)/;
+    /(className:"campaign-panel-nav","aria-label":"Explore HIDI",children:\[)[\s\S]*?([A-Za-z_$][\w$]*)\.jsxs\("a",\{href:"\/collections\/[^"]+",children:[\s\S]*?([A-Za-z_$][\w$]*\.jsx\([^)]+\))\]\}\)\]\}\)/;
   const navMatch = code.match(navRe);
   if (!navMatch) {
     throw new Error("Expected campaign-panel-nav anchor in landing bundle");
   }
   const [, navPrefix, navJsxIdent, arrowExpr] = navMatch;
   const navItems = orderedCollections
-    .map(([label, href]) => `${navJsxIdent}.jsxs("a",{href:"${href}",children:["${label} ",${arrowExpr}]})`)
+    .map(([label, sublabel, href]) => {
+      const labelNode = sublabel
+        ? `${navJsxIdent}.jsxs("span",{className:"hidi-drawer-copy",children:[${navJsxIdent}.jsx("span",{className:"hidi-drawer-title",children:"${label}"}),${navJsxIdent}.jsx("span",{className:"hidi-drawer-sub",children:"${sublabel}"})]})`
+        : `${navJsxIdent}.jsxs("span",{className:"hidi-drawer-copy",children:[${navJsxIdent}.jsx("span",{className:"hidi-drawer-title",children:"${label}"})]})`;
+      return `${navJsxIdent}.jsxs("a",{href:"${href}",children:[${labelNode}," ",${arrowExpr}]})`;
+    })
     .join(",");
   code = code.replace(navRe, `${navPrefix}${navItems}]})`);
 
@@ -163,7 +169,7 @@ export function patchLandingBundle(source) {
   }
   const [, footerPrefix, footerJsxIdent, navFn] = footerMatch;
   const footerItems = orderedCollections
-    .map(([label, href, slug]) => `${footerJsxIdent}.jsx("a",{...HidiSeoLinkProps("${href}",()=>${navFn}("${slug}")),children:"${label}"})`)
+    .map(([label, , href, slug]) => `${footerJsxIdent}.jsx("a",{...HidiSeoLinkProps("${href}",()=>${navFn}("${slug}")),children:"${label}"})`)
     .join(",");
   code = code.replace(footerRe, `${footerPrefix}${footerItems}]})`);
 
@@ -217,8 +223,19 @@ export const TOP_MARQUEE_HTML =
   TOP_MARQUEE_GROUP.replace('<div class="hidi-top-marquee__group">', '<div class="hidi-top-marquee__group" aria-hidden="true">') +
   '</div></div></aside>';
 
+const REEL_POSTER_PRELOADS =
+  '<link rel="preload" as="image" href="/brand/reel-posters/daily-dose.webp?v=20261226" />' +
+  '<link rel="preload" as="image" href="/brand/reel-posters/twin-tales.webp?v=20261226" />' +
+  '<link rel="preload" as="image" href="/brand/reel-posters/ananyas-closet.webp?v=20261226" />' +
+  '<link rel="preload" as="image" href="/brand/reel-posters/pretty-little-plans.webp?v=20261226" />' +
+  '<link rel="preload" as="image" href="/brand/reel-posters/chill-vibes.webp?v=20261226" />';
+
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
+  out = out.replace(/<link\b[^>]*\/brand\/reel-posters\/[^>]*>\s*/gi, "");
+  if (out.includes("</head>")) {
+    out = out.replace("</head>", `${REEL_POSTER_PRELOADS}</head>`);
+  }
   out = out.replace(/<aside\b[^>]*data-hidi-top-marquee=["']true["'][\s\S]*?<\/aside>/gi, "");
   out = out.replace(/(<body\b[^>]*>)/i, `$1${TOP_MARQUEE_HTML}`);
   const nextTitle = "<title>Latest Women Indian Wear Online | HIDI India</title>";

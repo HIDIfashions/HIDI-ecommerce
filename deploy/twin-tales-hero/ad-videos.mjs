@@ -3,8 +3,8 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
   items: [
     {
       id: "ad-video-1",
-      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261011/1791716760991-e92e5c8a-9f8a-46d9-8cad-c6ba3cd9e0cb.mp4",
-      posterUrl: "",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271615456-25a11a98-b261-4022-94e4-cd2af82aa9f5.mp4",
+      posterUrl: "/brand/reel-posters/daily-dose.webp?v=20261226",
       eyebrow: "DAILY DOSE",
       title: "Everyday Kurta Sets",
       ctaLabel: "Shop Daily Dose",
@@ -12,8 +12,8 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
     },
     {
       id: "ad-video-5",
-      videoUrl: "/media-performance/assets/hero-av1-b8ce8a98433c0031-1920.mp4",
-      posterUrl: "",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798270795199-503029e4-4b8b-4c48-81cd-0ee9077e5137.mp4",
+      posterUrl: "/brand/reel-posters/twin-tales.webp?v=20261226",
       eyebrow: "TWIN TALES",
       title: "Co-ord & Kurta Stories",
       ctaLabel: "Shop Twin Tales",
@@ -21,8 +21,8 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
     },
     {
       id: "ad-video-4",
-      videoUrl: "/assets/video/hidi-hero-desktop-luminous-v1.mp4",
-      posterUrl: "",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271427791-bf3ee52d-991d-43bb-8ea6-25518365d229.mp4",
+      posterUrl: "/brand/reel-posters/ananyas-closet.webp?v=20261226",
       eyebrow: "ANANYA\u2019S CLOSET",
       title: "Crafted to Move With You",
       ctaLabel: "Shop Ananya\u2019s Closet",
@@ -30,8 +30,8 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
     },
     {
       id: "ad-video-3",
-      videoUrl: "/media-performance/assets/hero-av1-8774287eb27ac5cd-1280.mp4",
-      posterUrl: "",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798270951150-66a4f292-da9d-4ae4-8413-09f5a3ffa71a.mp4",
+      posterUrl: "/brand/reel-posters/pretty-little-plans.webp?v=20261226",
       eyebrow: "PRETTY LITTLE PLANS",
       title: "Occasion Ready Sets",
       ctaLabel: "Shop Pretty Little Plans",
@@ -39,8 +39,8 @@ export const AD_VIDEOS_DEFAULTS = Object.freeze({
     },
     {
       id: "ad-video-2",
-      videoUrl: "/video/discover-hidi.mp4",
-      posterUrl: "",
+      videoUrl: "/api/hidi/hero-asset/brand/hero/media/20261226/1798271665146-9b68c819-271b-4204-b2d0-eaf42d6fbded.mp4",
+      posterUrl: "/brand/reel-posters/chill-vibes.webp?v=20261226",
       eyebrow: "CHILL VIBES",
       title: "Effortless Workwear",
       ctaLabel: "Shop Chill Vibes",
@@ -66,6 +66,11 @@ function safeAdVideoUrl(value, fallback) {
   if (!normalized || normalized.length > 500 || normalized.startsWith("//") || !normalized.startsWith("/")) return fallback;
   return /[\\u0000-\\u0020"'<>]/.test(normalized) ? fallback : normalized;
 }
+function resolveAdPosterUrl(rawPoster, videoUrl, def) {
+  if (videoUrl === def.videoUrl && def.posterUrl) return def.posterUrl;
+  const clean = safeAdVideoUrl(rawPoster, "");
+  return clean && !clean.startsWith("/products/") ? clean : "";
+}
 function publicAdVideos(raw) {
   const source = Array.isArray(raw?.items) ? raw.items : [];
   return {
@@ -74,10 +79,11 @@ function publicAdVideos(raw) {
       const entry =
         source.find(x => x && typeof x === "object" && (x.href === def.href || x.id === def.id)) ||
         (source[idx] && typeof source[idx] === "object" ? source[idx] : {});
+      const videoUrl = safeAdVideoUrl(entry.videoUrl, def.videoUrl);
       return {
         id: def.id,
-        videoUrl: safeAdVideoUrl(entry.videoUrl, def.videoUrl),
-        posterUrl: "",
+        videoUrl,
+        posterUrl: resolveAdPosterUrl(entry.posterUrl, videoUrl, def),
         eyebrow: cleanAdVideoText(entry.eyebrow, def.eyebrow, 40),
         title: cleanAdVideoText(entry.title, def.title, 60),
         ctaLabel: cleanAdVideoText(entry.ctaLabel, def.ctaLabel, 40),
@@ -107,7 +113,7 @@ function requestedAdVideos(raw) {
       return {
         id: def.id,
         videoUrl,
-        posterUrl: "",
+        posterUrl: resolveAdPosterUrl(entry.posterUrl, videoUrl, def),
         eyebrow: eyebrow || def.eyebrow,
         title,
         ctaLabel,
@@ -316,8 +322,9 @@ export const AD_VIDEOS_STOREFRONT_CSS =
   '.hidi-ad-reels__title em{font-style:italic;color:#7a3134}' +
   '.hidi-ad-reels__grid{max-width:1760px;width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.3vw,26px);align-items:stretch}' +
   '.hidi-ad-reel{position:relative;aspect-ratio:9/15;border-radius:clamp(12px,1.05vw,20px);overflow:hidden;border:1px solid #dfd2c0;background:#261415;box-shadow:0 16px 34px rgba(89,29,32,.11);transform:translateZ(0)}' +
-  '.hidi-ad-reel--loading{background:linear-gradient(120deg,#2b1517 20%,#3c1d20 50%,#2b1517 80%);background-size:200% 100%;animation:hidiReelPulse 1.4s ease-in-out infinite}@keyframes hidiReelPulse{0%{background-position:100% 0}100%{background-position:0 0}}' +
-  '.hidi-ad-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}' +
+  '.hidi-ad-reel__poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}' +
+  '.hidi-ad-reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;opacity:0;transition:opacity .22s ease}' +
+  '.hidi-ad-reel video[data-ready="true"]{opacity:1}' +
   '.hidi-ad-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(44,14,16,.08) 0%,rgba(44,14,16,0) 42%,rgba(44,14,16,.9) 100%);pointer-events:none}' +
   '.hidi-ad-reel__sound{position:absolute;top:clamp(8px,.8vw,14px);right:clamp(8px,.8vw,14px);z-index:3;width:clamp(32px,2.4vw,42px);height:clamp(32px,2.4vw,42px);min-width:32px;min-height:32px;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(241,195,110,.45);background:rgba(44,14,16,.64);color:#fff8ef;cursor:pointer;backdrop-filter:blur(6px);transition:background .18s ease}' +
   '.hidi-ad-reel__sound:hover{background:rgba(89,29,32,.88)}' +
@@ -331,7 +338,28 @@ export const AD_VIDEOS_STOREFRONT_CSS =
 export const AD_VIDEOS_STOREFRONT_SCRIPT = `<script data-hidi-ad-reels-script="true">(()=>{
 if(window.__hidiAdReelsInit)return;window.__hidiAdReelsInit=true;
 const DEFAULTS=${DEFAULTS_JSON};
-let current=null,section=null,placing=false;
+const CACHE_KEY="hidi_ad_videos_cache_v2";
+const FRAME_PREFIX="hidi_reel_frame_v2:";
+const POSTER_BY_VIDEO=Object.fromEntries(DEFAULTS.items.filter(i=>i.posterUrl).map(i=>[i.videoUrl,i.posterUrl]));
+function readCached(){try{const raw=localStorage.getItem(CACHE_KEY);if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed)&&parsed.length===5?parsed:null;}catch{return null;}}
+function writeCached(items){try{localStorage.setItem(CACHE_KEY,JSON.stringify(items));}catch{}}
+function readFrame(url){try{return url?localStorage.getItem(FRAME_PREFIX+url)||"":"";}catch{return "";}}
+function saveFrame(vid,url){
+  if(!url||!vid||!vid.videoWidth||!vid.videoHeight)return;
+  try{
+    if(localStorage.getItem(FRAME_PREFIX+url))return;
+    const c=document.createElement("canvas");c.width=180;c.height=300;
+    const ctx=c.getContext("2d");if(!ctx)return;
+    const scale=Math.max(180/vid.videoWidth,300/vid.videoHeight);
+    const dw=vid.videoWidth*scale,dh=vid.videoHeight*scale;
+    ctx.drawImage(vid,(180-dw)/2,(300-dh)/2,dw,dh);
+    const px=ctx.getImageData(0,0,180,300).data;let sum=0;for(let k=0;k<px.length;k+=40)sum+=px[k]+px[k+1]+px[k+2];
+    if((sum/(px.length/40)/3)<32)return;
+    const dataUrl=c.toDataURL("image/webp",0.74);
+    if(dataUrl&&dataUrl.startsWith("data:image/webp"))localStorage.setItem(FRAME_PREFIX+url,dataUrl);
+  }catch{}
+}
+let current=readCached()||DEFAULTS.items,section=null,placing=false;
 const iconMuted='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 const iconUnmuted='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -347,13 +375,6 @@ function buildSection(items){
 function syncCards(host,items){
   const grid=host.querySelector(".hidi-ad-reels__grid");
   if(!grid)return;
-  if(!Array.isArray(items) || !items.length){
-    if(host.dataset.sig==="loading" && grid.children.length===5)return;
-    host.dataset.sig="loading";
-    grid.replaceChildren();
-    for(let i=0;i<5;i+=1){const sk=document.createElement("article");sk.className="hidi-ad-reel hidi-ad-reel--loading";sk.setAttribute("aria-hidden","true");grid.append(sk);}
-    return;
-  }
   const sig=JSON.stringify(items);
   if(host.dataset.sig===sig && grid.children.length===items.length)return;
   host.dataset.sig=sig;
@@ -362,12 +383,30 @@ function syncCards(host,items){
   items.forEach((item,idx)=>{
     const card=document.createElement("article");
     card.className="hidi-ad-reel";
-    const vid=document.createElement("video");
     const rawUrl=String(item.videoUrl||"");
+    const realPoster=POSTER_BY_VIDEO[rawUrl]||(item.posterUrl&&!String(item.posterUrl).startsWith("/products/")?item.posterUrl:"")||readFrame(rawUrl);
+    if(realPoster){
+      const img=document.createElement("img");
+      img.className="hidi-ad-reel__poster";
+      img.src=realPoster;
+      img.alt=item.title||("HIDI campaign video "+(idx+1));
+      img.loading="eager";
+      img.decoding="sync";
+      card.append(img);
+    }
+    const vid=document.createElement("video");
     vid.src=rawUrl && !rawUrl.includes("#") ? rawUrl+"#t=0.01" : rawUrl;
+    if(realPoster)vid.poster=realPoster;
     vid.muted=true;vid.defaultMuted=true;vid.loop=true;vid.playsInline=true;vid.preload="auto";
     if(!reduced)vid.autoplay=true;
     vid.setAttribute("aria-label",item.title||("HIDI campaign video "+(idx+1)));
+    const reveal=()=>{
+      if(vid.dataset.ready==="true")return;
+      if(!realPoster || !vid.paused || vid.currentTime>=0.35 || vid.readyState>=3){
+        vid.dataset.ready="true";
+        saveFrame(vid,rawUrl);
+      }
+    };
     const scrim=document.createElement("div");scrim.className="hidi-ad-reel__scrim";scrim.setAttribute("aria-hidden","true");
     const sound=document.createElement("button");sound.type="button";sound.className="hidi-ad-reel__sound";sound.innerHTML=iconMuted;
     sound.setAttribute("aria-label","Unmute video "+(idx+1));sound.setAttribute("aria-pressed","false");
@@ -382,7 +421,10 @@ function syncCards(host,items){
       sound.setAttribute("aria-pressed",vid.muted?"false":"true");
       sound.setAttribute("aria-label",(vid.muted?"Unmute":"Mute")+" video "+(idx+1));
     };
-    vid.onloadeddata=()=>{if(!reduced && vid.paused)vid.play().catch(()=>{});};
+    vid.onloadeddata=()=>{if(!reduced && vid.paused)vid.play().catch(()=>{});reveal();};
+    vid.ontimeupdate=()=>{reveal();if(vid.currentTime>=1.4)saveFrame(vid,rawUrl);};
+    vid.onplaying=reveal;
+    if(!realPoster)vid.dataset.ready="true";
     vid.onclick=()=>{if(vid.paused)vid.play().catch(()=>{});else vid.pause();};
     const body=document.createElement("div");body.className="hidi-ad-reel__body";
     body.innerHTML='<span class="hidi-ad-reel__eyebrow">'+esc(item.eyebrow)+'</span><h3 class="hidi-ad-reel__name">'+esc(item.title)+'</h3><a class="hidi-ad-reel__cta" href="'+esc(item.href)+'">'+esc(item.ctaLabel)+' <span aria-hidden="true">↗</span></a>';
@@ -411,17 +453,14 @@ async function loadConfig(){
   if(location.pathname!=="/")return;
   try{
     const r=await fetch("/api/hidi/landing-media-config",{cache:"no-store"});
-    if(!r.ok)throw new Error("unavailable");
+    if(!r.ok)return;
     const d=await r.json();
     if(Array.isArray(d?.adVideos?.items) && d.adVideos.items.length===5){
       current=d.adVideos.items;
-    }else if(!current){
-      current=DEFAULTS.items;
+      writeCached(current);
+      place();
     }
-  }catch{
-    if(!current)current=DEFAULTS.items;
-  }
-  place();
+  }catch{}
 }
 function boot(){
   place();loadConfig();

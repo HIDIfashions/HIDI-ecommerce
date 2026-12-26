@@ -31,7 +31,7 @@ test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer lin
   const once = patchLandingBundle(SAMPLE_BUNDLE);
   assert.match(once, /"twin-tales":"\/collections\/twin-tales"\}/);
   assert.match(once, /"Twin Tales":"twin-tales"/);
-  assert(once.includes('children:[H.jsxs("a",{href:"/collections/casual-wear",children:["Daily Dose ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/twin-tales",children:["Twin Tales ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya’s Closet ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:["Pretty Little Plans ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:["Chill Vibes ",H.jsx(ie,{name:"arrow"})]})]}'));
+  assert(once.includes('href:"/collections/casual-wear",children:[H.jsxs("span",{className:"hidi-drawer-copy",children:[H.jsx("span",{className:"hidi-drawer-title",children:"Daily Dose"}),H.jsx("span",{className:"hidi-drawer-sub",children:"Casual Wear"})]})," ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/twin-tales",children:[H.jsxs("span",{className:"hidi-drawer-copy",children:[H.jsx("span",{className:"hidi-drawer-title",children:"Twin Tales"}),H.jsx("span",{className:"hidi-drawer-sub",children:"Coord Sets"})]})," ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:[H.jsxs("span",{className:"hidi-drawer-copy",children:[H.jsx("span",{className:"hidi-drawer-title",children:"Ananya’s Closet"})]})," ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:[H.jsxs("span",{className:"hidi-drawer-copy",children:[H.jsx("span",{className:"hidi-drawer-title",children:"Pretty Little Plans"}),H.jsx("span",{className:"hidi-drawer-sub",children:"Ethnic Wear"})]})," ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:[H.jsxs("span",{className:"hidi-drawer-copy",children:[H.jsx("span",{className:"hidi-drawer-title",children:"Chill Vibes"}),H.jsx("span",{className:"hidi-drawer-sub",children:"Office Wear"})]})," ",H.jsx(ie,{name:"arrow"})]})'));
   assert(once.includes('children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/twin-tales",()=>o("twin-tales")),children:"Twin Tales"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"})]}'));
   assert.equal(once.includes("HidiHeroDeviceImage"), false);
   assert.match(once, /,mobileUrl:""/);
@@ -49,7 +49,9 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /Your Style, <em>Your Story\.<\/em>/);
   assert.match(html, /DAILY DOSE[\s\S]*TWIN TALES[\s\S]*ANANYA(?:’|\\u2019)S CLOSET[\s\S]*PRETTY LITTLE PLANS[\s\S]*CHILL VIBES/);
   assert.equal(html.includes("myra-peach"), false);
-  assert.equal(html.includes("vid.poster"), false);
+  assert.equal(html.includes("01-main.png"), false);
+  assert.match(html, /\/brand\/reel-posters\/daily-dose\.webp\?v=20261226/);
+  assert.match(html, /hidi-ad-reel__poster/);
   assert.match(html, /\.hidi-ad-reels\{/);
   assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
