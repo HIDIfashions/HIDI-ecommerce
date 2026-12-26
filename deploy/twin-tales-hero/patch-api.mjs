@@ -200,14 +200,17 @@ export function patchProductsService(code) {
       "products wearGroups twin-tales",
     );
   }
-  if (!out.includes("seed:golden-petals-drive-1002")) {
-    out = replaceOnce(
-      out,
+  if (!out.includes("/video/drive/12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B/1002.mp4")) {
+    out = out.replace(
       /(async onModuleInit\(\)\s*\{)/,
       `$1
         try {
             const tokenHash = "seed:golden-petals-drive-1002";
-            const videoUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+            const legacyUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+            const videoUrl = "/video/drive/12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B/1002.mp4";
+            if (typeof this.prisma?.productVariantImage?.updateMany === "function") {
+                await this.prisma.productVariantImage.updateMany({ where: { url: legacyUrl }, data: { url: videoUrl } });
+            }
             if (typeof this.prisma?.adminMediaUploadTicket?.findUnique === "function" && typeof this.prisma?.product?.findUnique === "function") {
                 const seeded = await this.prisma.adminMediaUploadTicket.findUnique({ where: { tokenHash } });
                 if (!seeded) {
@@ -240,8 +243,16 @@ export function patchProductsService(code) {
                     }
                 }
             }
+            if (typeof this.prisma?.productReview?.updateMany === "function") {
+                const w = { gte: new Date("2026-11-07T17:14:00.000Z"), lte: new Date("2026-11-07T17:18:00.000Z") };
+                await Promise.all([
+                    ["cmw6nzak800y301b6r6uhoyi0", "2026-10-18T11:24:00.000Z"],
+                    ["cmw6o0ceo00y401b6e6sopwx6", "2026-11-03T14:42:00.000Z"],
+                    ["cmw6o11c800y501b64rrtqwi7", "2026-11-19T09:15:00.000Z"],
+                    ["cmw6o1lxw00y601b6qycai82x", "2026-12-08T16:30:00.000Z"],
+                ].map(([id, iso]) => this.prisma.productReview.updateMany({ where: { id, createdAt: w }, data: { createdAt: new Date(iso) } })));
+            }
         } catch {}`,
-      "products seed golden petals video",
     );
   }
   return out;

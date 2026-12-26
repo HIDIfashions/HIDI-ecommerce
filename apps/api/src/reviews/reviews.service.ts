@@ -322,6 +322,17 @@ export class ReviewsService {
                 take: 4,
                 select: { url: true, alt: true },
               },
+              variants: {
+                where: { active: true },
+                take: 1,
+                select: {
+                  images: {
+                    orderBy: { position: "asc" },
+                    take: 4,
+                    select: { url: true, alt: true },
+                  },
+                },
+              },
             },
           },
         },
@@ -341,7 +352,8 @@ export class ReviewsService {
       reviewCount: aggregate._count.rating,
       verifiedReviewCount,
       reviews: rows.map((row) => {
-        const photo = row.product.images.find((img) => !/\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(img.url));
+        const media = [...row.product.images, ...(row.product.variants?.[0]?.images ?? [])];
+        const photo = media.find((img) => !/\.(?:mp4|webm|mov)(?:[?#].*)?$/i.test(img.url));
         return {
           id: row.id,
           rating: row.rating,

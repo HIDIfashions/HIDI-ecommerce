@@ -119,34 +119,69 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   .site-header .desktop-nav a .nav-label { font-size: 10.5px; letter-spacing: .07em; }
   .site-header .desktop-nav a .nav-sublabel { font-size: 10.5px; }
 }
-.mobile-nav-links a .mobile-nav-copy {
-  display: grid;
-  gap: 2px;
-  margin-left: 0;
-  color: inherit;
-}
-.mobile-nav-links a .mobile-nav-label {
-  margin-left: 0;
-  color: inherit;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: inherit;
-  font-weight: 400;
-  letter-spacing: .04em;
-  line-height: 1.2;
-}
-.mobile-nav-links a .mobile-nav-sublabel {
-  margin-left: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: 13px;
-  letter-spacing: .02em;
-  color: rgba(241, 195, 110, .88);
-  line-height: 1.2;
-}
-.mobile-nav-links a .mobile-nav-arrow {
-  flex: 0 0 auto;
-  margin-left: 16px;
+@media (max-width: 1000px) {
+  .mobile-nav-links a {
+    min-height: 58px !important;
+    padding: 10px 0 !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+  .mobile-nav-links a .mobile-nav-copy {
+    display: grid !important;
+    width: auto !important;
+    height: auto !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 3px !important;
+    margin-left: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    place-items: stretch !important;
+    justify-items: start !important;
+    text-align: left !important;
+    color: inherit !important;
+  }
+  .mobile-nav-links a .mobile-nav-label {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    margin-left: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    place-items: initial !important;
+    color: #fff6ed !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    letter-spacing: .04em !important;
+    line-height: 1.25 !important;
+  }
+  .mobile-nav-links a .mobile-nav-sublabel {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    margin-left: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    place-items: initial !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+    font-size: 13px !important;
+    letter-spacing: .02em !important;
+    color: rgba(241, 195, 110, .92) !important;
+    line-height: 1.25 !important;
+  }
+  .mobile-nav-links a .mobile-nav-arrow {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin-left: 16px !important;
+  }
 }
 
 /* Floating WhatsApp chat button in bottom-right corner */

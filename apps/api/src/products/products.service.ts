@@ -97,16 +97,40 @@ export class ProductsService implements OnModuleInit {
         ]);
       }
       await this.seedGoldenPetalsVideoOnce();
+      await this.spaceCustomerReviewDatesOnce();
     } catch {
       // Safe no-op during build/test runs without a live SQL database.
     }
   }
 
+  private async spaceCustomerReviewDatesOnce() {
+    if (typeof this.prisma?.productReview?.updateMany !== "function") return;
+    const window = { gte: new Date("2026-11-07T17:14:00.000Z"), lte: new Date("2026-11-07T17:18:00.000Z") };
+    const targets: Array<[string, string]> = [
+      ["cmw6nzak800y301b6r6uhoyi0", "2026-10-18T11:24:00.000Z"],
+      ["cmw6o0ceo00y401b6e6sopwx6", "2026-11-03T14:42:00.000Z"],
+      ["cmw6o11c800y501b64rrtqwi7", "2026-11-19T09:15:00.000Z"],
+      ["cmw6o1lxw00y601b6qycai82x", "2026-12-08T16:30:00.000Z"],
+    ];
+    await Promise.all(
+      targets.map(([id, iso]) =>
+        this.prisma.productReview.updateMany({
+          where: { id, createdAt: window },
+          data: { createdAt: new Date(iso) },
+        }),
+      ),
+    );
+  }
+
   private async seedGoldenPetalsVideoOnce() {
     const tokenHash = "seed:golden-petals-drive-1002";
-    const videoUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+    const legacyUrl = "https://drive.usercontent.google.com/download?id=12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B&export=download&confirm=t#1002.mp4";
+    const videoUrl = "/video/drive/12eUnYMm3GWKshCSfQa7eKDZbc1WZ136B/1002.mp4";
     if (typeof this.prisma?.adminMediaUploadTicket?.findUnique !== "function" || typeof this.prisma?.product?.findUnique !== "function") {
       return;
+    }
+    if (typeof this.prisma?.productVariantImage?.updateMany === "function") {
+      await this.prisma.productVariantImage.updateMany({ where: { url: legacyUrl }, data: { url: videoUrl } });
     }
     const existingSeed = await this.prisma.adminMediaUploadTicket.findUnique({ where: { tokenHash } });
     if (existingSeed) return;
