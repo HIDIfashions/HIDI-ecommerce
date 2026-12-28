@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Heart, LoaderCircle, ShoppingBag, ArrowUpRight, Share2, X, Plus } from "lucide-react";
 import type { ApiProduct, ApiVariant } from "@/lib/api";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, validColourHex, variantsForColour } from "@/lib/product-card-utils";
-import { getWishlistItems, removeWishlistSlug, saveWishlistItem, WISHLIST_EVENT } from "@/lib/wishlist";
+import { getWishlistItems, removeWishlistSlug, saveWishlistItem, subscribeWishlist } from "@/lib/wishlist";
 import { ProductCardMedia } from "./product-card-media";
 import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { getProductCardVideos } from "@/lib/product-card-videos";
@@ -45,11 +45,11 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
   const mobileQuickAddRef = useRef<HTMLButtonElement>(null);
   const mobileCardAddRef = useRef<HTMLButtonElement>(null);
   const activeColour = colours.includes(colour) ? colour : colours[0] ?? "";
-  const variants = variantsForColour(product.variants, activeColour);
+  const variants = useMemo(() => variantsForColour(product.variants, activeColour), [product.variants, activeColour]);
   const selected = variants.find((entry) => entry.id === variantId);
-  const colourImages = (() => {
+  const { cardImages, cardVideos } = useMemo(() => {
     const seen = new Set<string>();
-    return variants
+    const colourImages = variants
       .flatMap((entry) => entry.images ?? [])
       .filter((image) => {
         if (!image.url || seen.has(image.url)) return false;
@@ -57,20 +57,23 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
         return true;
       })
       .sort((a, b) => a.position - b.position);
-  })();
-  const allCardMedia = colourImages.length ? colourImages : product.images;
-  const cardImages = allCardMedia.filter((entry) => !isProductVideoUrl(entry.url));
-  const videoPoster = cardImages[0]?.url ?? product.images.find((entry) => !isProductVideoUrl(entry.url))?.url;
-  const uploadedVideos = allCardMedia
-    .filter((entry) => isProductVideoUrl(entry.url))
-    .map((entry, idx) => ({
-      id: entry.id,
-      url: entry.url,
-      poster: videoPoster,
-      label: entry.alt?.trim() || `${product.name} — video ${idx + 1}`,
-      position: entry.position,
-    }));
-  const cardVideos = [...uploadedVideos, ...getProductCardVideos(product.slug)];
+    const allCardMedia = colourImages.length ? colourImages : product.images;
+    const images = allCardMedia.filter((entry) => !isProductVideoUrl(entry.url));
+    const videoPoster = images[0]?.url ?? product.images.find((entry) => !isProductVideoUrl(entry.url))?.url;
+    const uploadedVideos = allCardMedia
+      .filter((entry) => isProductVideoUrl(entry.url))
+      .map((entry, idx) => ({
+        id: entry.id,
+        url: entry.url,
+        poster: videoPoster,
+        label: entry.alt?.trim() || `${product.name} — video ${idx + 1}`,
+        position: entry.position,
+      }));
+    return {
+      cardImages: images,
+      cardVideos: [...uploadedVideos, ...getProductCardVideos(product.slug)],
+    };
+  }, [variants, product.images, product.name, product.slug]);
   const canBuy = product.inStock && variants.some((entry) => entry.available > 0);
   const soldOut = !product.inStock || !product.variants.some((entry) => entry.available > 0);
   const busy = phase === "adding" || buying;
@@ -94,16 +97,8 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
       setSaved(getWishlistItems().some((entry) => entry.slug === product.slug));
       setWishlistReady(true);
     };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === "hidi_wishlist") sync();
-    };
     sync();
-    window.addEventListener(WISHLIST_EVENT, sync);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(WISHLIST_EVENT, sync);
-      window.removeEventListener("storage", onStorage);
-    };
+    return subscribeWishlist(sync);
   }, [product.slug]);
 
   useEffect(() => {

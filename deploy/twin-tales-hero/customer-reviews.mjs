@@ -2,7 +2,7 @@ export const CUSTOMER_REVIEWS_CSS =
   '.hidi-home-reviews{padding:clamp(34px,4.2vw,64px) clamp(14px,2.8vw,48px);background:#faf6ef;color:#591d20;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
   '.hidi-home-reviews__wrap{max-width:1760px;width:100%;margin:0 auto}' +
   '.hidi-home-reviews__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 clamp(22px,2.8vw,34px)}' +
-  '.hidi-home-reviews__eyebrow{margin:0 0 6px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:clamp(10px,.78vw,12px);font-weight:700;letter-spacing:.18em;color:#9a6d38;text-transform:uppercase}' +
+  '.hidi-home-reviews__eyebrow{margin:0 0 6px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:clamp(10px,.78vw,12px);font-weight:700;letter-spacing:.18em;color:#7c5324;text-transform:uppercase}' +
   '.hidi-home-reviews__title{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,2.8vw,42px);font-weight:400;line-height:1.15;color:#591d20}' +
   '.hidi-home-reviews__title em{font-style:italic;color:#7a3134}' +
   '.hidi-home-reviews__summary{display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;background:#fffaf2;border:1px solid #dfc9ae;color:#591d20;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(89,29,32,.06)}' +
@@ -31,6 +31,7 @@ if(window.__hidiCustomerReviewsInit)return;window.__hidiCustomerReviewsInit=true
 const CACHE_KEY="hidi_featured_reviews_v1";
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>typeof u==="string"&&(u.startsWith("/")&&!u.startsWith("//")||/^https:\\/\\//i.test(u))?u:"";
+const thumbUrl=u=>{const s=safeUrl(u);if(!s)return "";try{const parsed=new URL(s,location.origin);if(parsed.pathname.startsWith("/media/products/")){const clean=parsed.pathname.replace(/^\\/media\\/products\\/(?:_display_v2\\/)?/,"/media/products/_display_v2/");return "/_next/image?"+new URLSearchParams({url:clean,w:"96",q:"75"}).toString();}}catch{}return s;};
 const fmtDate=v=>{try{return new Intl.DateTimeFormat("en-IN",{dateStyle:"medium"}).format(new Date(v));}catch{return "";}};
 let current=null,section=null,placing=false,placeQueued=false,revObs=null;
 try{const raw=localStorage.getItem(CACHE_KEY);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.reviews))current=d;}}catch{}
@@ -49,7 +50,7 @@ function renderBody(host,data){
     const rating=Math.max(1,Math.min(5,Math.round(Number(r.rating)||5)));
     const stars="\u2605".repeat(rating)+"\u2606".repeat(5-rating);
     const title=r.title?('<h3 class="hidi-review-card__heading">'+esc(r.title)+'</h3>'):"";
-    const prod=r.product&&r.product.slug?('<a class="hidi-review-card__product" href="/products/'+encodeURIComponent(r.product.slug)+'">'+(safeUrl(r.product.imageUrl)?'<img class="hidi-review-card__thumb" src="'+esc(safeUrl(r.product.imageUrl))+'" alt="'+esc(r.product.imageAlt||r.product.name)+'" loading="lazy" draggable="false">':"")+'<span class="hidi-review-card__prodcopy"><span class="hidi-review-card__prodname">'+esc(r.product.name)+'</span><span class="hidi-review-card__prodcta">View piece \u2192</span></span></a>'):"";
+    const prod=r.product&&r.product.slug?('<a class="hidi-review-card__product" href="/products/'+encodeURIComponent(r.product.slug)+'">'+(safeUrl(r.product.imageUrl)?'<img class="hidi-review-card__thumb" src="'+esc(thumbUrl(r.product.imageUrl))+'" alt="'+esc(r.product.imageAlt||r.product.name)+'" width="38" height="48" loading="lazy" decoding="async" draggable="false">':"")+'<span class="hidi-review-card__prodcopy"><span class="hidi-review-card__prodname">'+esc(r.product.name)+'</span><span class="hidi-review-card__prodcta">View piece \u2192</span></span></a>'):"";
     return '<article class="hidi-review-card"><div><div class="hidi-review-card__top"><span class="hidi-home-reviews__stars" role="img" aria-label="'+rating+' out of 5 stars">'+stars+'</span>'+(r.verifiedPurchase?'<span class="hidi-review-card__badge">Verified purchase</span>':"")+'</div>'+title+'<p class="hidi-review-card__body">'+esc(r.body)+'</p></div><div>'+prod+'<div class="hidi-review-card__meta"><span class="hidi-review-card__author">'+esc(r.reviewerName||"HIDI Customer")+'</span><span>'+esc(fmtDate(r.createdAt))+'</span></div></div></article>';
   }).join("");
   host.innerHTML='<div class="hidi-home-reviews__wrap"><header class="hidi-home-reviews__head"><div><p class="hidi-home-reviews__eyebrow">CUSTOMER REVIEWS</p><h2 id="hidi-home-reviews-title" class="hidi-home-reviews__title">Worn &amp; loved by <em>our customers.</em></h2></div><div class="hidi-home-reviews__summary"><span class="hidi-home-reviews__stars" aria-hidden="true">\u2605\u2605\u2605\u2605\u2605</span><span>'+esc(avg)+' / 5 · '+cnt+' verified review'+(cnt===1?"":"s")+'</span></div></header><div class="hidi-home-reviews__grid">'+cards+'</div></div>';

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ApiFeaturedReviews } from "@/lib/api";
+import { CatalogImage } from "./catalog-image";
 import styles from "./home-customer-reviews.module.css";
 
 function formatDate(value: string) {
@@ -65,12 +66,13 @@ export function HomeCustomerReviews({ data }: { data: ApiFeaturedReviews }) {
                       className={styles.productLink}
                     >
                       {review.product.imageUrl && (
-                        <img
-                          src={review.product.imageUrl}
-                          alt={review.product.imageAlt || review.product.name}
-                          loading="lazy"
-                          className={styles.productThumb}
-                        />
+                        <span className={styles.productThumb} style={{ position: "relative", overflow: "hidden" }}>
+                          <CatalogImage
+                            src={review.product.imageUrl}
+                            alt={review.product.imageAlt || review.product.name}
+                            sizes="40px"
+                          />
+                        </span>
                       )}
                       <span className={styles.productCopy}>
                         <span className={styles.productName}>{review.product.name}</span>

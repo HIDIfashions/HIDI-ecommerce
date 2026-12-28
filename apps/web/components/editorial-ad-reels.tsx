@@ -67,8 +67,11 @@ export function EditorialAdReels() {
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
   const [readyIds, setReadyIds] = useState<Record<string, boolean>>({});
   const [activeIds, setActiveIds] = useState<Record<string, boolean>>({});
+  const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const fineHover = typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     let active = true;
@@ -85,30 +88,19 @@ export function EditorialAdReels() {
   }, []);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") {
-      const all: Record<string, boolean> = {};
-      for (const item of items) all[item.id] = true;
-      setActiveIds(all);
-      return;
-    }
-    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof IntersectionObserver === "undefined") return;
     const obs = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const id = (entry.target as HTMLElement).dataset.reelId;
           if (!id) continue;
           const video = videoRefs.current[id];
-          if (entry.isIntersecting) {
-            setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
-            if (video && !reduced && !document.hidden && video.src) {
-              void video.play().catch(() => {});
-            }
-          } else if (video && !video.paused) {
+          if (!entry.isIntersecting && video && !video.paused) {
             video.pause();
           }
         }
       },
-      { rootMargin: "200px 0px", threshold: 0.1 },
+      { rootMargin: "120px 0px", threshold: 0.05 },
     );
     for (const item of items) {
       const card = cardRefs.current[item.id];
@@ -126,6 +118,20 @@ export function EditorialAdReels() {
     };
   }, [items]);
 
+  const activateVideo = (id: string) => {
+    setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+    for (const item of items) {
+      const other = videoRefs.current[item.id];
+      if (item.id !== id && other && !other.paused) other.pause();
+    }
+    window.requestAnimationFrame(() => {
+      const video = videoRefs.current[id];
+      if (video && video.paused && !document.hidden) {
+        void video.play().catch(() => {});
+      }
+    });
+  };
+
   const toggleSound = (id: string) => {
     const nextId = unmutedId === id ? null : id;
     setUnmutedId(nextId);
@@ -133,8 +139,8 @@ export function EditorialAdReels() {
       const video = videoRefs.current[item.id];
       if (!video) continue;
       video.muted = item.id !== nextId;
-      if (item.id === nextId && video.paused) void video.play().catch(() => {});
     }
+    if (nextId) activateVideo(nextId);
   };
 
   return (
@@ -146,19 +152,36 @@ export function EditorialAdReels() {
       <div className={styles.grid}>
         {items.map((item, idx) => {
           const isUnmuted = unmutedId === item.id;
-          const videoSrc = item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
           const realPoster = item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined;
+          const videoSrc = realPoster || item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
           const isVisible = Boolean(activeIds[item.id]);
+          const isPlaying = Boolean(playingIds[item.id]);
           const markReady = () => setReadyIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
           return (
-            <article className={styles.card} key={item.id} data-reel-id={item.id} ref={(el) => { cardRefs.current[item.id] = el; }}>
-              {realPoster ? <img className={styles.poster} src={realPoster} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="eager" decoding="async" draggable={false} /> : null}
+            <article
+              className={styles.card}
+              key={item.id}
+              data-reel-id={item.id}
+              data-playing={isPlaying ? "true" : undefined}
+              ref={(el) => { cardRefs.current[item.id] = el; }}
+              onPointerEnter={(e) => {
+                if (fineHover && !reducedMotion && e.pointerType === "mouse" && !document.hidden) {
+                  activateVideo(item.id);
+                }
+              }}
+              onPointerLeave={(e) => {
+                const v = videoRefs.current[item.id];
+                if (fineHover && e.pointerType === "mouse" && v && v.muted && !v.paused) {
+                  v.pause();
+                }
+              }}
+            >
+              {realPoster ? <img className={styles.poster} src={realPoster} width={540} height={900} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="lazy" decoding="async" draggable={false} /> : null}
               <video
                 ref={(el) => { videoRefs.current[item.id] = el; }}
                 src={isVisible ? videoSrc : undefined}
                 poster={realPoster}
                 muted={!isUnmuted}
-                autoPlay={isVisible}
                 loop
                 playsInline
                 preload={isVisible ? "metadata" : "none"}
@@ -168,15 +191,22 @@ export function EditorialAdReels() {
                 onContextMenu={(e) => e.preventDefault()}
                 data-ready={!realPoster || readyIds[item.id] ? "true" : undefined}
                 onLoadedData={markReady}
-                onPlaying={markReady}
+                onPlaying={() => {
+                  markReady();
+                  setPlayingIds((prev) => ({ ...prev, [item.id]: true }));
+                }}
+                onPause={() => setPlayingIds((prev) => ({ ...prev, [item.id]: false }))}
                 aria-label={item.title || `HIDI campaign video ${idx + 1}`}
                 onClick={(e) => {
                   const v = e.currentTarget;
-                  if (v.paused) void v.play().catch(() => {});
+                  if (!isVisible || v.paused) activateVideo(item.id);
                   else v.pause();
                 }}
-              />
+              >
+                <track kind="captions" src="data:text/vtt;charset=utf-8,WEBVTT%0A%0A" srcLang="en" label="English" default />
+              </video>
               <div className={styles.scrim} aria-hidden="true" />
+              <span className={styles.playBadge} aria-hidden="true">▶ Play</span>
               <button
                 type="button"
                 className={styles.sound}

@@ -24,7 +24,7 @@ export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
   'body>aside.hidi-price-announcement,[data-hidi-price-announcement],[data-hidi-price-note]{display:none !important;visibility:hidden !important;height:0 !important;min-height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;pointer-events:none !important}' +
   '.hidi-top-marquee{position:fixed;inset:0 0 auto 0;z-index:46;height:38px;max-width:100%;overflow:hidden;display:flex;align-items:center;padding:0 12px;background:#461416;color:#fff8ef;border-bottom:1px solid rgba(220,172,101,.28);font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12px;line-height:1.4;letter-spacing:.04em;box-sizing:border-box}' +
-  '.hidi-top-marquee__viewport{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}' +
+  '.hidi-top-marquee__viewport{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center}' +
   '.hidi-top-marquee__track{display:inline-flex;align-items:center;width:max-content;white-space:nowrap;will-change:transform;animation:hidiLandingMarquee 42s linear infinite}' +
   '.hidi-top-marquee:hover .hidi-top-marquee__track,.hidi-top-marquee:focus-within .hidi-top-marquee__track{animation-play-state:paused}' +
   '.hidi-top-marquee__group{display:inline-flex;align-items:center;flex-shrink:0;gap:28px;padding-right:28px}' +
@@ -34,7 +34,7 @@ export const RESPONSIVE_HERO_CSS =
   '.hidi-top-marquee__badge{color:#f1c36e;font-weight:600;letter-spacing:.05em}' +
   '@keyframes hidiLandingMarquee{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}' +
   '@media (max-width:700px){.hidi-top-marquee{height:36px;padding:0 8px;font-size:11.5px;letter-spacing:.02em}.hidi-top-marquee__track{animation-duration:36s}}' +
-  '@media (prefers-reduced-motion:reduce){.hidi-top-marquee__track{animation:none !important}.hidi-top-marquee__viewport{mask-image:none;-webkit-mask-image:none}}' +
+  '@media (prefers-reduced-motion:reduce){.hidi-top-marquee__track{animation:none !important}}' +
   '#site-header.campaign-header{top:38px !important}' +
   '@media (max-width:700px){#site-header.campaign-header{top:36px !important}}' +
   '.hidi-page{--header-height:88px !important}' +
@@ -52,17 +52,18 @@ export const RESPONSIVE_HERO_CSS =
   '.hero-media:has(img.hero-live-media){background:#f8efe0}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:calc(var(--header-height,88px) + 38px);background:#f8efe0}' +
   '@media (max-width:700px){.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-top:calc(var(--header-height,68px) + 36px)}}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important;aspect-ratio:2560/1067;min-height:clamp(135px,41.68vw,600px)}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) picture{display:block !important;width:100% !important}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) img.hero-live-media{position:relative !important;inset:auto !important;display:block;width:100% !important;height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain}' +
   '.hero--campaign:has(img.hero-live-media) .hero-shade{display:none}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{bottom:clamp(12px,2vw,24px);z-index:6}' +
+  '.hero--campaign .campaign-shop-button{transition:transform .18s ease,opacity .18s ease !important}' +
   '.hero--campaign:has(img.hero-live-media) .campaign-shop-button{background:#591e22;color:#fff8ef;border-color:rgba(229,194,121,.45);border-radius:999px;min-width:clamp(210px,18.5vw,290px) !important;min-height:clamp(54px,4.8vw,66px) !important;padding:clamp(14px,1.3vw,20px) clamp(32px,3vw,52px) !important;font-size:clamp(.9rem,1.15vw,1.12rem) !important;font-weight:700;letter-spacing:.12em;box-shadow:0 8px 22px rgba(89,30,34,.28)}' +
-  '.hero--campaign .media-sequence-controls{bottom:clamp(10px,1.8vw,22px) !important;right:clamp(88px,6.8vw,112px) !important;padding:2px 5px !important;gap:1px !important;min-height:0 !important;height:auto !important;transform:none !important}' +
+  '.hero--campaign .media-sequence-controls{bottom:clamp(10px,1.8vw,22px) !important;right:clamp(88px,6.8vw,112px) !important;padding:2px 5px !important;gap:2px !important;min-height:0 !important;height:auto !important;transform:none !important}' +
   '.hero--campaign .media-sequence-controls button{width:28px !important;height:28px !important;min-width:28px !important;min-height:28px !important;padding:0 !important;border:0 !important;box-shadow:none !important}' +
   '.hero--campaign .media-sequence-controls svg{width:14px !important;height:14px !important}' +
-  '.hero--campaign .media-sequence-dots{width:auto !important;height:28px !important;padding:0 3px !important;gap:3px !important;align-items:center !important;overflow:visible !important}' +
-  '.hero--campaign .media-sequence-dots button{width:18px !important;min-width:18px !important;height:28px !important;min-height:28px !important;background:transparent !important;border:0 !important;box-shadow:none !important}' +
+  '.hero--campaign .media-sequence-dots{width:auto !important;height:28px !important;padding:0 3px !important;gap:4px !important;align-items:center !important;overflow:visible !important}' +
+  '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:28px !important;min-height:28px !important;background:transparent !important;border:0 !important;box-shadow:none !important}' +
   '.hero--campaign .media-sequence-dots span{display:block !important;height:6px !important;min-height:6px !important;max-height:6px !important;border-radius:999px !important}' +
   '.hero--campaign .media-sequence-dots .is-active span{width:16px !important;height:6px !important;background:#591d20 !important}' +
   '@media (max-width:700px){' +
@@ -73,10 +74,10 @@ export const RESPONSIVE_HERO_CSS =
   '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{left:50% !important;transform:translateX(-50%) !important;bottom:52px !important}' +
   '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{min-width:min(236px,76vw) !important;min-height:54px !important;padding:14px 32px !important;font-size:.96rem !important;border-radius:999px !important}' +
   '.hero--campaign .media-sequence-controls{bottom:clamp(5px,1.6vw,14px) !important;right:clamp(5px,1.8vw,12px) !important;padding:2px 4px !important}' +
-  '.hero--campaign .media-sequence-controls button{width:19px !important;height:19px !important;min-width:19px !important;min-height:19px !important}' +
-  '.hero--campaign .media-sequence-controls svg{width:10px !important;height:10px !important}' +
-  '.hero--campaign .media-sequence-dots{height:19px !important;padding:0 2px !important;gap:2px !important}' +
-  '.hero--campaign .media-sequence-dots button{width:12px !important;min-width:12px !important;height:19px !important;min-height:19px !important}' +
+  '.hero--campaign .media-sequence-controls button{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important}' +
+  '.hero--campaign .media-sequence-controls svg{width:11px !important;height:11px !important}' +
+  '.hero--campaign .media-sequence-dots{height:24px !important;padding:0 2px !important;gap:3px !important}' +
+  '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:24px !important;min-height:24px !important}' +
   '}' +
   '@media (max-width:540px){' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:43% !important;bottom:clamp(4px,1.5vw,10px) !important}' +
@@ -84,10 +85,10 @@ export const RESPONSIVE_HERO_CSS =
   '}' +
   '@media (max-width:380px){' +
   '.hero--campaign .media-sequence-controls{padding:1px 2px !important;right:5px !important}' +
-  '.hero--campaign .media-sequence-controls button{width:17px !important;height:17px !important;min-width:17px !important;min-height:17px !important}' +
-  '.hero--campaign .media-sequence-controls svg{width:9px !important;height:9px !important}' +
-  '.hero--campaign .media-sequence-dots{height:17px !important;gap:1px !important}' +
-  '.hero--campaign .media-sequence-dots button{width:10px !important;min-width:10px !important;height:17px !important;min-height:17px !important}' +
+  '.hero--campaign .media-sequence-controls button{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important}' +
+  '.hero--campaign .media-sequence-controls svg{width:10px !important;height:10px !important}' +
+  '.hero--campaign .media-sequence-dots{height:24px !important;gap:2px !important}' +
+  '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:24px !important;min-height:24px !important}' +
   '}' +
   '@media (max-width:280px){.hero--campaign .media-sequence-controls{display:none !important}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:min(150px,82vw) !important;min-height:32px !important;font-size:clamp(.56rem,4.4vw,.76rem) !important;padding:6px 14px !important}}' +
   '@media (min-width:1600px){.hero--campaign:has(img.hero-live-media) .campaign-shop-button{min-width:280px !important;min-height:66px !important;font-size:1.12rem !important}}' +
@@ -97,7 +98,7 @@ export const RESPONSIVE_HERO_CSS =
   '#meet-hidi .portrait-gallery__preview{background:#fffdf9 !important;border:1px solid #d9c9b4 !important;border-radius:8px !important;opacity:.82;transition:border-color .2s ease,box-shadow .2s ease,opacity .2s ease}' +
   '#meet-hidi .portrait-gallery__preview:hover{opacity:1;border-color:#c99b52 !important}' +
   '#meet-hidi .portrait-gallery__preview[aria-pressed="true"]{border:2px solid #591d20 !important;box-shadow:0 4px 12px rgba(89,29,32,.14),0 0 0 2px rgba(201,155,82,.34) !important;opacity:1 !important}' +
-  '#meet-hidi .portrait-gallery__eyebrow{color:#9a6d38 !important;font-weight:600}' +
+  '#meet-hidi .portrait-gallery__eyebrow{color:#7c5324 !important;font-weight:600}' +
   '#meet-hidi .portrait-gallery__copy h2,#meet-hidi .portrait-gallery__story h3{color:#591d20 !important}' +
   '#meet-hidi .portrait-gallery__intro,#meet-hidi .portrait-gallery__story p,#meet-hidi .portrait-gallery__hint{color:#6e514a !important}' +
   '#meet-hidi .portrait-gallery__story{border-top:1px solid rgba(201,155,82,.42) !important}' +
@@ -239,6 +240,9 @@ export function patchLandingBundle(source) {
   );
   code = code.replace(/openApp:\(\)=>[A-Za-z_$][\w$]*\(\{type:"app"\}\)/g, "openApp:()=>{}");
 
+  // 8. Fix invalid ARIA role="group" on <article class="hidi-collection-card"> by using <div>.
+  code = code.replace(/"article",\{([^}]*className:"hidi-collection-card")/g, '"div",{$1');
+
   return code;
 }
 
@@ -276,18 +280,14 @@ export const MEDIA_PROTECT_SCRIPT =
   'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();' +
   '})();</script>';
 
-const REEL_POSTER_PRELOADS =
-  '<link rel="preload" as="image" href="/brand/reel-posters/daily-dose.webp?v=20261226" />' +
-  '<link rel="preload" as="image" href="/brand/reel-posters/twin-tales.webp?v=20261226" />' +
-  '<link rel="preload" as="image" href="/brand/reel-posters/ananyas-closet.webp?v=20261226" />' +
-  '<link rel="preload" as="image" href="/brand/reel-posters/pretty-little-plans.webp?v=20261226" />' +
-  '<link rel="preload" as="image" href="/brand/reel-posters/chill-vibes.webp?v=20261226" />';
-
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
   out = out.replace(/<link\b[^>]*\/brand\/reel-posters\/[^>]*>\s*/gi, "");
-  if (out.includes("</head>")) {
-    out = out.replace("</head>", `${REEL_POSTER_PRELOADS}</head>`);
+  out = out.replace(/<link\b[^>]*rel=["']preconnect["'][^>]*zealous-bay-013205300\.1\.azurestaticapps\.net[^>]*>\s*/gi, "");
+  out = out.replace(/<link\b[^>]*data-hidi-hero-preload=["']true["'][^>]*>\s*/gi, "");
+  const heroPreloadMatch = out.match(/<img\b[^>]*data-hidi-first-image=["']true["'][^>]*\bsrc=["']([^"']+)["']/i);
+  if (heroPreloadMatch?.[1] && out.includes("</head>")) {
+    out = out.replace("</head>", `<link rel="preload" as="image" fetchpriority="high" data-hidi-hero-preload="true" href="${heroPreloadMatch[1]}" /></head>`);
   }
   out = out.replace(/<aside\b[^>]*data-hidi-top-marquee=["']true["'][\s\S]*?<\/aside>/gi, "");
   out = out.replace(/(<body\b[^>]*>)/i, `$1${TOP_MARQUEE_HTML}`);
@@ -331,6 +331,109 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
 
 export function patchHeroMediaServer(source) {
   let code = source.replace(/\r\n/g, "\n");
+  // Optimize oversized /api/hidi/hero-asset/ brand & landing PNG/JPG/WebP images on the fly to cached WebP
+  const handlerCreateAnchor = "export function createHeroMediaHandler({ origin, hasStorefront }) {";
+  const handlerReturnAnchor = "  return async function handleHeroMedia(request, response, pathname) {";
+  if (
+    !code.includes("hidiHeroAssetWebpCache") &&
+    code.includes(handlerCreateAnchor) &&
+    code.includes(handlerReturnAnchor)
+  ) {
+    const helperCode =
+      "\n  const hidiHeroAssetWebpCache = new Map();\n" +
+      "  let hidiHeroSharp = null;\n" +
+      "  const getHidiHeroSharp = () => {\n" +
+      "    if (hidiHeroSharp !== null) return hidiHeroSharp;\n" +
+      "    try {\n" +
+      "      const { createRequire } = process.getBuiltinModule ? process.getBuiltinModule(\"node:module\") : {};\n" +
+      "      if (createRequire) {\n" +
+      "        const { resolve: hidiResolve } = process.getBuiltinModule(\"node:path\");\n" +
+      "        hidiHeroSharp = createRequire(hidiResolve(\"apps/web/server.js\"))(\"next/dist/server/image-optimizer.js\").getSharp(1, false);\n" +
+      "      }\n" +
+      "    } catch {}\n" +
+      "    if (!hidiHeroSharp) hidiHeroSharp = false;\n" +
+      "    return hidiHeroSharp;\n" +
+      "  };\n";
+    const wrapperCode =
+      "  return async function handleHeroMedia(request, response, pathname) {\n" +
+      "    const hidiAccept = String(request.headers?.accept || \"\");\n" +
+      "    if (\n" +
+      "      request.method === \"GET\" &&\n" +
+      "      !request.headers?.range &&\n" +
+      "      pathname.startsWith(\"/api/hidi/hero-asset/brand/\") &&\n" +
+      "      /\\.(?:png|jpe?g|webp)$/i.test(pathname) &&\n" +
+      "      hidiAccept.includes(\"image/webp\")\n" +
+      "    ) {\n" +
+      "      const cachedEntry = hidiHeroAssetWebpCache.get(pathname);\n" +
+      "      if (cachedEntry) {\n" +
+      "        if (request.headers?.[\"if-none-match\"] === cachedEntry.etag) {\n" +
+      "          response.writeHead(304, { ETag: cachedEntry.etag, \"Cache-Control\": \"public, max-age=31536000, immutable\", Vary: \"Accept\" });\n" +
+      "          response.end();\n" +
+      "          return true;\n" +
+      "        }\n" +
+      "        response.writeHead(200, {\n" +
+      "          \"Content-Type\": \"image/webp\",\n" +
+      "          \"Content-Length\": cachedEntry.bytes.length,\n" +
+      "          \"Cache-Control\": \"public, max-age=31536000, immutable\",\n" +
+      "          ETag: cachedEntry.etag,\n" +
+      "          Vary: \"Accept\",\n" +
+      "          \"X-Content-Type-Options\": \"nosniff\",\n" +
+      "        });\n" +
+      "        response.end(cachedEntry.bytes);\n" +
+      "        return true;\n" +
+      "      }\n" +
+      "      const sharpFn = getHidiHeroSharp();\n" +
+      "      if (sharpFn) {\n" +
+      "        const { PassThrough } = process.getBuiltinModule(\"node:stream\");\n" +
+      "        const { createHash: hidiHash } = process.getBuiltinModule(\"node:crypto\");\n" +
+      "        const cap = new PassThrough();\n" +
+      "        const capHeaders = Object.create(null);\n" +
+      "        const chunks = [];\n" +
+      "        cap.statusCode = 200;\n" +
+      "        cap.headersSent = false;\n" +
+      "        cap.setHeader = (k, v) => { capHeaders[String(k).toLowerCase()] = v; };\n" +
+      "        cap.getHeader = (k) => capHeaders[String(k).toLowerCase()];\n" +
+      "        cap.removeHeader = (k) => { delete capHeaders[String(k).toLowerCase()]; };\n" +
+      "        cap.writeHead = (code, hdrs) => { cap.statusCode = code; cap.headersSent = true; if (hdrs) for (const [k, v] of Object.entries(hdrs)) cap.setHeader(k, v); return cap; };\n" +
+      "        cap.on(\"data\", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));\n" +
+      "        const done = new Promise((res) => { cap.on(\"end\", res); cap.on(\"error\", res); });\n" +
+      "        const handled = await handleHeroMediaInner(request, cap, pathname);\n" +
+      "        if (!handled) return false;\n" +
+      "        await done;\n" +
+      "        const rawBuf = Buffer.concat(chunks);\n" +
+      "        const rawType = String(capHeaders[\"content-type\"] || \"\");\n" +
+      "        if (cap.statusCode === 200 && rawType.startsWith(\"image/\") && rawBuf.length > 80_000) {\n" +
+      "          try {\n" +
+      "            const maxW = pathname.includes(\"/brand/landing-media/\") ? 960 : 1600;\n" +
+      "            const out = await sharpFn(rawBuf, { limitInputPixels: 100000000, sequentialRead: true }).rotate().resize({ width: maxW, withoutEnlargement: true }).webp({ quality: 80, effort: 2 }).toBuffer();\n" +
+      "            if (out.length < rawBuf.length) {\n" +
+      "              const etag = '\"' + hidiHash(\"sha256\").update(out).digest(\"hex\").slice(0, 24) + '\"';\n" +
+      "              if (hidiHeroAssetWebpCache.size > 60) hidiHeroAssetWebpCache.clear();\n" +
+      "              hidiHeroAssetWebpCache.set(pathname, { bytes: out, etag });\n" +
+      "              response.writeHead(200, {\n" +
+      "                \"Content-Type\": \"image/webp\",\n" +
+      "                \"Content-Length\": out.length,\n" +
+      "                \"Cache-Control\": \"public, max-age=31536000, immutable\",\n" +
+      "                ETag: etag,\n" +
+      "                Vary: \"Accept\",\n" +
+      "                \"X-Content-Type-Options\": \"nosniff\",\n" +
+      "              });\n" +
+      "              response.end(out);\n" +
+      "              return true;\n" +
+      "            }\n" +
+      "          } catch {}\n" +
+      "        }\n" +
+      "        response.writeHead(cap.statusCode, capHeaders);\n" +
+      "        response.end(rawBuf);\n" +
+      "        return true;\n" +
+      "      }\n" +
+      "    }\n" +
+      "    return handleHeroMediaInner(request, response, pathname);\n" +
+      "  };\n" +
+      "  async function handleHeroMediaInner(request, response, pathname) {";
+    code = code.replace(handlerCreateAnchor, handlerCreateAnchor + helperCode);
+    code = code.replace(handlerReturnAnchor, wrapperCode);
+  }
   const publicMobileBlock =
     'desktopPosition: normalizePosition(raw.desktopPosition), mobilePosition: normalizePosition(raw.mobilePosition), fitMode: normalizeFitMode(raw.fitMode),\n' +
     '    ...(!imagesOnly && raw.type === "image" && typeof raw.mobileAssetId === "string" && raw.mobileAssetId && typeof raw.mobileUrl === "string" && raw.mobileUrl\n' +
@@ -587,6 +690,16 @@ export function patchSeoMetadata(source) {
   return code;
 }
 
+export function patchTypographyHandler(source) {
+  let code = source.replace(/\r\n/g, "\n");
+  const target = "if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
+  const replacement = "if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'Cache-Control':'public, max-age=60, stale-while-revalidate=300','X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
+  if (code.includes(target)) {
+    code = code.replace(target, replacement);
+  }
+  return code;
+}
+
 export function patchRuntime(baseDir, overlayDir) {
   const base = resolve(baseDir);
   const overlay = resolve(overlayDir);
@@ -615,6 +728,7 @@ export function patchRuntime(baseDir, overlayDir) {
     ["paint-performance/image-hero.mjs", () => SINGLE_IMAGE_HERO_MJS],
     ["seo-discovery/sitemap.mjs", patchSeoSitemap],
     ["seo-discovery/metadata.mjs", patchSeoMetadata],
+    ["typography/handler.mjs", patchTypographyHandler],
   ];
   for (const [rel, transformFn] of optionalTransforms) {
     const srcPath = join(base, rel);

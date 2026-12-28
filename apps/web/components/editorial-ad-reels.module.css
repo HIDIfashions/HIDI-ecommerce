@@ -15,7 +15,7 @@
   font-size: clamp(10px, .78vw, 12.5px);
   font-weight: 600;
   letter-spacing: .18em;
-  color: #9a6d38;
+  color: #7c5324;
   text-transform: uppercase;
 }
 .title {
@@ -91,6 +91,28 @@
   transition: background .18s ease;
 }
 .sound:hover { background: rgba(89, 29, 32, .88); }
+.playBadge {
+  position: absolute;
+  top: clamp(8px, .8vw, 14px);
+  left: clamp(8px, .8vw, 14px);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 195, 110, .45);
+  background: rgba(44, 14, 16, .78);
+  color: #fff8ef;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.card[data-playing="true"] .playBadge { opacity: 0; }
 .body {
   position: absolute;
   inset: auto 0 0 0;

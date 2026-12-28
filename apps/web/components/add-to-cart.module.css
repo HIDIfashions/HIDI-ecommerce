@@ -83,7 +83,6 @@
     background: var(--hidi-page-bg, #fbf6f2);
     border-top: 1px solid #dfd4cb;
     box-shadow: 0 -12px 32px rgba(48,20,20,.14);
-    backdrop-filter: blur(12px);
   }
 
   .mobilePrice {

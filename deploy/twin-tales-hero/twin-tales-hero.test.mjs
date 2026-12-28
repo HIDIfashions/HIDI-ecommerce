@@ -13,6 +13,7 @@ import {
   patchRuntime,
   patchSeoMetadata,
   patchSeoSitemap,
+  patchTypographyHandler,
 } from "./patch-runtime.mjs";
 import { patchAccountService, patchAdminService, patchCartsService, patchCheckoutService, patchProductsService } from "./patch-api.mjs";
 
@@ -23,10 +24,11 @@ const SAMPLE_BUNDLE =
   'const slide={type:e.type,url:Qe(e.url),mobileUrl:e.type==="image"?Qe(e.mobileUrl):""};' +
   'function Nav(){return H.jsxs("div",{children:[H.jsx("h2",{id:"dialog-title",className:"campaign-menu-title",children:"The world of HIDI."}),H.jsxs("nav",{className:"campaign-panel-nav","aria-label":"Explore HIDI",children:[H.jsxs("a",{href:"/collections/casual-wear",children:["Daily Dose ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:["Chill Vibes ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:["Pretty Little Plans ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya\\u2019s Closet ",H.jsx(ie,{name:"arrow"})]})]}),H.jsxs("div",{className:"campaign-panel-links",children:[H.jsxs("button",{type:"button",onClick:o,children:[H.jsx(ie,{name:"phone"})," Get the HIDI app"]})]})]})} ' +
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})} ' +
-  'function FootBrand(){return H.jsxs("div",{children:[H.jsxs("button",{className:"footer-app-download",type:"button",onClick:p,"aria-label":"Get the HIDI app for Android or iPhone","aria-haspopup":"dialog","aria-controls":"hidi-dialog",children:[H.jsx(Bf,{}),H.jsx("span",{className:"footer-app-download-label",children:"Get the App"})]})]})} const act={openApp:()=>h({type:"app"})};';
+  'function FootBrand(){return H.jsxs("div",{children:[H.jsxs("button",{className:"footer-app-download",type:"button",onClick:p,"aria-label":"Get the HIDI app for Android or iPhone","aria-haspopup":"dialog","aria-controls":"hidi-dialog",children:[H.jsx(Bf,{}),H.jsx("span",{className:"footer-app-download-label",children:"Get the App"})]})]})} const act={openApp:()=>h({type:"app"})}; ' +
+  'function RangeCard(){return H.jsxs("article",{className:"hidi-collection-card","data-card":0,role:"group","aria-roledescription":"slide"});}';
 
 const SAMPLE_HTML =
-  '<!doctype html><html><head><title>HIDI India Official Store | Women’s Kurta Sets</title><link rel="icon" type="image/png" sizes="32x32" href="/media-performance/assets/icon-21736103e57d5b3d-32.png" /><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><img fetchpriority="high" decoding="async" src="data:image/png;base64,AAAA" width="265" height="139" alt="HIDI — Wear the feeling"><button class="footer-app-download" type="button">Get the App</button><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
+  '<!doctype html><html><head><title>HIDI India Official Store | Women’s Kurta Sets</title><link rel="preconnect" href="https://zealous-bay-013205300.1.azurestaticapps.net" crossorigin><link rel="icon" type="image/png" sizes="32x32" href="/media-performance/assets/icon-21736103e57d5b3d-32.png" /><link rel="modulepreload" href="/assets/index-87b29da8ed7b268b.js"><script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script><style data-hidi-hero-image-fit>.hero-media:has(img.hero-live-media[data-hero-image-fit="contain"]){background:#f7f3ed}</style></head><body><img fetchpriority="high" decoding="async" src="data:image/png;base64,AAAA" width="265" height="139" alt="HIDI — Wear the feeling"><button class="footer-app-download" type="button">Get the App</button><picture style="display:contents"><source media="(max-width: 700px)" srcset="/api/hidi/hero-asset/mobile.webp"><img data-hidi-first-image="true" class="hero-live-media" src="/api/hidi/hero-asset/desk.webp"></picture><script>window.__HidiHeroInitial={"type":"image","url":"/api/hidi/hero-asset/desk.webp","mobileUrl":"/api/hidi/hero-asset/mobile.webp"};</script></body></html>';
 
 test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer link idempotently and removes mobile swap", () => {
   const once = patchLandingBundle(SAMPLE_BUNDLE);
@@ -39,6 +41,8 @@ test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer lin
   assert.match(once, /openApp:\(\)=>\{\}/);
   assert.equal(once.includes("HidiHeroDeviceImage"), false);
   assert.match(once, /,mobileUrl:""/);
+  assert.match(once, /"div",\{className:"hidi-collection-card"/);
+  assert.equal(once.includes('"article",{className:"hidi-collection-card"'), false);
   assert.equal(patchLandingBundle(once), once);
 });
 
@@ -66,6 +70,14 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /data-hidi-media-protect-script="true"/);
   assert.match(html, /controlsList","nodownload noplaybackrate"/);
   assert.match(html, /right:clamp\(88px,6\.8vw,112px\) !important/);
+  assert.match(html, /aspect-ratio:2560\/1067/);
+  assert.match(html, /\.campaign-shop-button\{transition:transform \.18s ease,opacity \.18s ease !important\}/);
+  assert.match(html, /color:#7c5324 !important/);
+  assert.match(html, /data-hidi-hero-preload="true" href="\/api\/hidi\/hero-asset\/desk\.webp"/);
+  assert.equal(html.includes("zealous-bay-013205300"), false);
+  assert.equal(html.includes("mask-image:"), false);
+  assert.equal(html.includes("getImageData"), false);
+  assert.match(html, /track\.kind="captions"/);
   assert.equal(html.includes('<button class="footer-app-download"'), false);
   assert.match(html, /WELCOME250/);
   assert.match(html, /data-hidi-price-announcement[^\n]*display:none !important/);
@@ -130,6 +142,7 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
   assert.equal(patchLandingAdminHtml(adminOut), adminOut);
 
   const landingServerSrc =
+    'export function createHeroMediaHandler({ origin, hasStorefront }) {\n' +
     'function publicLandingConfig(raw, rangeText = null) {\n' +
     '  return {\n' +
     '    ananya: null,\n' +
@@ -138,8 +151,14 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
     '}\n' +
     'const [media,text]=await Promise.all([storageGetJson(LANDING_CURRENT_KEY),storageGetJson(RANGE_TEXT_KEY)]);\n' +
     '        value = publicLandingConfig(media,text);\n' +
-    'if (pathname === "/api/hidi/landing-media-range-text") { return true; }\n';
+    '  return async function handleHeroMedia(request, response, pathname) {\n' +
+    'if (pathname === "/api/hidi/landing-media-range-text") { return true; }\n' +
+    '  };\n' +
+    '}\n';
   const landingServerOut = patchHeroMediaServer(landingServerSrc);
+  assert.match(landingServerOut, /hidiHeroAssetWebpCache/);
+  assert.match(landingServerOut, /handleHeroMediaInner/);
+  assert.match(landingServerOut, /hidiResolve\("apps\/web\/server\.js"\)/);
   assert.match(landingServerOut, /AD_VIDEOS_KEY/);
   assert.match(landingServerOut, /adVideos: publicAdVideos\(adVideos\)/);
   assert.match(landingServerOut, /\/api\/hidi\/landing-media-ad-videos-publish/);
@@ -321,5 +340,10 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
   assert.match(mdOut, /keywords: "Women's co-ord sets, Stylish co-ord sets for women, Ethnic co-ord sets for women"/);
   assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);
   assert.equal(patchSeoMetadata(mdOut), mdOut);
+
+  const typoSrc = "if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
+  const typoOut = patchTypographyHandler(typoSrc);
+  assert.match(typoOut, /'Cache-Control':'public, max-age=60, stale-while-revalidate=300'/);
+  assert.equal(patchTypographyHandler(typoOut), typoOut);
 });
 

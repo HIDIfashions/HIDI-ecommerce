@@ -106,17 +106,44 @@ export function Header() {
     const header = headerRef.current;
     if (!header) return;
     const announcement = document.querySelector<HTMLElement>('[aria-label="HIDI shopping services"][role="region"]');
-    const update = () => {
-      setScrolled(window.scrollY > 24);
-      document.documentElement.style.setProperty("--hidi-header-height", `${header.getBoundingClientRect().height}px`);
-      document.documentElement.style.setProperty("--hidi-announcement-height", `${announcement?.getBoundingClientRect().height ?? 0}px`);
+    let lastHeaderHeight = -1;
+    let lastAnnouncementHeight = -1;
+    let scrollFrame = 0;
+
+    const updateDimensions = () => {
+      const nextHeaderHeight = Math.round(header.getBoundingClientRect().height * 100) / 100;
+      const nextAnnouncementHeight = Math.round((announcement?.getBoundingClientRect().height ?? 0) * 100) / 100;
+      if (nextHeaderHeight !== lastHeaderHeight) {
+        lastHeaderHeight = nextHeaderHeight;
+        document.documentElement.style.setProperty("--hidi-header-height", `${nextHeaderHeight}px`);
+      }
+      if (nextAnnouncementHeight !== lastAnnouncementHeight) {
+        lastAnnouncementHeight = nextAnnouncementHeight;
+        document.documentElement.style.setProperty("--hidi-announcement-height", `${nextAnnouncementHeight}px`);
+      }
     };
-    update();
-    const observer = new ResizeObserver(update);
+
+    const syncScroll = () => {
+      scrollFrame = 0;
+      const nextScrolled = window.scrollY > 24;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+    };
+
+    const onScroll = () => {
+      if (!scrollFrame) scrollFrame = window.requestAnimationFrame(syncScroll);
+    };
+
+    updateDimensions();
+    syncScroll();
+    const observer = new ResizeObserver(updateDimensions);
     observer.observe(header);
     if (announcement) observer.observe(announcement);
-    window.addEventListener("scroll", update, { passive: true });
-    return () => { observer.disconnect(); window.removeEventListener("scroll", update); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [pathname]);
 
   return (

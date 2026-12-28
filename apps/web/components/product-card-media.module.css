@@ -109,7 +109,6 @@
   padding: 7px 11px;
   background: rgba(253, 249, 242, .96);
   border: 1px solid rgba(65, 43, 29, .12);
-  backdrop-filter: blur(6px);
   border-radius: 0;
   font-size: var(--type-meta);
 }

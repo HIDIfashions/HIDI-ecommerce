@@ -106,15 +106,14 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
   useEffect(() => {
     const gallery = galleryRef.current;
     if (!gallery) return;
+    const header = document.querySelector(".site-header");
     let frame = 0, lastTop = -1;
     const measure = () => {
       frame = 0;
-      const header = document.querySelector(".site-header");
       const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 128) + 16;
       if (top !== lastTop) { gallery.style.setProperty("--pdp-gallery-top", `${top}px`); lastTop = top; }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    const header = document.querySelector(".site-header");
     const observer = new ResizeObserver(schedule);
     if (header) observer.observe(header);
     measure();
