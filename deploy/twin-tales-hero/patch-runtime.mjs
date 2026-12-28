@@ -23,6 +23,10 @@ const SINGLE_IMAGE_HERO_MJS = readFileSync(
   .replace(
     'loading="eager" fetchpriority="high" decoding="sync"',
     'width="2560" height="1067" loading="eager" fetchpriority="high" decoding="async"',
+  )
+  .replace(
+    "return html.replace(header,tag=>tag+hero);",
+    'let out=html.replace(header,tag=>tag+hero);if(!out.includes("data-hidi-hero-preload")&&/<\\/head>/i.test(out)){out=out.replace(/<\\/head>/i,\'<link rel="preload" as="image" fetchpriority="high" data-hidi-hero-preload="true" href="\'+attr(src)+\'">$&\' );}return out;',
   );
 
 export const RESPONSIVE_HERO_CSS =
@@ -55,6 +59,10 @@ export const RESPONSIVE_HERO_CSS =
   '@media (max-width:360px){#site-header .campaign-brand,#site-header .campaign-brand img{width:100px !important}}' +
   '.hidi-page:has(.hero--campaign img.hero-live-media:not([style*="visibility: hidden"])) .campaign-header::before{opacity:1}' +
   '.hero-media:has(img.hero-live-media){background:#f8efe0}' +
+  '.hero--campaign:has(img.hero-live-media),.hero--campaign:has(.hero-media[data-hero-config-status]){height:auto !important;min-height:0 !important;padding-top:calc(var(--header-height,88px) + 38px);background:#f8efe0}' +
+  '@media (max-width:700px){.hero--campaign:has(img.hero-live-media),.hero--campaign:has(.hero-media[data-hero-config-status]){padding-top:calc(var(--header-height,68px) + 36px)}}' +
+  '.hero--campaign:has(img.hero-live-media) .hero-media,.hero--campaign:has(.hero-media[data-hero-config-status]) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important;aspect-ratio:2560/1067;min-height:0 !important}' +
+  '.hero--campaign:has(.hero-media[data-hero-config-status]) .hero-media video{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover !important}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){height:auto !important;min-height:0 !important;padding-top:calc(var(--header-height,88px) + 38px);background:#f8efe0}' +
   '@media (max-width:700px){.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-top:calc(var(--header-height,68px) + 36px)}}' +
   '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{position:relative !important;inset:auto !important;width:100%;height:auto !important;aspect-ratio:2560/1067;min-height:clamp(135px,41.68vw,600px)}' +
@@ -114,7 +122,9 @@ export const RESPONSIVE_HERO_CSS =
   CUSTOMER_REVIEWS_CSS +
   OFFER_POPUP_CSS +
   '.footer-app-download,.store-icon--play,.store-icons-divider{display:none !important;visibility:hidden !important;pointer-events:none !important}' +
-  '[data-hidi-ad-reels],.range-section,#meet-hidi,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 560px}' +
+  '#meet-hidi,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 560px}' +
+  '@media (max-width:700px){[data-hidi-offer-strip]{padding:6px 12px 4px !important}[data-hidi-offer-strip] .hidi-offers-primary{font-size:17px !important;line-height:1.2 !important}[data-hidi-offer-strip] .hidi-offers-secondary{font-size:13px !important;line-height:1.25 !important}[data-hidi-offer-strip] .hidi-offers-note{margin-top:0 !important;font-size:11px !important}[data-hidi-offer-strip] button{min-height:28px !important;padding:2px 0 !important}}' +
+  '@media (min-width:701px){[data-hidi-offer-strip]{padding:8px 20px 6px !important}[data-hidi-offer-strip] .hidi-offers-primary{font-size:18px !important;line-height:1.2 !important}[data-hidi-offer-strip] .hidi-offers-secondary{font-size:14.5px !important;line-height:1.25 !important}[data-hidi-offer-strip] .hidi-offers-note{margin-top:2px !important;font-size:11.5px !important}}' +
   'main img,main video,.hero img,.hero video,.hidi-ad-reel,.portrait-gallery__frame,.pdp-gallery,.product-art{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}' +
   '.hidi-wa-float{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:950;width:56px;height:56px;border-radius:50%;background:#25D366;color:#ffffff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.24);text-decoration:none;transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}' +
   '.hidi-wa-float:hover{background:#1ebe5d;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.28)}' +
@@ -287,7 +297,7 @@ export const MEDIA_PROTECT_SCRIPT =
 
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
-  out = out.replace(/<link\b[^>]*\/brand\/reel-posters\/[^>]*>\s*/gi, "");
+  out = out.replace(/<link\b[^>]*\/(?:brand\/reel-posters|media-performance\/assets\/poster-)[^>]*>\s*/gi, "");
   out = out.replace(/<link\b[^>]*rel=["']preconnect["'][^>]*zealous-bay-013205300\.1\.azurestaticapps\.net[^>]*>\s*/gi, "");
   out = out.replace(/<link\b[^>]*data-hidi-hero-preload=["']true["'][^>]*>\s*/gi, "");
   const heroPreloadMatch = out.match(/<img\b[^>]*data-hidi-first-image=["']true["'][^>]*\bsrc=["']([^"']+)["']/i);
