@@ -489,7 +489,7 @@ function place(){
   }finally{placing=false;}
 }
 function rewriteLandingMediaWebp(rawText){
-  return rawText.replace(/(\/api\/hidi\/hero-asset\/brand\/landing-media\/[^"'\s?]+\.(?:png|jpe?g))(?=["'])/gi,"$1?v=webp2");
+  return rawText.replace(/(\\/api\\/hidi\\/hero-asset\\/brand\\/landing-media\\/[^"'\\s?]+\\.(?:png|jpe?g))(?=["'])/gi,"$1?v=webp2");
 }
 if(typeof window.fetch==="function" && !window.__hidiFetchLandingWrapped){
   window.__hidiFetchLandingWrapped=true;
