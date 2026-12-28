@@ -74,7 +74,7 @@
   border-radius: 14px;
   background: #fffdf9;
   border: 1px solid #e3d5c3;
-  box-shadow: 0 10px 26px rgba(89, 29, 32, .06);
+  box-shadow: 0 4px 12px rgba(89, 29, 32, .05);
   min-width: 0;
 }
 

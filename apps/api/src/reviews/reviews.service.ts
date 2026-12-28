@@ -4,6 +4,8 @@ import { PrismaService } from "../prisma/prisma.service.js";
 
 @Injectable()
 export class ReviewsService {
+  private readonly featuredCache = new Map<number, { data: unknown; expiresAt: number }>();
+
   constructor(private readonly prisma: PrismaService) {}
 
   async invitation(token: string) {
@@ -145,6 +147,7 @@ export class ReviewsService {
         data: { completedAt: new Date() },
       });
     }
+    this.featuredCache.clear();
 
     return {
       id: review.id,
@@ -231,6 +234,7 @@ export class ReviewsService {
         data: { completedAt: new Date() },
       });
     }
+    this.featuredCache.clear();
 
     return {
       id: review.id,
@@ -298,6 +302,24 @@ export class ReviewsService {
 
   async featuredReviews(limit = 8) {
     const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 16) : 8;
+    const cached = this.featuredCache.get(safeLimit);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data as {
+        averageRating: number;
+        reviewCount: number;
+        verifiedReviewCount: number;
+        reviews: Array<{
+          id: string;
+          rating: number;
+          title: string | null;
+          body: string;
+          reviewerName: string;
+          verifiedPurchase: boolean;
+          createdAt: Date;
+          product: { id: string; slug: string; name: string; imageUrl: string | null; imageAlt: string };
+        }>;
+      };
+    }
     const where = { published: true, product: { is: { status: "ACTIVE" } } } as const;
     const [rows, aggregate, verifiedReviewCount] = await Promise.all([
       this.prisma.productReview.findMany({
@@ -347,7 +369,7 @@ export class ReviewsService {
       }),
     ]);
 
-    return {
+    const result = {
       averageRating: aggregate._avg.rating ?? 0,
       reviewCount: aggregate._count.rating,
       verifiedReviewCount,
@@ -372,6 +394,9 @@ export class ReviewsService {
         };
       }),
     };
+    if (this.featuredCache.size > 16) this.featuredCache.clear();
+    this.featuredCache.set(safeLimit, { data: result, expiresAt: Date.now() + 30_000 });
+    return result;
   }
 }
 

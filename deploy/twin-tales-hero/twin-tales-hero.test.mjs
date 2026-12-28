@@ -219,6 +219,7 @@ test("patchRuntime outputs hashed bundle and single-image runtime files cleanly"
     assert(outHtml.includes(plan.newBundlePath));
     const imageHero = readFileSync(join(overlay, "paint-performance/image-hero.mjs"), "utf8");
     assert.equal(imageHero.includes("<source"), false);
+    assert.match(imageHero, /width="2560" height="1067"/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
