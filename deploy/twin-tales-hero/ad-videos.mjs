@@ -488,6 +488,33 @@ function place(){
     if(section.previousElementSibling!==anchor)anchor.after(section);
   }finally{placing=false;}
 }
+function rewriteLandingMediaWebp(rawText){
+  return rawText.replace(/(\/api\/hidi\/hero-asset\/brand\/landing-media\/[^"'\s?]+\.(?:png|jpe?g))(?=["'])/gi,"$1?v=webp2");
+}
+if(typeof window.fetch==="function" && !window.__hidiFetchLandingWrapped){
+  window.__hidiFetchLandingWrapped=true;
+  const origFetch=window.fetch.bind(window);
+  let landingTextPromise=null;
+  window.fetch=(input,init)=>{
+    const rawUrl=typeof input==="string"?input:(input&&typeof input.url==="string"?input.url:"");
+    if(rawUrl && (!init||!init.method||String(init.method).toUpperCase()==="GET")){
+      try{
+        const u=new URL(rawUrl,location.origin);
+        if(u.origin===location.origin && u.pathname==="/api/hidi/landing-media-config"){
+          if(!landingTextPromise){
+            landingTextPromise=origFetch(input,init).then(async r=>{
+              if(!r.ok)throw new Error("cfg");
+              const body=rewriteLandingMediaWebp(await r.text());
+              return {status:r.status,statusText:r.statusText,body};
+            }).catch(e=>{landingTextPromise=null;throw e;});
+          }
+          return landingTextPromise.then(p=>new Response(p.body,{status:p.status,statusText:p.statusText,headers:{"content-type":"application/json"}}));
+        }
+      }catch{}
+    }
+    return origFetch(input,init);
+  };
+}
 async function loadConfig(){
   if(location.pathname!=="/")return;
   try{

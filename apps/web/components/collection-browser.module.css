@@ -485,3 +485,6 @@
 .filterScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 22px 16px; }
 .drawerApply { flex: 0 0 auto; position: relative; padding: 16px 22px max(16px, env(safe-area-inset-bottom)); background: var(--hidi-page-bg); border-top: 1px solid var(--line); }
 .drawerApply button { width: 100%; min-height: 48px; }
+.loadMoreWrap { display: flex; justify-content: center; padding: 28px 0 8px; }
+.loadMoreButton { min-height: 44px; padding: 10px 24px; border: 1px solid var(--hidi-line-strong, #c9b7a3); background: transparent; color: var(--hidi-ink, #4d3932); font: inherit; font-size: var(--type-ui, 13px); font-weight: 600; letter-spacing: .04em; cursor: pointer; }
+.loadMoreButton:hover { border-color: var(--hidi-mulberry-clay, #591d20); color: var(--hidi-mulberry-clay, #591d20); }

@@ -25,6 +25,7 @@ const SAMPLE_BUNDLE =
   'function Nav(){return H.jsxs("div",{children:[H.jsx("h2",{id:"dialog-title",className:"campaign-menu-title",children:"The world of HIDI."}),H.jsxs("nav",{className:"campaign-panel-nav","aria-label":"Explore HIDI",children:[H.jsxs("a",{href:"/collections/casual-wear",children:["Daily Dose ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/work-wear",children:["Chill Vibes ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/occasional-wear",children:["Pretty Little Plans ",H.jsx(ie,{name:"arrow"})]}),H.jsxs("a",{href:"/collections/ananyas-pick",children:["Ananya\\u2019s Closet ",H.jsx(ie,{name:"arrow"})]})]}),H.jsxs("div",{className:"campaign-panel-links",children:[H.jsxs("button",{type:"button",onClick:o,children:[H.jsx(ie,{name:"phone"})," Get the HIDI app"]})]})]})} ' +
   'function Foot(){return H.jsxs("div",{className:"footer-column",children:[H.jsx("h3",{children:"Collections"}),H.jsx("a",{...HidiSeoLinkProps("/collections/casual-wear",()=>o("casual-wear")),children:"Daily Dose"}),H.jsx("a",{...HidiSeoLinkProps("/collections/work-wear",()=>o("work-wear")),children:"Chill Vibes"}),H.jsx("a",{...HidiSeoLinkProps("/collections/occasional-wear",()=>o("occasional-wear")),children:"Pretty Little Plans"}),H.jsx("a",{...HidiSeoLinkProps("/collections/ananyas-pick",()=>o("ananyas-pick")),children:"Ananya’s Closet"})]})} ' +
   'function FootBrand(){return H.jsxs("div",{children:[H.jsxs("button",{className:"footer-app-download",type:"button",onClick:p,"aria-label":"Get the HIDI app for Android or iPhone","aria-haspopup":"dialog","aria-controls":"hidi-dialog",children:[H.jsx(Bf,{}),H.jsx("span",{className:"footer-app-download-label",children:"Get the App"})]})]})} const act={openApp:()=>h({type:"app"})}; ' +
+  'const rangeImg="/api/hidi/hero-asset/brand/landing-media/media/20261106/sample.png"; ' +
   'function RangeCard(){return H.jsxs("article",{className:"hidi-collection-card","data-card":0,role:"group","aria-roledescription":"slide"});}';
 
 const SAMPLE_HTML =
@@ -43,6 +44,7 @@ test("patchLandingBundle adds Twin Tales route, menu drawer link, and footer lin
   assert.match(once, /,mobileUrl:""/);
   assert.match(once, /"div",\{className:"hidi-collection-card"/);
   assert.equal(once.includes('"article",{className:"hidi-collection-card"'), false);
+  assert.match(once, /sample\.png\?v=webp2"/);
   assert.equal(patchLandingBundle(once), once);
 });
 
@@ -343,9 +345,10 @@ test("patchSeoSitemap and patchSeoMetadata add /collections/twin-tales idempoten
   assert.match(mdOut, /'\/collections\/ananyas-pick','\/collections\/twin-tales'/);
   assert.equal(patchSeoMetadata(mdOut), mdOut);
 
-  const typoSrc = "if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
+  const typoSrc = "send(req,res,200,asset.body,asset.type,{'Cache-Control':version===asset.hash?'public, max-age=31536000, immutable':'public, max-age=0, must-revalidate',ETag:'\"'+asset.hash+'\"'});\nif (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
   const typoOut = patchTypographyHandler(typoSrc);
   assert.match(typoOut, /'Cache-Control':'public, max-age=60, stale-while-revalidate=300'/);
+  assert.match(typoOut, /pathname\.endsWith\('\.woff2'\)\?'public, max-age=604800, stale-while-revalidate=86400'/);
   assert.equal(patchTypographyHandler(typoOut), typoOut);
 });
 

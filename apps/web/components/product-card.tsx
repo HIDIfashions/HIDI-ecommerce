@@ -273,7 +273,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
 
     </div>
     <div className={styles.body}>
-      <h3 id={`${uid}-name`} className={styles.name}><Link href={href}>{product.name}</Link></h3>
+      <h3 id={`${uid}-name`} className={styles.name}><Link prefetch={false} href={href}>{product.name}</Link></h3>
       <div className={styles.priceRow} aria-live="polite" aria-atomic="true">
         <strong>{price.from && <span className={styles.from}>From </span>}{money(price.pricePaise)}</strong>
         {price.mrpPaise !== null && <><s aria-label={`MRP ${money(price.mrpPaise)}`}>{money(price.mrpPaise)}</s>
@@ -282,6 +282,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
       <div className={styles.ratingSlot}>
         {!!product.reviewCount && product.reviewCount > 0 && typeof product.averageRating === "number" && (
           <Link
+            prefetch={false}
             href={`${href}#reviews`}
             className={styles.ratingSummary}
             aria-label={`${product.averageRating.toFixed(1)} out of 5 from ${product.reviewCount} customer review${product.reviewCount === 1 ? "" : "s"}`}
