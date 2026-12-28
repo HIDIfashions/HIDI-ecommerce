@@ -151,7 +151,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
             className={`pdp-image product-art ${styles.videoStage} ${index === activeIndex ? styles.activeImage : styles.hiddenImage}`}
             style={{
               position: "relative",
-              background: "#16100e",
+              background: "var(--hidi-page-bg, #fbf6f2)",
               padding: 0,
               margin: 0,
               width: "100%",

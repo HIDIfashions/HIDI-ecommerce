@@ -331,7 +331,7 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
       <section className={styles.card}>
         <div className={styles.sectionTitle}><span>02</span><div><h2>SKUs, HIDI Fit, photos &amp; videos</h2><p>{product.variants.length} SKUs · {product.variants.reduce((n, v) => n + (v.inventory?.onHand ?? 0), 0)} pieces on hand. Add quantities only through Receive Stock.</p></div></div>
         <label className={styles.inlineCheck}><input type="checkbox" checked={photoForColor} onChange={e => setPhotoForColor(e.target.checked)} disabled={busy || pending} /> Apply photo or video changes (add or remove) to all existing sizes of that colour</label>
-        <p className={styles.notice}>Select up to 8 photos or videos at a time (photos up to 12 MB, MP4/WebM/MOV videos up to 250 MB each), or import a Google Drive folder/file link or video URL. Choosing files starts the upload. Uploads are saved separately from stock receipts. Keep this page open until the batch finishes.</p>
+        <p className={styles.notice}>Select up to 8 photos or videos at a time (photos up to 12 MB, MP4/WebM/MOV videos up to 250 MB each), or click Add video URL / Drive to upload a video file or import a Google Drive / MP4 link. Keep this page open until the batch finishes.</p>
         {pending && <p className={styles.notice}>Save or cancel your pending edits before uploading media, publishing or returning SKUs to a receipt.</p>}
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>SKU / colour / size</th><th>Selling / MRP</th><th>Stock</th><th>Photos &amp; videos</th><th>Actions</th></tr></thead><tbody>
           {product.variants.map(v => {
@@ -353,9 +353,54 @@ export function ProductEditor({ productId, onUse, onDirtyChange, onBusyChange }:
   sleeveLength: measurementCm(v.sleeveLengthMm),
   garmentLength: measurementCm(v.garmentLengthMm),
 })}>Edit SKU</button><label className={styles.fileButton} aria-disabled={busy || pending}>Add photos / videos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime,.mov" disabled={busy || pending} onChange={e => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; if (files.length) upload(v, files); }} /></label><button type="button" disabled={busy || pending} onClick={() => { setVideoUrlVariantId(curr => curr === v.id ? null : v.id); setVideoUrlInput(""); }}>Add video URL / Drive</button></div>
-            {videoUrlVariantId === v.id && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-              <input type="url" value={videoUrlInput} onChange={e => setVideoUrlInput(e.target.value)} placeholder="Paste Google Drive link or MP4 video URL" style={{ flex: "1 1 220px", minWidth: 160 }} />
-              <button type="button" className={styles.primary} disabled={busy || !videoUrlInput.trim()} onClick={() => importVideoLink(v, videoUrlInput)}>Import video</button>
+            {videoUrlVariantId === v.id && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, alignItems: "center" }}>
+              <input type="url" value={videoUrlInput} onChange={e => setVideoUrlInput(e.target.value)} placeholder="Paste Google Drive link or MP4 URL, or click Import video to upload" style={{ flex: "1 1 220px", minWidth: 160 }} />
+              <input
+                id={`video-import-file-${v.id}`}
+                type="file"
+                multiple
+                accept="video/mp4,video/webm,video/quicktime,.mov"
+                disabled={busy || pending}
+                style={{ display: "none" }}
+                onChange={e => {
+                  const files = Array.from(e.currentTarget.files ?? []);
+                  e.currentTarget.value = "";
+                  if (files.length) {
+                    setVideoUrlVariantId(null);
+                    setVideoUrlInput("");
+                    upload(v, files);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={busy || pending}
+                onClick={() => {
+                  if (videoUrlInput.trim()) importVideoLink(v, videoUrlInput);
+                  else (document.getElementById(`video-import-file-${v.id}`) as HTMLInputElement | null)?.click();
+                }}
+              >
+                Import video
+              </button>
+              <label className={styles.fileButton} aria-disabled={busy || pending}>
+                Upload video file
+                <input
+                  type="file"
+                  multiple
+                  accept="video/mp4,video/webm,video/quicktime,.mov"
+                  disabled={busy || pending}
+                  onChange={e => {
+                    const files = Array.from(e.currentTarget.files ?? []);
+                    e.currentTarget.value = "";
+                    if (files.length) {
+                      setVideoUrlVariantId(null);
+                      setVideoUrlInput("");
+                      upload(v, files);
+                    }
+                  }}
+                />
+              </label>
               <button type="button" disabled={busy} onClick={() => { setVideoUrlVariantId(null); setVideoUrlInput(""); }}>Cancel</button>
             </div>}
           </td></tr>;
