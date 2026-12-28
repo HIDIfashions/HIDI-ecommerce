@@ -55,6 +55,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /padding-top:calc\(var\(--header-height,88px\) \+ 38px\)/);
   assert.match(html, /data-hidi-top-marquee="true"/);
   assert.match(html, /Free Delivery on Orders Above ₹3,000/);
+  assert.match(html, /<strong class="hidi-top-marquee__badge">2g Silver Coin<\/strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦<\/span> Shop above ₹10,000 &amp; earn <strong class="hidi-top-marquee__badge">5g Silver Coin<\/strong>/);
   assert.match(html, /data-hidi-ad-reels-script="true"/);
   assert.match(html, /Your Style, <em>Your Story\.<\/em>/);
   assert.match(html, /DAILY DOSE[\s\S]*TWIN TALES[\s\S]*ANANYA(?:’|\\u2019)S CLOSET[\s\S]*PRETTY LITTLE PLANS[\s\S]*CHILL VIBES/);

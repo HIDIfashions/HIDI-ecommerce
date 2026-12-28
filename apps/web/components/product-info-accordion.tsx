@@ -30,9 +30,9 @@ export function ProductInfoAccordion({ product, specifications = [] }: { product
       }}>Size &amp; fit guide</button>
     </> },
     { key: "care", title: "Care instructions", content: <ProductCopy text={facts.care || "Follow the care label attached to the garment."} /> },
-    { key: "delivery", title: "Delivery & returns", content: <>
-      <p>Free delivery on orders above ₹3,000. Eligible items can be returned within 7 days of delivery, subject to HIDI’s return policy. Exchange eligibility, charges and availability follow the exchange policy.</p>
-      <Link className={styles.guideLink} href="/returns#shipping-returns-exchange">View Shipping, Returns &amp; Exchange Policy</Link>
+    { key: "delivery", title: "Delivery & exchanges", content: <>
+      <p>Free delivery on orders above ₹3,000. Eligible items may be exchanged for a different size or colour within 7 days of delivery under HIDI’s 7-day exchange policy, subject to replacement stock availability. Only exchanges are allowed; returns and refunds are not accepted.</p>
+      <Link className={styles.guideLink} href="/returns#shipping-returns-exchange">View Shipping &amp; Exchange Policy</Link>
     </> },
   ];
   return <div className={styles.wrap} data-hidi-product-details>{sections.map(({ key, title, content }) => <details className={styles.section} key={key} data-product-detail={key} open={key === "fabric"}>

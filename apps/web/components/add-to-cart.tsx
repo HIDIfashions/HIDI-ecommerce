@@ -7,6 +7,7 @@ import { WishlistButton } from "@/components/wishlist-button";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
+import { requireCustomerLogin } from "@/lib/auth-prompt";
 import { cardPrice, money, compareSizes } from "@/lib/product-card-utils";
 import { PRODUCT_VARIANT_EVENT, publishProductSelection, type ProductVariantSelection } from "@/lib/product-sharing";
 import styles from "./add-to-cart.module.css";
@@ -94,6 +95,10 @@ export function AddToCart({ product }: { product: ApiProduct }) {
 
   async function add(destination: "bag" | "checkout" = "bag") {
     if (writing.current || !product.inStock) return;
+    if (destination === "checkout") {
+      const signedIn = await requireCustomerLogin({ reason: "buy-now", productName: product.name });
+      if (!signedIn) return;
+    }
     if (!selected) { setSizeRequired(true); focusSizeSelection(); return; }
     if (selected.color !== color || selected.available < 1 || unavailable.includes(selected.id)) return;
     writing.current = true;

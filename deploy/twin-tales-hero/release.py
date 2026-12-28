@@ -149,6 +149,8 @@ def compose():
             "apps/api/dist/admin/admin-inventory.service.js",
             "apps/api/dist/reviews/reviews.controller.js",
             "apps/api/dist/reviews/reviews.service.js",
+            "apps/api/dist/account/account.controller.js",
+            "apps/api/dist/account/account.service.js",
         ],
         text=True,
     )

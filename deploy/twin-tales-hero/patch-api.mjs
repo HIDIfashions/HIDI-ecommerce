@@ -290,6 +290,7 @@ export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingM
     allowedFiles.push("apps/api/dist/admin/admin-inventory.service.js");
   }
 
+  const extraPaths = new Set();
   for (const extra of extraModules.flat().filter(Boolean)) {
     const norm = String(extra).replace(/\\/g, "/");
     if (!norm.startsWith("apps/api/dist/")) {
@@ -299,9 +300,11 @@ export function patchApiRuntime(baseDir, overlayDir, silverModulePath, shippingM
     mkdirSync(dirname(extraOut), { recursive: true });
     writeFileSync(extraOut, readFileSync(resolve(extra), "utf8"), "utf8");
     allowedFiles.push(norm);
+    extraPaths.add(norm);
   }
 
   for (const [rel, transform] of targets) {
+    if (extraPaths.has(rel)) continue;
     const srcPath = join(base, rel);
     if (!existsSync(srcPath)) {
       throw new Error(`Missing API runtime file: ${rel}`);

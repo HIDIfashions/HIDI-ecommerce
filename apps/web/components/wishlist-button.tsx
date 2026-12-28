@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
+import { requireCustomerLogin } from "@/lib/auth-prompt";
 import { PRODUCT_VARIANT_EVENT } from "@/lib/product-sharing";
 import {
   getWishlistItems,
@@ -36,13 +37,15 @@ export function WishlistButton({ slug, compact = false }: { slug: string; compac
     };
   }, [slug]);
 
-  function toggle() {
+  async function toggle() {
     if (saved) {
       removeWishlistSlug(slug);
       setSaved(false);
       return;
     }
 
+    const signedIn = await requireCustomerLogin({ reason: "wishlist" });
+    if (!signedIn) return;
     saveWishlistItem(selected?.variantId ? selected : { slug });
     setSaved(true);
   }

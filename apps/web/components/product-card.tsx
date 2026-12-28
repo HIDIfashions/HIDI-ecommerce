@@ -9,6 +9,7 @@ import type { ApiProduct, ApiVariant } from "@/lib/api";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, validColourHex, variantsForColour } from "@/lib/product-card-utils";
 import { getWishlistItems, removeWishlistSlug, saveWishlistItem, subscribeWishlist } from "@/lib/wishlist";
+import { requireCustomerLogin } from "@/lib/auth-prompt";
 import { ProductCardMedia } from "./product-card-media";
 import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { getProductCardVideos } from "@/lib/product-card-videos";
@@ -153,7 +154,7 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
     clearFeedback(); setColour(value); setVariantId(""); rememberSelection(undefined, value);
   }
 
-  function toggleWishlist() {
+  async function toggleWishlist() {
     if (!wishlistReady || adding.current) return;
     setError("");
     try {
@@ -161,9 +162,11 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
         removeWishlistSlug(product.slug);
         setSaved(false); setMessage("Removed from your wishlist.");
       } else {
+        const signedIn = await requireCustomerLogin({ reason: "wishlist", productName: product.name });
+        if (!signedIn) return;
         saveWishlistItem({ slug: product.slug, color: activeColour,
           ...(selected ? { variantId: selected.id, size: selected.size } : {}) });
-        setSaved(true); setMessage("Saved to your wishlist on this browser.");
+        setSaved(true); setMessage("Saved to your wishlist.");
       }
     } catch { setError("We couldn’t save your wishlist. Please enable browser storage."); }
   }
@@ -195,6 +198,10 @@ export function ProductCard({ product, initialVariantId, priorityMedia = false, 
   async function add(destination: "bag" | "checkout" = "bag") {
     if (adding.current || !canBuy || phase === "added") return;
     setError(""); setMessage(""); setBagLink(false);
+    if (destination === "checkout") {
+      const signedIn = await requireCustomerLogin({ reason: "buy-now", productName: product.name });
+      if (!signedIn) return;
+    }
     if (!selected) {
       setChooseSize(true); setError("Select a size to continue.");
       const mobileVisible = typeof window !== "undefined" && window.matchMedia("(max-width: 620px)").matches;

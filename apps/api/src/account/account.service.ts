@@ -19,6 +19,38 @@ const RETURN_REASONS = new Set([
   "OTHER",
 ]);
 const ACTIVE_RETURN_STATUSES = ["REQUESTED", "APPROVED", "PICKUP_SCHEDULED", "RECEIVED", "REFUND_PROCESSING", "EXCHANGE_SHIPPED"];
+const CANCELLABLE_ORDER_STATUSES = new Set(["PENDING_PAYMENT", "CONFIRMED", "PACKED", "PAYMENT_REVIEW"]);
+const DISPATCHED_SHIPMENT_STATUSES = new Set(["SHIPPED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"]);
+
+const ORDER_DETAIL_INCLUDE = {
+  items: {
+    include: {
+      product: {
+        include: {
+          images: { orderBy: { position: "asc" as const }, take: 1 },
+          variants: {
+            where: { active: true },
+            include: { inventory: true },
+            orderBy: [{ color: "asc" as const }, { size: "asc" as const }],
+          },
+        },
+      },
+      variant: {
+        include: { images: { orderBy: { position: "asc" as const }, take: 1 } },
+      },
+      returnRequests: { orderBy: { createdAt: "desc" as const } },
+      review: true,
+    },
+    orderBy: { id: "asc" as const },
+  },
+  payments: { orderBy: { createdAt: "desc" as const }, take: 1 },
+  shipments: { orderBy: [{ deliveredAt: "desc" as const }, { createdAt: "desc" as const }] },
+};
+
+function findStageDate(events: Array<{ eventType: string; toStatus?: string | null; createdAt: Date }>, status: string, eventTypes: string[]) {
+  const match = events.find((event) => event.toStatus === status || eventTypes.includes(event.eventType));
+  return match?.createdAt ?? null;
+}
 
 @Injectable()
 export class AccountService {
@@ -88,30 +120,7 @@ export class AccountService {
     const orders = await this.prisma.order.findMany({
       where: { userId: user.id, status: { not: "CANCELLED" } },
       orderBy: { createdAt: "desc" },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                images: { orderBy: { position: "asc" }, take: 1 },
-                variants: {
-                  where: { active: true },
-                  include: { inventory: true },
-                  orderBy: [{ color: "asc" }, { size: "asc" }],
-                },
-              },
-            },
-            variant: {
-              include: { images: { orderBy: { position: "asc" }, take: 1 } },
-            },
-            returnRequests: { orderBy: { createdAt: "desc" } },
-            review: true,
-          },
-          orderBy: { id: "asc" },
-        },
-        payments: { orderBy: { createdAt: "desc" }, take: 1 },
-        shipments: { orderBy: [{ deliveredAt: "desc" }, { createdAt: "desc" }] },
-      },
+      include: ORDER_DETAIL_INCLUDE,
     });
 
     return {
@@ -121,120 +130,269 @@ export class AccountService {
         firstName: user.firstName,
         lastName: user.lastName,
       },
-      orders: orders.map((order) => {
-        const deliveredAt = order.shipments.find((shipment) => shipment.deliveredAt)?.deliveredAt
-          ?? (order.status === "DELIVERED" ? order.updatedAt : null);
-        const returnWindowEndsAt = deliveredAt
-          ? new Date(deliveredAt.getTime() + RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000)
-          : null;
-        const canReturnOrExchange = order.status === "DELIVERED"
-          && !!returnWindowEndsAt
-          && returnWindowEndsAt.getTime() > Date.now();
+      orders: orders.map((order) => this.serializeOrder(order, [])),
+    };
+  }
 
-        const allRequests = order.items
-          .flatMap((item) => item.returnRequests)
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-        const activeAfterSales = allRequests.find((request) => ACTIVE_RETURN_STATUSES.includes(request.status));
-        const latestAfterSales = activeAfterSales ?? allRequests[0] ?? null;
+  private serializeOrder(
+    order: any,
+    auditEvents: Array<{ eventType: string; toStatus?: string | null; createdAt: Date }>,
+  ) {
+    const shipment = order.shipments?.[0] ?? null;
+    const confirmedAt = findStageDate(auditEvents, "CONFIRMED", ["ORDER_CONFIRMED"])
+      ?? (order.status !== "PENDING_PAYMENT" ? order.createdAt : null);
+    const packedAt = findStageDate(auditEvents, "PACKED", ["ORDER_PACKED"]);
+    const shippedAt = shipment?.shippedAt ?? findStageDate(auditEvents, "SHIPPED", ["ORDER_SHIPPED"]);
+    const deliveredAt = order.shipments?.find((entry: any) => entry.deliveredAt)?.deliveredAt
+      ?? findStageDate(auditEvents, "DELIVERED", ["ORDER_DELIVERED"])
+      ?? (order.status === "DELIVERED" ? order.updatedAt : null);
+    const cancelledAt = findStageDate(auditEvents, "CANCELLED", ["ORDER_CANCELLED"])
+      ?? (order.status === "CANCELLED" ? order.updatedAt : null);
+    const returnWindowEndsAt = deliveredAt
+      ? new Date(deliveredAt.getTime() + RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000)
+      : null;
+    const canReturnOrExchange = order.status === "DELIVERED"
+      && !!returnWindowEndsAt
+      && returnWindowEndsAt.getTime() > Date.now();
+    const canCancel = CANCELLABLE_ORDER_STATUSES.has(order.status)
+      && !(order.shipments ?? []).some((entry: any) => DISPATCHED_SHIPMENT_STATUSES.has(entry.status));
 
+    const createdMs = new Date(order.createdAt).getTime();
+    const estimatedDeliveryStart = !deliveredAt && order.status !== "CANCELLED"
+      ? new Date(createdMs + 3 * 24 * 60 * 60 * 1000)
+      : null;
+    const estimatedDeliveryEnd = !deliveredAt && order.status !== "CANCELLED"
+      ? new Date(createdMs + 7 * 24 * 60 * 60 * 1000)
+      : null;
+
+    const allRequests = (order.items ?? [])
+      .flatMap((item: any) => item.returnRequests ?? [])
+      .sort((a: any, b: any) => b.createdAt.getTime() - a.createdAt.getTime());
+    const activeAfterSales = allRequests.find((request: any) => ACTIVE_RETURN_STATUSES.includes(request.status));
+    const latestAfterSales = activeAfterSales ?? allRequests[0] ?? null;
+
+    return {
+      orderNumber: order.orderNumber,
+      status: order.status,
+      afterSales: latestAfterSales ? {
+        id: latestAfterSales.id,
+        type: latestAfterSales.type,
+        status: latestAfterSales.status,
+        createdAt: latestAfterSales.createdAt,
+      } : null,
+      createdAt: order.createdAt,
+      confirmedAt,
+      packedAt,
+      shippedAt,
+      deliveredAt,
+      cancelledAt,
+      estimatedDeliveryStart,
+      estimatedDeliveryEnd,
+      canCancel,
+      returnWindowEndsAt,
+      canReturnOrExchange,
+      subtotalPaise: order.subtotalPaise,
+      discountPaise: order.discountPaise,
+      shippingPaise: order.shippingPaise,
+      silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
+      taxPaise: order.taxPaise,
+      totalPaise: order.totalPaise,
+      walletAppliedPaise: order.walletAppliedPaise,
+      cashPayablePaise: order.totalPaise - order.walletAppliedPaise,
+      paymentStatus: order.payments?.[0]?.status ?? null,
+      shippingAddress: decodeJson(order.shippingAddress),
+      shipment: shipment ? {
+        provider: shipment.provider,
+        awb: shipment.awb,
+        trackingUrl: shipment.trackingUrl,
+        status: shipment.status,
+        createdAt: shipment.createdAt,
+        shippedAt: shipment.shippedAt,
+        deliveredAt: shipment.deliveredAt,
+      } : null,
+      itemCount: (order.items ?? []).reduce((sum: number, item: any) => sum + item.quantity, 0),
+      items: (order.items ?? []).map((item: any) => {
+        const exchangeSizes = Array.from(new Set(
+          (item.product?.variants ?? [])
+            .filter((variant: any) => {
+              if (variant.color !== item.color || !variant.inventory) return false;
+              const available = Math.max(0, variant.inventory.onHand - variant.inventory.reserved - variant.inventory.safetyStock);
+              return available > 0;
+            })
+            .map((variant: any) => variant.size),
+        ));
         return {
-          orderNumber: order.orderNumber,
-          status: order.status,
-          afterSales: latestAfterSales ? {
-            id: latestAfterSales.id,
-            type: latestAfterSales.type,
-            status: latestAfterSales.status,
-            createdAt: latestAfterSales.createdAt,
+          id: item.id,
+          productName: item.productName,
+          slug: item.product?.slug ?? "",
+          image: item.variant?.images?.[0]?.url ?? item.product?.images?.[0]?.url ?? null,
+          size: item.size,
+          color: item.color,
+          quantity: item.quantity,
+          returnableQuantity: Math.max(0, item.quantity - (item.returnRequests ?? [])
+            .filter((request: any) => !["REJECTED", "CANCELLED"].includes(request.status))
+            .reduce((sum: number, request: any) => sum + request.quantity, 0)),
+          unitPricePaise: item.unitPricePaise,
+          discountPaise: item.discountPaise,
+          totalPaise: item.totalPaise,
+          exchangeSizes,
+          review: item.review ? {
+            id: item.review.id,
+            rating: item.review.rating,
+            title: item.review.title,
+            body: item.review.body,
+            createdAt: item.review.createdAt,
           } : null,
-          createdAt: order.createdAt,
-          deliveredAt,
-          returnWindowEndsAt,
-          canReturnOrExchange,
-          subtotalPaise: order.subtotalPaise,
-          discountPaise: order.discountPaise,
-          shippingPaise: order.shippingPaise,
-          silverCoinGift: parseSilverCoinGiftFromNotes(order.notes),
-          taxPaise: order.taxPaise,
-          totalPaise: order.totalPaise,
-          walletAppliedPaise: order.walletAppliedPaise,
-          cashPayablePaise: order.totalPaise - order.walletAppliedPaise,
-          paymentStatus: order.payments[0]?.status ?? null,
-          shippingAddress: decodeJson(order.shippingAddress),
-          shipment: order.shipments[0] ? {
-            provider: order.shipments[0].provider,
-            awb: order.shipments[0].awb,
-            trackingUrl: order.shipments[0].trackingUrl,
-            status: order.shipments[0].status,
-            shippedAt: order.shipments[0].shippedAt,
-            deliveredAt: order.shipments[0].deliveredAt,
-          } : null,
-          itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
-          items: order.items.map((item) => {
-            const exchangeSizes = Array.from(new Set(
-              item.product.variants
-                .filter((variant) => {
-                  if (variant.color !== item.color || !variant.inventory) return false;
-                  const available = Math.max(0, variant.inventory.onHand - variant.inventory.reserved - variant.inventory.safetyStock);
-                  return available > 0;
-                })
-                .map((variant) => variant.size),
-            ));
-            return {
-              id: item.id,
-              productName: item.productName,
-              slug: item.product.slug,
-              image: item.variant.images[0]?.url ?? item.product.images[0]?.url ?? null,
-              size: item.size,
-              color: item.color,
-              quantity: item.quantity,
-              returnableQuantity: Math.max(0, item.quantity - item.returnRequests
-                .filter((request) => !["REJECTED", "CANCELLED"].includes(request.status))
-                .reduce((sum, request) => sum + request.quantity, 0)),
-              unitPricePaise: item.unitPricePaise,
-              discountPaise: item.discountPaise,
-              totalPaise: item.totalPaise,
-              exchangeSizes,
-              review: item.review ? {
-                id: item.review.id,
-                rating: item.review.rating,
-                title: item.review.title,
-                body: item.review.body,
-                createdAt: item.review.createdAt,
-              } : null,
-              returnRequests: item.returnRequests.map((request) => ({
-                id: request.id,
-                type: request.type,
-                reason: request.reason,
-                quantity: request.quantity,
-                refundDestination: request.refundDestination,
-                requestedSize: request.requestedSize,
-                refundPaise: request.refundPaise,
-                status: request.status,
-                pickupProvider: request.pickupProvider,
-                pickupAwb: request.pickupAwb,
-                pickupTrackingUrl: request.pickupTrackingUrl,
-                refundWalletPaise: request.refundWalletPaise,
-                refundCashPaise: request.refundCashPaise,
-                refundStatus: request.refundStatus,
-                replacementProvider: request.replacementProvider,
-                replacementAwb: request.replacementAwb,
-                replacementTrackingUrl: request.replacementTrackingUrl,
-                rejectionReason: request.rejectionReason,
-                completedAt: request.completedAt,
-                createdAt: request.createdAt,
-              })),
-            };
-          }),
+          returnRequests: (item.returnRequests ?? []).map((request: any) => ({
+            id: request.id,
+            type: request.type,
+            reason: request.reason,
+            quantity: request.quantity,
+            refundDestination: request.refundDestination,
+            requestedSize: request.requestedSize,
+            refundPaise: request.refundPaise,
+            status: request.status,
+            pickupProvider: request.pickupProvider,
+            pickupAwb: request.pickupAwb,
+            pickupTrackingUrl: request.pickupTrackingUrl,
+            refundWalletPaise: request.refundWalletPaise,
+            refundCashPaise: request.refundCashPaise,
+            refundStatus: request.refundStatus,
+            replacementProvider: request.replacementProvider,
+            replacementAwb: request.replacementAwb,
+            replacementTrackingUrl: request.replacementTrackingUrl,
+            rejectionReason: request.rejectionReason,
+            completedAt: request.completedAt,
+            createdAt: request.createdAt,
+          })),
         };
       }),
     };
   }
 
   async order(authUser: VerifiedAuthUser, orderNumber: string) {
+    const user = await this.customer(authUser);
+    const customerInfo = {
+      email: authUser.email ?? user.email,
+      phone: authUser.phone ?? user.phone,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+    const direct = await this.prisma.order.findFirst({
+      where: { orderNumber, userId: user.id },
+      include: ORDER_DETAIL_INCLUDE,
+    });
+    if (direct && Array.isArray((direct as any).items)) {
+      const events = typeof (this.prisma as any)?.orderAuditEvent?.findMany === "function"
+        ? await this.prisma.orderAuditEvent.findMany({
+            where: { orderId: direct.id },
+            orderBy: { createdAt: "asc" },
+            select: { eventType: true, toStatus: true, createdAt: true },
+          })
+        : [];
+      return { customer: customerInfo, order: this.serializeOrder(direct, events) };
+    }
     const payload = await this.orders(authUser);
     const order = payload.orders.find((entry) => entry.orderNumber === orderNumber);
     if (!order) throw new NotFoundException("Order not found");
     return { customer: payload.customer, order };
+  }
+
+  async cancelOrder(
+    authUser: VerifiedAuthUser,
+    orderNumber: string,
+    body: { reason?: unknown } = {},
+  ) {
+    const user = await this.customer(authUser);
+    const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : null;
+
+    const cancelledOrder = await withSerializableRetry(this.prisma, async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Order" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "orderNumber" = ${orderNumber} `;
+      const order = await tx.order.findFirst({
+        where: { orderNumber, userId: user.id },
+        include: {
+          items: { orderBy: { variantId: "asc" } },
+          reservations: { orderBy: { variantId: "asc" } },
+          shipments: true,
+        },
+      });
+      if (!order) throw new NotFoundException("Order not found");
+      if (order.status === "CANCELLED") {
+        return { orderId: order.id, alreadyCancelled: true };
+      }
+      const dispatched = order.shipments.some((shipment) => DISPATCHED_SHIPMENT_STATUSES.has(shipment.status));
+      if (!CANCELLABLE_ORDER_STATUSES.has(order.status) || dispatched) {
+        throw new ConflictException("This order has already been shipped and cannot be cancelled online.");
+      }
+
+      const now = new Date();
+      for (const reservation of order.reservations) {
+        const locked = await tx.$queryRaw<Array<{ reserved: number; onHand: number }>>`
+          SELECT "reserved", "onHand" FROM "Inventory" WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE "variantId" = ${reservation.variantId} 
+        `;
+        if (!locked[0]) continue;
+        if (reservation.status === "ACTIVE") {
+          await tx.inventory.update({
+            where: { variantId: reservation.variantId },
+            data: { reserved: Math.max(0, locked[0].reserved - reservation.quantity) },
+          });
+        } else if (reservation.status === "CONSUMED") {
+          await tx.inventory.update({
+            where: { variantId: reservation.variantId },
+            data: { onHand: locked[0].onHand + reservation.quantity },
+          });
+        }
+      }
+      if (order.reservations.some((reservation) => reservation.status === "ACTIVE")) {
+        await tx.inventoryReservation.updateMany({
+          where: { orderId: order.id, status: "ACTIVE" },
+          data: { status: "RELEASED", releasedAt: now },
+        });
+      }
+      if (!order.reservations.some((reservation) => reservation.status === "CONSUMED") && order.status !== "PENDING_PAYMENT") {
+        for (const item of order.items) {
+          await tx.inventory.updateMany({
+            where: { variantId: item.variantId },
+            data: { onHand: { increment: item.quantity } },
+          });
+        }
+      }
+
+      await this.wallet.release(tx, order.id);
+      await this.wallet.reverseEarned(tx, order.id, "CUSTOMER_ORDER_CANCELLED");
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: "CANCELLED" },
+      });
+      await tx.shipment.updateMany({
+        where: { orderId: order.id, status: { notIn: ["DELIVERED", "CANCELLED"] } },
+        data: { status: "CANCELLED" },
+      });
+      await tx.reviewFollowUp.updateMany({
+        where: { orderId: order.id, status: "PENDING" },
+        data: { status: "CANCELLED" },
+      });
+      await appendOrderAudit(tx, {
+        orderId: order.id,
+        eventType: "ORDER_CANCELLED",
+        actorType: "CUSTOMER",
+        actorId: authUser.id,
+        entityType: "ORDER",
+        entityId: order.id,
+        fromStatus: order.status,
+        toStatus: "CANCELLED",
+        amountPaise: order.totalPaise,
+        eventKey: `order:${order.id}:cancelled:customer`,
+        source: "CUSTOMER_ACCOUNT",
+        metadata: reason ? { reason } : undefined,
+      });
+
+      return { orderId: order.id, alreadyCancelled: false };
+    });
+
+    await this.wallet.reconcileOrder(cancelledOrder.orderId).catch(() => undefined);
+    return this.order(authUser, orderNumber);
   }
 
   async submitReview(

@@ -22,7 +22,7 @@ export default function ContactPage() {
     <section className={styles.notice} aria-label="Contact HIDI"><h2>Talk to HIDI</h2>
       <p><strong><ContactIcon kind="whatsapp" />WhatsApp:</strong> <a href="https://wa.me/917093709353" target="_blank" rel="noopener noreferrer">+91 70937 09353</a></p>
       <p><strong><ContactIcon kind="phone" />Mobile:</strong> <a href="tel:+917093709353">+91 70937 09353</a></p>
-      <p><strong><ContactIcon kind="email" />Email:</strong> <a href="mailto:Contact@hidiindia.com">Contact@hidiindia.com</a></p>
+      <p><strong><ContactIcon kind="email" />Email:</strong> <a href="mailto:Contact@hidifashions.com">Contact@hidifashions.com</a></p>
       <address style={{ fontStyle: "normal", lineHeight: 1.6 }}><strong><ContactIcon kind="address" />Contact Address:</strong><br />
         Flat No. 704, Hyma Arcade<br />
         Khanamet, Ayyappa Society, Madhapur<br />

@@ -7,6 +7,7 @@ import type { ApiProduct } from "@/lib/api";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, variantsForColour } from "@/lib/product-card-utils";
 import { getWishlistItems, removeWishlistSlug, saveWishlistItem, subscribeWishlist } from "@/lib/wishlist";
+import { requireCustomerLogin } from "@/lib/auth-prompt";
 import { trapFocus } from "@/lib/focus-management";
 import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { CatalogImage } from "./catalog-image";
@@ -42,8 +43,22 @@ export function EditorialProductCard({ product }: { product: ApiProduct }) {
     document.addEventListener("keydown", keepFocus);
     return () => { document.removeEventListener("keydown", keepFocus); dialog.current?.close(); document.body.style.overflow = previous; trigger.current?.focus({ preventScroll: true }); };
   }, [open]);
-  function toggleWishlist() {
-    try { if (saved) removeWishlistSlug(product.slug); else saveWishlistItem({ slug: product.slug }); setSaved(!saved); setMessage(saved ? "Removed from wishlist." : "Saved to wishlist."); setError(""); }
+  async function toggleWishlist() {
+    try {
+      if (saved) {
+        removeWishlistSlug(product.slug);
+        setSaved(false);
+        setMessage("Removed from wishlist.");
+        setError("");
+        return;
+      }
+      const signedIn = await requireCustomerLogin({ reason: "wishlist", productName: product.name });
+      if (!signedIn) return;
+      saveWishlistItem({ slug: product.slug });
+      setSaved(true);
+      setMessage("Saved to wishlist.");
+      setError("");
+    }
     catch { setError("Your browser could not save the wishlist. Please enable browser storage."); }
   }
   function showQuickAdd() { if (soldOut || writing.current) return; setVariantId(""); setError(""); setMessage(""); setOpen(true); }
