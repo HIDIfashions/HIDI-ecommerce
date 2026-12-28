@@ -429,8 +429,7 @@
   z-index: 16000;
   display: grid;
   place-items: end stretch;
-  background: rgba(25,28,24,.42);
-  backdrop-filter: blur(4px);
+  background: rgba(25,28,24,.54);
 }
 
 .mobileSheet {
@@ -816,10 +815,9 @@
     justify-content: center;
     transform: translateX(-50%);
     border: 1px solid rgba(89,29,32,.18);
-    background: rgba(255,248,239,.94);
+    background: rgba(255,248,239,.96);
     color: var(--card-brand);
     box-shadow: 0 5px 16px rgba(65,38,29,.09);
-    backdrop-filter: blur(8px);
     font-family: var(--font-sans);
     font-size: var(--type-ui);
     font-weight: 600;

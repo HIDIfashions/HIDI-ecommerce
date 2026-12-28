@@ -79,7 +79,7 @@ export function createTypographyHandler({origin, hasStorefront = true, store = c
       } else if (pathname === '/typography/published.css' || pathname === '/api/hidi/typography') {
         let state, stale = false;
         try { state = (await load()).value; } catch {if(!lastGood) throw new Error('Typography unavailable');state = lastGood;stale = true;}
-        if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});
+        if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'Cache-Control':'public, max-age=60, stale-while-revalidate=300','X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});
         else send(req,res,200,{revision:state.revision,stale,profiles:Object.fromEntries(['storefront','admin'].map(scope=>[scope,state.profiles[scope].published]))});
       } else {
         if (!['GET','HEAD','POST'].includes(req.method)) throw fail(405,'Method not allowed.');

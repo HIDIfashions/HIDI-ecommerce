@@ -13,6 +13,10 @@ import { BROWSER_API_URL } from "@/lib/browser-api";
 import { trapFocus } from "@/lib/focus-management";
 const API = BROWSER_API_URL;
 import { matchesProductSearch } from "@/lib/catalogue-discovery";
+const SEARCH_CACHE_TTL_MS = 60_000;
+let cachedCatalogue: ApiProduct[] | null = null;
+let cachedCatalogueAt = 0;
+
 export function HeaderSearch({ onOpen }: { onOpen?: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
@@ -21,14 +25,22 @@ export function HeaderSearch({ onOpen }: { onOpen?: () => void }) {
   function closeSearch(restoreFocus = true) { setOpen(false); if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true })); }
   useEffect(() => {
     if (!open) return;
+    if (retry === 0 && cachedCatalogue && Date.now() - cachedCatalogueAt < SEARCH_CACHE_TTL_MS) {
+      setProducts(cachedCatalogue);
+      setFailed(false);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
-    let active = true; setLoading(true); setFailed(false); setProducts([]);
+    let active = true; setLoading(true); setFailed(false);
     const timeout = window.setTimeout(() => controller.abort(), 10000);
     fetch(`${API}/products`, { cache: "no-store", signal: controller.signal })
       .then(response => response.ok ? response.json() : Promise.reject(new Error("Unable to load products")))
       .then(data => {
         if (!Array.isArray(data) || data.some(p => !p || typeof p.name !== "string" || typeof p.slug !== "string" ||
           !Array.isArray(p.variants) || !Array.isArray(p.collections) || !Array.isArray(p.images))) throw new Error("Invalid catalogue");
+        cachedCatalogue = data;
+        cachedCatalogueAt = Date.now();
         if (active) setProducts(data);
       }).catch(() => { if (active) setFailed(true); })
       .finally(() => { window.clearTimeout(timeout); if (active) setLoading(false); });

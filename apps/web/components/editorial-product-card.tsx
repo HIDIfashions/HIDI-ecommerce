@@ -6,7 +6,7 @@ import { Heart, X, Check, LoaderCircle, Plus } from "lucide-react";
 import type { ApiProduct } from "@/lib/api";
 import { addCatalogueVariant, CatalogCartError } from "@/lib/catalog-cart";
 import { cardPrice, money, variantsForColour } from "@/lib/product-card-utils";
-import { getWishlistItems, removeWishlistSlug, saveWishlistItem, WISHLIST_EVENT } from "@/lib/wishlist";
+import { getWishlistItems, removeWishlistSlug, saveWishlistItem, subscribeWishlist } from "@/lib/wishlist";
 import { trapFocus } from "@/lib/focus-management";
 import { isProductVideoUrl } from "@/lib/product-card-media-utils";
 import { CatalogImage } from "./catalog-image";
@@ -31,9 +31,8 @@ export function EditorialProductCard({ product }: { product: ApiProduct }) {
   const detail = images.find((image, i) => i > 0 && /detail|texture|weave|close|03-/i.test(image.alt + image.url)) ?? images[1];
   useEffect(() => {
     const sync = () => { setSaved(getWishlistItems().some(item => item.slug === product.slug)); setReady(true); };
-    const storage = (event: StorageEvent) => { if (!event.key || event.key === "hidi_wishlist") sync(); };
-    sync(); window.addEventListener(WISHLIST_EVENT, sync); window.addEventListener("storage", storage);
-    return () => { window.removeEventListener(WISHLIST_EVENT, sync); window.removeEventListener("storage", storage); };
+    sync();
+    return subscribeWishlist(sync);
   }, [product.slug]);
   useEffect(() => {
     if (!open) return;

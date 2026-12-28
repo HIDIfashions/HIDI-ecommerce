@@ -60,8 +60,15 @@ export function AnnouncementTicker() {
   const allowed = useMotionPreference();
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const sync = () => setPageVisible(!document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
   const scrolling = allowed;
-  const active = scrolling && !paused && !interacting;
+  const active = scrolling && !paused && !interacting && pageVisible;
 
   const renderItems = (hidden = false) => (
     <div className={styles.marqueeGroup} aria-hidden={hidden || undefined}>

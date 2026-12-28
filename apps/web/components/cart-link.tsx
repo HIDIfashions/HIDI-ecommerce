@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { getCartSession } from "@/lib/cart-session";
 import iconStyles from "./header-icons.module.css";
@@ -13,25 +13,40 @@ const API = BROWSER_API_URL;
 export function CartLink() {
   const pathname = usePathname();
   const [count, setCount] = useState(0);
+  const fetchedSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    const sessionId = getCartSession();
+    const shouldRefreshRoute = pathname === "/cart" || pathname === "/checkout" || pathname.startsWith("/order-confirmed");
 
-    fetch(`${API}/carts/${getCartSession()}`, { cache: "no-store" })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (active && data) setCount(data.itemCount ?? 0);
-      })
-      .catch(() => undefined);
+    const loadCartCount = (force = false) => {
+      const currentSession = getCartSession();
+      if (!force && fetchedSessionRef.current === currentSession) return;
+      fetchedSessionRef.current = currentSession;
+      fetch(`${API}/carts/${currentSession}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (active && data) setCount(data.itemCount ?? 0);
+        })
+        .catch(() => undefined);
+    };
+
+    loadCartCount(shouldRefreshRoute || fetchedSessionRef.current !== sessionId);
 
     const handler = (event: Event) => {
       setCount((event as CustomEvent<number>).detail ?? 0);
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "hidi_cart_session") loadCartCount(true);
+    };
 
     window.addEventListener("hidi-cart-updated", handler);
+    window.addEventListener("storage", onStorage);
     return () => {
       active = false;
       window.removeEventListener("hidi-cart-updated", handler);
+      window.removeEventListener("storage", onStorage);
     };
   }, [pathname]);
 

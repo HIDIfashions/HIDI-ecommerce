@@ -141,7 +141,7 @@ type Props = {
  */
 export function ProductCardMedia({ name, images, videos = EMPTY_VIDEOS, priority = false, ...rest }: Props) {
   const items = useMemo(() => buildCardMedia(name, images, videos), [name, images, videos]);
-  const signature = JSON.stringify(items);
+  const signature = useMemo(() => items.map((item) => item.id).join("|"), [items]);
   return <Gallery key={signature} name={name} items={items} priority={priority} {...rest} />;
 }
 

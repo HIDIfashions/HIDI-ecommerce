@@ -95,7 +95,6 @@
     scrollbar-width: none;
     background: var(--hidi-page-bg, #fbf6f2);
     border-bottom: 1px solid var(--line);
-    backdrop-filter: blur(10px);
   }
 
   .mobileNav::-webkit-scrollbar {
