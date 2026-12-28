@@ -35,6 +35,16 @@ export class AccountController {
     return this.account.submitReview(user, orderNumber, orderItemId, body ?? {});
   }
 
+  @Post("orders/:orderNumber/cancel")
+  async cancelOrder(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("orderNumber") orderNumber: string,
+    @Body() body?: { reason?: unknown },
+  ) {
+    const user = await this.auth.requireUser(authorization);
+    return this.account.cancelOrder(user, orderNumber, body ?? {});
+  }
+
   @Patch("orders/:orderNumber/returns/:requestId/cancel")
   async cancelReturnRequest(
     @Headers("authorization") authorization: string | undefined,

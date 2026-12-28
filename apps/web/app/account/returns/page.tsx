@@ -8,8 +8,8 @@ export default function AccountReturnsPage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <p className="eyebrow">HIDI AFTERCARE</p>
-        <h1>Returns, exchanges & refunds — clearly tracked.</h1>
-        <p>See each request as its own journey, from pickup through refund or replacement.</p>
+        <h1>7-day exchanges — clearly tracked.</h1>
+        <p>Exchange sizes or colours within 7 days of delivery. Only exchanges are allowed; returns and refunds are not accepted.</p>
       </header>
 
       <AccountAftercareClient />

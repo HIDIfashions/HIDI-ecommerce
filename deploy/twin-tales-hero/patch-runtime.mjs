@@ -260,6 +260,7 @@ export function patchLandingBundle(source) {
 
   // 9. Bust stale 1-year CDN/browser PNG caches on landing-media cards so visitors immediately fetch WebP.
   code = code.replace(/(\/api\/hidi\/hero-asset\/brand\/landing-media\/[^"'\s?]+\.(?:png|jpe?g))(?=["'])/gi, "$1?v=webp2");
+  code = code.replaceAll("Contact@hidiindia.com", "Contact@hidifashions.com");
 
   return code;
 }
@@ -267,7 +268,7 @@ export function patchLandingBundle(source) {
 const TOP_MARQUEE_GROUP =
   '<div class="hidi-top-marquee__group">' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Earn 2 Reward Points on Every ₹100 Spent</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">1 Point = ₹1</strong></span>' +
-  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Shop above ₹5,000 &amp; earn 2g Silver Coin · Shop above ₹10,000 &amp; earn 5g Silver Coin · Shop above ₹15,000 &amp; earn 10g Silver Coin</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Silver Coin Rewards</strong></span>' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Shop above ₹5,000 &amp; earn <strong class="hidi-top-marquee__badge">2g Silver Coin</strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦</span> Shop above ₹10,000 &amp; earn <strong class="hidi-top-marquee__badge">5g Silver Coin</strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦</span> Shop above ₹15,000 &amp; earn <strong class="hidi-top-marquee__badge">10g Silver Coin</strong></span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Silver Coin Rewards</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Flat ₹250 OFF on Your First Order</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Use Code: WELCOME250</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Free Delivery on Orders Above ₹3,000</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Free Shipping ₹3,000+</strong></span>' +
   '</div>';
@@ -316,6 +317,7 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
     out = out.replace(/<\/head>/i, `${nextTitle}</head>`);
   }
   out = out.replaceAll("Shipping is ₹0.00 on every order", "Free delivery above ₹3,000. Delivery charges apply on orders up to ₹3,000.");
+  out = out.replaceAll("Contact@hidiindia.com", "Contact@hidifashions.com");
   out = out.replaceAll("/media-performance/assets/logo-34417d2c676e3317.png", "/brand/hidi-logo-header-compact.png?v=20261224d");
   out = out.replaceAll("./assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224d");
   out = out.replaceAll("/assets/images/hidi-logo.png", "/brand/hidi-logo-header-compact.png?v=20261224d");
@@ -705,6 +707,7 @@ export function patchSeoMetadata(source) {
       "$1'/collections/ananyas-pick','/collections/twin-tales'",
     );
   }
+  code = code.replaceAll("Contact@hidiindia.com", "Contact@hidifashions.com");
   return code;
 }
 

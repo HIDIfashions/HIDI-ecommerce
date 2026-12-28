@@ -60,7 +60,14 @@ export type AccountOrder = {
   status: string;
   afterSales?: { id: string; type: string; status: string; createdAt: string } | null;
   createdAt: string;
+  confirmedAt?: string | null;
+  packedAt?: string | null;
+  shippedAt?: string | null;
   deliveredAt?: string | null;
+  cancelledAt?: string | null;
+  estimatedDeliveryStart?: string | null;
+  estimatedDeliveryEnd?: string | null;
+  canCancel?: boolean;
   returnWindowEndsAt?: string | null;
   canReturnOrExchange?: boolean;
   subtotalPaise?: number;
@@ -78,6 +85,7 @@ export type AccountOrder = {
     awb?: string | null;
     trackingUrl?: string | null;
     status?: string | null;
+    createdAt?: string | null;
     shippedAt?: string | null;
     deliveredAt?: string | null;
   } | null;
@@ -108,6 +116,26 @@ export async function fetchAccountOrders(): Promise<AccountOrdersPayload> {
 
 export async function fetchAccountOrder(orderNumber: string): Promise<{ customer: AccountCustomer; order: AccountOrder }> {
   return authenticatedJson(`/account/orders/${encodeURIComponent(orderNumber)}`);
+}
+
+export async function cancelAccountOrder(
+  orderNumber: string,
+  reason?: string,
+): Promise<{ customer: AccountCustomer; order: AccountOrder }> {
+  const token = await getAccessToken();
+  if (!token) throw new Error("Please sign in to cancel your HIDI order.");
+  const response = await fetch(`${BROWSER_API_URL}/account/orders/${encodeURIComponent(orderNumber)}/cancel`, {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(reason?.trim() ? { reason: reason.trim() } : {}),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message ?? "Unable to cancel this order.");
+  return payload;
 }
 
 export function accountTitleCase(value?: string | null) {

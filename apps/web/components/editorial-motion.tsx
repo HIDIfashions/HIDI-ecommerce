@@ -50,10 +50,10 @@ export function AmbientHero({ videoSrc }: { videoSrc?: string }) {
   </>;
 }
 const announcements = [
-  { lead: "Earn 2 Reward Points on Every ₹100 Spent", badge: "1 Point = ₹1" },
-  { lead: "Shop above ₹5,000 & earn 2g Silver Coin · Shop above ₹10,000 & earn 5g Silver Coin · Shop above ₹15,000 & earn 10g Silver Coin", badge: "Silver Coin Rewards" },
-  { lead: "Flat ₹250 OFF on Your First Order", badge: "Use Code: WELCOME250" },
-  { lead: "Free Delivery on Orders Above ₹3,000", badge: "Free Shipping ₹3,000+" },
+  { kind: "text", lead: "Earn 2 Reward Points on Every ₹100 Spent", badge: "1 Point = ₹1" },
+  { kind: "silver", badge: "Silver Coin Rewards" },
+  { kind: "text", lead: "Flat ₹250 OFF on Your First Order", badge: "Use Code: WELCOME250" },
+  { kind: "text", lead: "Free Delivery on Orders Above ₹3,000", badge: "Free Shipping ₹3,000+" },
 ] as const;
 
 export function AnnouncementTicker() {
@@ -75,7 +75,17 @@ export function AnnouncementTicker() {
       {announcements.map((item, i) => (
         <span key={i} className={styles.marqueeItem}>
           <span className={styles.marqueeGem} aria-hidden="true">✦</span>
-          <span>{item.lead}</span>
+          {item.kind === "silver" ? (
+            <span>
+              Shop above ₹5,000 &amp; earn <strong className={styles.marqueeBadge}>2g Silver Coin</strong>{" "}
+              <span className={styles.marqueeGem} aria-hidden="true">✦</span>{" "}
+              Shop above ₹10,000 &amp; earn <strong className={styles.marqueeBadge}>5g Silver Coin</strong>{" "}
+              <span className={styles.marqueeGem} aria-hidden="true">✦</span>{" "}
+              Shop above ₹15,000 &amp; earn <strong className={styles.marqueeBadge}>10g Silver Coin</strong>
+            </span>
+          ) : (
+            <span>{item.lead}</span>
+          )}
           <span className={styles.marqueeSep} aria-hidden="true">|</span>
           <strong className={styles.marqueeBadge}>{item.badge}</strong>
         </span>
