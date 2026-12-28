@@ -258,6 +258,9 @@ export function patchLandingBundle(source) {
   // 8. Fix invalid ARIA role="group" on <article class="hidi-collection-card"> by using <div>.
   code = code.replace(/"article",\{([^}]*className:"hidi-collection-card")/g, '"div",{$1');
 
+  // 9. Bust stale 1-year CDN/browser PNG caches on landing-media cards so visitors immediately fetch WebP.
+  code = code.replace(/(\/api\/hidi\/hero-asset\/brand\/landing-media\/[^"'\s?]+\.(?:png|jpe?g))(?=["'])/gi, "$1?v=webp2");
+
   return code;
 }
 
@@ -419,8 +422,8 @@ export function patchHeroMediaServer(source) {
       "        const rawType = String(capHeaders[\"content-type\"] || \"\");\n" +
       "        if (cap.statusCode === 200 && rawType.startsWith(\"image/\") && rawBuf.length > 80_000) {\n" +
       "          try {\n" +
-      "            const maxW = pathname.includes(\"/brand/landing-media/\") ? 960 : 1600;\n" +
-      "            const out = await sharpFn(rawBuf, { limitInputPixels: 100000000, sequentialRead: true }).rotate().resize({ width: maxW, withoutEnlargement: true }).webp({ quality: 80, effort: 2 }).toBuffer();\n" +
+      "            const maxW = pathname.includes(\"/brand/landing-media/\") ? 720 : 1440;\n" +
+      "            const out = await sharpFn(rawBuf, { limitInputPixels: 100000000, sequentialRead: true }).rotate().resize({ width: maxW, withoutEnlargement: true }).webp({ quality: 76, effort: 2 }).toBuffer();\n" +
       "            if (out.length < rawBuf.length) {\n" +
       "              const etag = '\"' + hidiHash(\"sha256\").update(out).digest(\"hex\").slice(0, 24) + '\"';\n" +
       "              if (hidiHeroAssetWebpCache.size > 60) hidiHeroAssetWebpCache.clear();\n" +
@@ -711,6 +714,10 @@ export function patchTypographyHandler(source) {
   const replacement = "if (pathname.endsWith('.css')) send(req,res,200,publishedCss(state),'text/css; charset=utf-8',{'Cache-Control':'public, max-age=60, stale-while-revalidate=300','X-Hidi-Typography-Revision':String(state.revision),...(stale?{'X-Hidi-Typography-Stale':'true'}:{})});";
   if (code.includes(target)) {
     code = code.replace(target, replacement);
+  }
+  const fontFallback = "'public, max-age=0, must-revalidate'";
+  if (code.includes(fontFallback)) {
+    code = code.replace(fontFallback, "pathname.endsWith('.woff2')?'public, max-age=604800, stale-while-revalidate=86400':'public, max-age=60, stale-while-revalidate=300'");
   }
   return code;
 }

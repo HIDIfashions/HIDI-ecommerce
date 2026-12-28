@@ -104,8 +104,37 @@ export type ApiProduct = {
   reviewCount?: number;
 };
 
+const SSR_CACHE_TTL_MS = 15_000;
+const SSR_CACHE_MAX = 150;
+const ssrJsonCache = new Map<string, { expiresAt: number; value: unknown }>();
+const ssrInflight = new Map<string, Promise<unknown>>();
+
+function readSsrCache<T>(key: string): T | undefined {
+  if (typeof window !== "undefined" || process.env.NODE_ENV !== "production") return undefined;
+  const hit = ssrJsonCache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() < hit.expiresAt) return hit.value as T;
+  ssrJsonCache.delete(key);
+  return undefined;
+}
+
+function writeSsrCache(key: string, value: unknown) {
+  if (typeof window !== "undefined" || process.env.NODE_ENV !== "production") return;
+  if (ssrJsonCache.size >= SSR_CACHE_MAX) {
+    const oldest = ssrJsonCache.keys().next().value;
+    if (oldest) ssrJsonCache.delete(oldest);
+  }
+  ssrJsonCache.set(key, { expiresAt: Date.now() + SSR_CACHE_TTL_MS, value });
+}
+
 async function fetchPublicList(url: URL | string): Promise<ApiProduct[]> {
   const target = String(url);
+  const cached = readSsrCache<ApiProduct[]>(target);
+  if (cached) return cached;
+  if (typeof window === "undefined" && process.env.NODE_ENV === "production") {
+    const pending = ssrInflight.get(target);
+    if (pending) return (await pending) as ApiProduct[];
+  }
   let lastError: unknown;
 
   // The root dev command starts Next and Nest in parallel. Nest performs a
@@ -115,32 +144,46 @@ async function fetchPublicList(url: URL | string): Promise<ApiProduct[]> {
   // production keeps retries short so genuine upstream failures fail quickly.
   const maxAttempts = process.env.NODE_ENV === "production" ? 3 : 15;
 
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    try {
-      const response = await fetch(target, { cache: "no-store" });
-      if (response.ok) {
-        const body = await response.json();
-        return Array.isArray(body) ? body : [];
+  const task = (async () => {
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      try {
+        const response = await fetch(target, { cache: "no-store" });
+        if (response.ok) {
+          const body = await response.json();
+          const list = Array.isArray(body) ? body : [];
+          writeSsrCache(target, list);
+          return list;
+        }
+
+        lastError = new Error(`HIDI API returned ${response.status} for ${target}`);
+
+        // A client error will not be fixed by waiting for API readiness.
+        if (response.status >= 400 && response.status < 500) break;
+      } catch (error) {
+        lastError = error;
       }
 
-      lastError = new Error(`HIDI API returned ${response.status} for ${target}`);
-
-      // A client error will not be fixed by waiting for API readiness.
-      if (response.status >= 400 && response.status < 500) break;
-    } catch (error) {
-      lastError = error;
+      if (attempt < maxAttempts - 1) {
+        const delayMs = process.env.NODE_ENV === "production"
+          ? 300 * (attempt + 1)
+          : Math.min(350 * (attempt + 1), 1500);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
     }
 
-    if (attempt < maxAttempts - 1) {
-      const delayMs = process.env.NODE_ENV === "production"
-        ? 300 * (attempt + 1)
-        : Math.min(350 * (attempt + 1), 1500);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    console.error("[HIDI catalogue] Unable to load products:", lastError);
+    return [];
+  })();
+
+  if (typeof window === "undefined" && process.env.NODE_ENV === "production") {
+    ssrInflight.set(target, task);
+    try {
+      return await task;
+    } finally {
+      ssrInflight.delete(target);
     }
   }
-
-  console.error("[HIDI catalogue] Unable to load products:", lastError);
-  return [];
+  return task;
 }
 
 export async function getProducts(category?: string): Promise<ApiProduct[]> {
@@ -182,14 +225,38 @@ export async function getRelatedProducts(slug: string, limit = 4): Promise<ApiPr
 }
 
 export async function getProduct(slug: string): Promise<ApiProduct | null> {
-  const response = await fetch(`${API_URL}/products/${encodeURIComponent(slug)}`, { cache: "no-store" });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Unable to load HIDI product");
-  return response.json();
+  const target = `${API_URL}/products/${encodeURIComponent(slug)}`;
+  const cached = readSsrCache<ApiProduct>(target);
+  if (cached) return cached;
+  if (typeof window === "undefined" && process.env.NODE_ENV === "production") {
+    const pending = ssrInflight.get(target);
+    if (pending) return (await pending) as ApiProduct | null;
+  }
+  const load = async () => {
+    const response = await fetch(target, { cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Unable to load HIDI product");
+    const data = (await response.json()) as ApiProduct;
+    writeSsrCache(target, data);
+    return data;
+  };
+  if (typeof window === "undefined" && process.env.NODE_ENV === "production") {
+    const p = load();
+    ssrInflight.set(target, p);
+    try {
+      return await p;
+    } finally {
+      ssrInflight.delete(target);
+    }
+  }
+  return load();
 }
 
 export async function getProductReviews(productId: string): Promise<ApiProductReviews> {
-  const response = await fetch(`${API_URL}/reviews/products/${encodeURIComponent(productId)}`, { cache: "no-store" });
+  const target = `${API_URL}/reviews/products/${encodeURIComponent(productId)}`;
+  const cached = readSsrCache<ApiProductReviews>(target);
+  if (cached) return cached;
+  const response = await fetch(target, { cache: "no-store" });
   if (!response.ok) return {
     averageRating: 0,
     reviewCount: 0,
@@ -197,7 +264,9 @@ export async function getProductReviews(productId: string): Promise<ApiProductRe
     ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
     reviews: [],
   };
-  return response.json();
+  const data = (await response.json()) as ApiProductReviews;
+  writeSsrCache(target, data);
+  return data;
 }
 
 export async function getFeaturedReviews(limit = 8): Promise<ApiFeaturedReviews> {

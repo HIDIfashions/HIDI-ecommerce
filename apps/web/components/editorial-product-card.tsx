@@ -56,14 +56,14 @@ export function EditorialProductCard({ product }: { product: ApiProduct }) {
   }
   return <article className={styles.card} data-editorial-product={product.slug} aria-labelledby={`${id}-name`}>
     <div className={styles.media}>
-      <Link href={href} className={styles.imageLink} aria-label={`View ${product.name}`}>
+      <Link prefetch={false} href={href} className={styles.imageLink} aria-label={`View ${product.name}`}>
         <CatalogImage src={images[0]?.url} alt={images[0]?.alt || product.name} sizes="(max-width: 760px) calc(50vw - 24px), (max-width: 1504px) calc(33.333vw - 37.333px), 464px" className={styles.primaryImage} />
         {detail && detail.url !== images[0]?.url && <EditorialDetailImage key={detail.url} src={detail.url} sizes="(max-width: 760px) calc(50vw - 24px), (max-width: 1504px) calc(33.333vw - 37.333px), 464px" className={styles.detailImage} />}
       </Link>
       <button type="button" className={styles.heart} aria-label={`${saved ? "Remove from" : "Add to"} wishlist — ${product.name}`} aria-pressed={saved} disabled={!ready} onClick={toggleWishlist}><Heart size={19} strokeWidth={1.4} fill={saved ? "currentColor" : "none"} aria-hidden="true" /></button>
       {soldOut ? <span className={styles.soldOut}>Sold out</span> : <button ref={trigger} type="button" className={styles.quickAdd} aria-label="Quick add" title={`Quick add ${product.name}`} aria-haspopup="dialog" aria-controls={`${id}-quick-add`} onClick={showQuickAdd} disabled={busy}><Plus size={22} strokeWidth={1.5} aria-hidden="true" /></button>}
     </div>
-    <div className={styles.meta}><h3 id={`${id}-name`} title={product.name}><Link href={href}>{product.name}</Link></h3><p className={styles.price}>{price.from ? "From " : ""}{money(price.pricePaise)} {price.mrpPaise && <del aria-label={`Original price ${money(price.mrpPaise)}`}>{money(price.mrpPaise)}</del>}</p></div>
+    <div className={styles.meta}><h3 id={`${id}-name`} title={product.name}><Link prefetch={false} href={href}>{product.name}</Link></h3><p className={styles.price}>{price.from ? "From " : ""}{money(price.pricePaise)} {price.mrpPaise && <del aria-label={`Original price ${money(price.mrpPaise)}`}>{money(price.mrpPaise)}</del>}</p></div>
     {!open && error && <p role="alert" className={styles.feedback}>{error}</p>}
     {!open && <span className="sr-only" role="status">{message}</span>}
     <dialog ref={dialog} id={`${id}-quick-add`} className={styles.dialog} aria-labelledby={open ? `${id}-dialog-title` : undefined} aria-label={open ? undefined : `Quick add ${product.name}`} onCancel={() => setOpen(false)} onClose={() => setOpen(false)} onClick={event => { const node = dialog.current; if (node && event.target === node) { const r = node.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) setOpen(false); } }}>

@@ -146,6 +146,9 @@ export function CollectionBrowser({ products }: { products: ApiProduct[] }) {
   const [sort, setSort] = useState("featured");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileColumns, setMobileColumns] = useState<1 | 2>(2);
+  const PAGE_BATCH_SIZE = 24;
+  const [visibleCount, setVisibleCount] = useState(PAGE_BATCH_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const filterDialogRef = useRef<HTMLElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -180,6 +183,28 @@ export function CollectionBrowser({ products }: { products: ApiProduct[] }) {
   const filtered = useMemo(() => filterCatalogue(products, {
     sizes: selectedSizes, colors: selectedColors, fabrics: selectedFabrics, price, sort,
   }), [products, selectedSizes, selectedColors, selectedFabrics, price, sort]);
+  const visibleProducts = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+  const hasMoreProducts = visibleCount < filtered.length;
+
+  useEffect(() => {
+    setVisibleCount(PAGE_BATCH_SIZE);
+  }, [filtered]);
+
+  useEffect(() => {
+    if (!hasMoreProducts || typeof IntersectionObserver === "undefined") return;
+    const node = loadMoreRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((current) => Math.min(current + PAGE_BATCH_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMoreProducts, filtered.length]);
 
   const hasFilters = selectedSizes.length > 0 || selectedColors.length > 0 || selectedFabrics.length > 0 || Boolean(price);
   const activeControlCount = selectedSizes.length + selectedColors.length + selectedFabrics.length + (price ? 1 : 0) + (sort !== "featured" ? 1 : 0);
@@ -357,10 +382,23 @@ export function CollectionBrowser({ products }: { products: ApiProduct[] }) {
           <button type="button" onClick={clearFilters}>Clear all filters</button>
         </div>}
         {filtered.length
-          ? <div className={`${styles.productGrid} ${mobileColumns === 1 ? styles.gridOne : styles.gridTwo}`}>{filtered.map((product, index) => (
-              <ProductCard key={product.id} product={product} priorityMedia={index < 2}
-                imageSizes={mobileColumns === 1 ? "(max-width: 720px) 100vw, (max-width: 1050px) 50vw, 33vw" : "(max-width: 1050px) 50vw, 33vw"} />
-            ))}</div>
+          ? <>
+              <div className={`${styles.productGrid} ${mobileColumns === 1 ? styles.gridOne : styles.gridTwo}`}>{visibleProducts.map((product, index) => (
+                <ProductCard key={product.id} product={product} priorityMedia={index < 2}
+                  imageSizes={mobileColumns === 1 ? "(max-width: 720px) 100vw, (max-width: 1050px) 50vw, 33vw" : "(max-width: 1050px) 50vw, 33vw"} />
+              ))}</div>
+              {hasMoreProducts && (
+                <div ref={loadMoreRef} className={styles.loadMoreWrap}>
+                  <button
+                    type="button"
+                    className={styles.loadMoreButton}
+                    onClick={() => setVisibleCount((current) => Math.min(current + PAGE_BATCH_SIZE, filtered.length))}
+                  >
+                    Show more styles ({filtered.length - visibleProducts.length} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           : <div className={styles.empty}><h2>No styles match those filters.</h2><p>Try clearing one or more filters.</p><button className="button button-light" type="button" onClick={clearFilters}>Clear filters</button></div>}
       </section>
     </div>
