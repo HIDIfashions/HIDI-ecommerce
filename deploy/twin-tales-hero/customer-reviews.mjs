@@ -8,7 +8,7 @@ export const CUSTOMER_REVIEWS_CSS =
   '.hidi-home-reviews__summary{display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;background:#fffaf2;border:1px solid #dfc9ae;color:#591d20;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(89,29,32,.06)}' +
   '.hidi-home-reviews__stars{color:#c99b52;letter-spacing:1.5px;font-size:14px;line-height:1}' +
   '.hidi-home-reviews__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,24px);align-items:stretch}' +
-  '.hidi-review-card{display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:clamp(16px,1.5vw,24px);border-radius:14px;background:#fffdf9;border:1px solid #e3d5c3;box-shadow:0 10px 26px rgba(89,29,32,.06);min-width:0}' +
+  '.hidi-review-card{display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:clamp(16px,1.5vw,24px);border-radius:14px;background:#fffdf9;border:1px solid #e3d5c3;box-shadow:0 4px 12px rgba(89,29,32,.05);min-width:0}' +
   '.hidi-review-card__top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
   '.hidi-review-card__badge{padding:3px 9px;border-radius:999px;background:#f4eadc;border:1px solid rgba(201,155,82,.38);color:#591d20;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}' +
   '.hidi-review-card__heading{margin:10px 0 6px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(16px,1.25vw,19px);font-weight:400;line-height:1.3;color:#591d20}' +
@@ -85,10 +85,16 @@ function schedulePlace(){
   placeQueued=true;
   requestAnimationFrame(()=>{placeQueued=false;place();});
 }
+function boot(){
+  place();loadReviews();
+  revObs=new MutationObserver(()=>{if(!placing && (!section || !section.isConnected))place();});
+  revObs.observe(document.body,{childList:true,subtree:true});
+  setTimeout(()=>{if(revObs && section && section.isConnected)revObs.disconnect();},8000);
+}
 async function loadReviews(){
   if(location.pathname!=="/")return;
   try{
-    window.__hidiFeaturedReviewsPromise=window.__hidiFeaturedReviewsPromise||fetch("/api/store/reviews/featured?limit=8",{cache:"no-store"}).then(r=>r.ok?r.json():null);
+    window.__hidiFeaturedReviewsPromise=window.__hidiFeaturedReviewsPromise||fetch("/api/store/reviews/featured?limit=8").then(r=>r.ok?r.json():null);
     const d=await window.__hidiFeaturedReviewsPromise;
     if(d && Array.isArray(d.reviews)){
       current=d;
@@ -97,12 +103,7 @@ async function loadReviews(){
     }
   }catch{}
 }
-function boot(){
-  place();loadReviews();
-  revObs=new MutationObserver(()=>{if(!placing && (!section || !section.isConnected))schedulePlace();});
-  revObs.observe(document.body,{childList:true,subtree:true});
-  setTimeout(()=>{if(revObs && section && section.isConnected)revObs.disconnect();},8000);
-}
+if(location.pathname==="/")loadReviews();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 window.addEventListener("pageshow",place);
 })();</script>`;

@@ -18,7 +18,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SINGLE_IMAGE_HERO_MJS = readFileSync(
   resolve(HERE, "../home-first-render/image-hero.mjs"),
   "utf8",
-).replace(/\r\n/g, "\n");
+)
+  .replace(/\r\n/g, "\n")
+  .replace(
+    'loading="eager" fetchpriority="high" decoding="sync"',
+    'width="2560" height="1067" loading="eager" fetchpriority="high" decoding="async"',
+  );
 
 export const RESPONSIVE_HERO_CSS =
   '<style data-hidi-hero-image-fit>' +
@@ -109,7 +114,7 @@ export const RESPONSIVE_HERO_CSS =
   CUSTOMER_REVIEWS_CSS +
   OFFER_POPUP_CSS +
   '.footer-app-download,.store-icon--play,.store-icons-divider{display:none !important;visibility:hidden !important;pointer-events:none !important}' +
-  '[data-hidi-ad-reels],.range-section,#meet-hidi,.hidi-home-reviews,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 560px}' +
+  '[data-hidi-ad-reels],.range-section,#meet-hidi,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 560px}' +
   'main img,main video,.hero img,.hero video,.hidi-ad-reel,.portrait-gallery__frame,.pdp-gallery,.product-art{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}' +
   '.hidi-wa-float{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:950;width:56px;height:56px;border-radius:50%;background:#25D366;color:#ffffff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.24);text-decoration:none;transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}' +
   '.hidi-wa-float:hover{background:#1ebe5d;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.28)}' +

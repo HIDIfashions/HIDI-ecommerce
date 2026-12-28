@@ -46,6 +46,11 @@ async function proxy(
   const body = method === "GET" || method === "HEAD"
     ? undefined
     : await request.arrayBuffer();
+  const isPublicFeaturedReviews =
+    method === "GET" &&
+    path.length === 2 &&
+    path[0] === "reviews" &&
+    path[1] === "featured";
 
   try {
     const response = await fetch(target, {
@@ -75,7 +80,12 @@ async function proxy(
 
     return new Response(text, {
       status: response.status,
-      headers: { "content-type": responseType || "application/json", "Cache-Control": "private, no-store" },
+      headers: {
+        "content-type": responseType || "application/json",
+        "Cache-Control": isPublicFeaturedReviews && response.ok
+          ? "public, max-age=30, stale-while-revalidate=120"
+          : "private, no-store",
+      },
     });
   } catch {
     return NextResponse.json(
