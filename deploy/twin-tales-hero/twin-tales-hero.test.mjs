@@ -103,6 +103,9 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.equal(html.includes("data:image/png;base64,"), false);
   assert.equal(html.includes("logo-34417d2c676e3317.png"), false);
   assert.equal(patchLandingHtml(html, "/assets/index-deadbeef12345678.js", "/assets/index-deadbeef12345678.js"), html);
+  for (const [, body] of html.matchAll(/<script\b[^>]*data-hidi-[^>]*>([\s\S]*?)<\/script>/gi)) {
+    new Function(body);
+  }
   assert.equal(html.includes("87b29da8ed7b268b"), false);
   assert.equal(html.includes('<source media="(max-width: 700px)"'), false);
   assert.equal(html.includes("mobileUrl"), false);
