@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, MapPin, PackageCheck, Truck, WalletCards,
 import { CatalogImage } from "@/components/catalog-image";
 import { ReturnExchangeRequest } from "@/components/return-exchange-request";
 import { AccountReviewPrompt } from "@/components/account/account-review-prompt";
+import { OrderLiveTracking } from "@/components/account/order-live-tracking";
 import { formatPaise } from "@/lib/api";
 import { accountTitleCase, cancelAccountOrder, fetchAccountOrder, type AccountOrder } from "@/lib/account-data";
 import { formatWalletPaise } from "@/lib/wallet-client";
@@ -47,7 +48,18 @@ export function AccountOrderDetailClient({ orderNumber }: { orderNumber: string 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [trackingOpenId, setTrackingOpenId] = useState<string | null>(null);
+  const [selectedAwb, setSelectedAwb] = useState<string | null>(null);
+  const [deliveryTrackOpen, setDeliveryTrackOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const awbParam = new URLSearchParams(window.location.search).get("awb")?.trim() || null;
+    if (awbParam) {
+      setSelectedAwb(awbParam);
+      setDeliveryTrackOpen(true);
+    }
+  }, []);
   const [cancelError, setCancelError] = useState("");
   const [cancelNotice, setCancelNotice] = useState("");
 
@@ -219,13 +231,13 @@ export function AccountOrderDetailClient({ orderNumber }: { orderNumber: string 
                         )}
                       </ul>
                       {order.shipment && (
-                        <div className={styles.trackCarrier}>
-                          {order.shipment.provider && <span>Courier: {order.shipment.provider}</span>}
-                          {order.shipment.awb && <span>AWB: {order.shipment.awb}</span>}
-                          {order.shipment.trackingUrl && (
-                            <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Track shipment live ↗</a>
-                          )}
-                        </div>
+                        <>
+                          <div className={styles.trackCarrier}>
+                            {order.shipment.provider && <span>Courier: {order.shipment.provider}</span>}
+                            {order.shipment.awb && <span>AWB: {order.shipment.awb}</span>}
+                          </div>
+                          <OrderLiveTracking orderNumber={order.orderNumber} awb={order.shipment.awb} />
+                        </>
                       )}
                     </div>
                   )}
@@ -271,15 +283,25 @@ export function AccountOrderDetailClient({ orderNumber }: { orderNumber: string 
           </div>
         </section>
 
-        <section className={styles.detailCard}>
+        <section className={styles.detailCard} id="live-tracking">
           <div className={styles.cardTitle}><MapPin size={18} /><h3>Delivery</h3></div>
           {lines.length ? <address>{lines.map((line) => <span key={line}>{line}</span>)}</address> : <p className="muted">Delivery address unavailable.</p>}
-          {order.shipment && (
+          {(order.shipment || selectedAwb) && (
             <div className={styles.shipment}>
-              <span>{accountTitleCase(order.shipment.status)}</span>
-              {order.shipment.provider && <small>{order.shipment.provider}</small>}
-              {order.shipment.awb && <small>AWB {order.shipment.awb}</small>}
-              {order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Track shipment ↗</a>}
+              {order.shipment && <span>{accountTitleCase(order.shipment.status)}</span>}
+              {order.shipment?.provider && <small>{order.shipment.provider}</small>}
+              {(selectedAwb || order.shipment?.awb) && <small>AWB {selectedAwb || order.shipment?.awb}</small>}
+              <button
+                type="button"
+                className={styles.refreshTrackButton}
+                onClick={() => setDeliveryTrackOpen((open) => !open)}
+              >
+                <Truck size={13} aria-hidden="true" />
+                <span>{deliveryTrackOpen ? "Hide live tracking" : "View live tracking"}</span>
+              </button>
+              {deliveryTrackOpen && (
+                <OrderLiveTracking orderNumber={order.orderNumber} awb={selectedAwb || order.shipment?.awb} />
+              )}
             </div>
           )}
         </section>

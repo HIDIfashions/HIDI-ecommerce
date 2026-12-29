@@ -407,3 +407,12 @@ export function clearStoredSession() {
   window.localStorage.removeItem(STORAGE_KEY);
   window.dispatchEvent(new CustomEvent("hidi-auth-updated"));
 }
+
+export async function optionalAuthHeaders(): Promise<Record<string, string>> {
+  try {
+    const token = await getAccessToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}

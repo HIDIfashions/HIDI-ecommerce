@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import type { VerifiedAuthUser } from "../auth/supabase-auth.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { shippingQuote } from "../checkout/shipping-policy.js";
 import { qualifyingSilverCoinGift } from "../checkout/silver-coin-gift.js";
@@ -23,7 +24,33 @@ export class CartsService {
     }
   }
 
-  async get(sessionId: string) {
+  async bindUser(cartId: string, currentUserId: string | null, auth: VerifiedAuthUser | null) {
+    if (!auth || currentUserId) return currentUserId;
+    if (!(this.prisma as any).user?.upsert) return currentUserId;
+    const phone = auth.phoneVerified && auth.phone ? auth.phone : null;
+    const email = auth.emailVerified && auth.email ? auth.email : null;
+    if (!phone && !email) return currentUserId;
+    const user = phone
+      ? await this.prisma.user.upsert({
+          where: { phone },
+          create: { phone, email },
+          update: email ? { email } : {},
+          select: { id: true },
+        })
+      : await this.prisma.user.upsert({
+          where: { email: email! },
+          create: { email: email! },
+          update: {},
+          select: { id: true },
+        });
+    await this.prisma.cart.updateMany({
+      where: { id: cartId, userId: null },
+      data: { userId: user.id },
+    });
+    return user.id;
+  }
+
+  async get(sessionId: string, auth: VerifiedAuthUser | null = null) {
     this.validateSession(sessionId);
     const cart = await this.prisma.cart.findUnique({
       where: { sessionId },
@@ -32,10 +59,11 @@ export class CartsService {
     if (!cart) {
       return { id: null, sessionId, currency: "INR", items: [], itemCount: 0, subtotalPaise: 0, silverCoinGift: null, ...shippingQuote(0) };
     }
+    await this.bindUser(cart.id, cart.userId ?? null, auth);
     return this.toView(cart);
   }
 
-  async addItem(sessionId: string, variantId: string, quantity: number) {
+  async addItem(sessionId: string, variantId: string, quantity: number, auth: VerifiedAuthUser | null = null) {
     this.validateSession(sessionId);
     if (!variantId) throw new BadRequestException("variantId is required");
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
@@ -62,6 +90,7 @@ export class CartsService {
       update: { expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
       create: { sessionId, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
     });
+    await this.bindUser(cart.id, cart.userId ?? null, auth);
 
     const existing = await this.prisma.cartItem.findUnique({
       where: { cartId_variantId: { cartId: cart.id, variantId } },
@@ -82,10 +111,10 @@ export class CartsService {
         unitPricePaise: variant.pricePaise,
       },
     });
-    return this.get(sessionId);
+    return this.get(sessionId, auth);
   }
 
-  async updateItem(sessionId: string, itemId: string, quantity: number) {
+  async updateItem(sessionId: string, itemId: string, quantity: number, auth: VerifiedAuthUser | null = null) {
     this.validateSession(sessionId);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       throw new BadRequestException("Quantity must be between 1 and 10");
@@ -108,10 +137,10 @@ export class CartsService {
       where: { id: item.id },
       data: { quantity, unitPricePaise: item.variant.pricePaise },
     });
-    return this.get(sessionId);
+    return this.get(sessionId, auth);
   }
 
-  async changeSize(sessionId: string, itemId: string, variantId: string, quantity?: number) {
+  async changeSize(sessionId: string, itemId: string, variantId: string, quantity?: number, auth: VerifiedAuthUser | null = null) {
     this.validateSession(sessionId);
     if (typeof variantId !== "string" || !variantId) throw new BadRequestException("variantId is required");
     // Validate and replace in one transaction: a failed edit must keep the old size.
@@ -144,15 +173,15 @@ export class CartsService {
         await tx.cartItem.update({ where: { id: item.id }, data: { variantId: target.id, quantity: nextQuantity, unitPricePaise: target.pricePaise } });
       }
     }, { isolationLevel: "Serializable" });
-    return this.get(sessionId);
+    return this.get(sessionId, auth);
   }
 
-  async removeItem(sessionId: string, itemId: string) {
+  async removeItem(sessionId: string, itemId: string, auth: VerifiedAuthUser | null = null) {
     this.validateSession(sessionId);
     const item = await this.prisma.cartItem.findFirst({ where: { id: itemId, cart: { sessionId } } });
     if (!item) throw new NotFoundException("Cart item not found");
     await this.prisma.cartItem.delete({ where: { id: item.id } });
-    return this.get(sessionId);
+    return this.get(sessionId, auth);
   }
 
   private toView(cart: any) {

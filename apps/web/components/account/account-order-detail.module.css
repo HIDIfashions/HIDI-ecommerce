@@ -540,3 +540,154 @@
   text-underline-offset: 3px;
 }
 
+.liveBox {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #dfd1c2;
+  border-radius: 8px;
+  background: #fbf6f2;
+  display: grid;
+  gap: 8px;
+}
+
+.liveHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.liveTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #591d20;
+  font-size: 13px;
+}
+
+.liveKind {
+  padding: 2px 8px;
+  border: 1px solid #cbb9a7;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5a4841;
+}
+
+.refreshTrackButton {
+  min-height: 32px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #cbb9a7;
+  border-radius: 6px;
+  background: #fff8ef;
+  color: #591d20;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.refreshTrackButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.liveMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: #6b5b52;
+}
+
+.liveSummary {
+  margin: 0;
+  font-size: 12.5px;
+  color: #4b3831;
+}
+
+.liveNote {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: #6b5b52;
+}
+
+.scanTimeline {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.scanItem,
+.scanLatest {
+  position: relative;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+
+.scanItem::before,
+.scanLatest::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: -12px;
+  width: 1px;
+  background: #dfd1c2;
+}
+
+.scanItem:last-child::before,
+.scanLatest:last-child::before {
+  display: none;
+}
+
+.scanDot {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #cbb9a7;
+  background: #fbf6f2;
+}
+
+.scanLatest .scanDot {
+  border-color: #591d20;
+  background: #591d20;
+}
+
+.scanBody {
+  display: grid;
+  gap: 2px;
+}
+
+.scanTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #3d2c26;
+}
+
+.scanTop time {
+  font-size: 11.5px;
+  color: #7c6f65;
+}
+
+.scanBody p {
+  margin: 0;
+  font-size: 12px;
+  color: #6b5b52;
+}
+

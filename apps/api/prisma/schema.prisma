@@ -318,6 +318,7 @@ model Cart {
   updatedAt DateTime   @updatedAt
   user      User?      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   items     CartItem[]
+  reminders CartReminderOutbox[]
 
   @@index([userId])
 }
@@ -815,5 +816,31 @@ model OrderNotificationOutbox {
   order             Order    @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([orderId, channel])
+  @@index([status, dueAt])
+}
+
+// Additive abandoned-cart reminder outbox for Resend email and MSG91 SMS.
+model CartReminderOutbox {
+  id                String    @id @db.NVarChar(64)
+  cartId            String    @db.NVarChar(64)
+  episodeKey        String    @db.NVarChar(191)
+  channel           String    @db.NVarChar(40)
+  status            String    @default("PENDING") @db.NVarChar(40)
+  provider          String?   @db.NVarChar(40)
+  payload           String?   @db.NVarChar(Max)
+  attempts          Int       @default(0)
+  dueAt             DateTime  @default(dbgenerated("SYSUTCDATETIME()"))
+  firstAttemptAt    DateTime?
+  sentAt            DateTime?
+  providerMessageId String?   @db.NVarChar(191)
+  lastError         String?   @db.NVarChar(191)
+  leaseOwner        String?   @db.NVarChar(64)
+  leaseUntil        DateTime?
+  createdAt         DateTime  @default(dbgenerated("SYSUTCDATETIME()"))
+  updatedAt         DateTime  @default(dbgenerated("SYSUTCDATETIME()"))
+  cart              Cart      @relation(fields: [cartId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([episodeKey, channel])
+  @@index([cartId])
   @@index([status, dueAt])
 }

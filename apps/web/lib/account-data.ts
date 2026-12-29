@@ -118,6 +118,64 @@ export async function fetchAccountOrder(orderNumber: string): Promise<{ customer
   return authenticatedJson(`/account/orders/${encodeURIComponent(orderNumber)}`);
 }
 
+export type OrderTrackingScan = {
+  status: string;
+  statusType: string | null;
+  dateTime: string | null;
+  location: string | null;
+  instructions: string | null;
+};
+
+export type OrderTrackingPayload = {
+  orderNumber: string;
+  orderStatus: string;
+  shipmentKind: "FORWARD" | "PICKUP" | "REPLACEMENT";
+  provider: string | null;
+  awb: string | null;
+  shipmentStatus: string | null;
+  liveAvailable: boolean;
+  message: string | null;
+  destinationSummary: string | null;
+  milestones: {
+    placedAt: string | null;
+    confirmedAt: string | null;
+    packedAt: string | null;
+    shippedAt: string | null;
+    deliveredAt: string | null;
+    cancelledAt: string | null;
+  };
+  live: {
+    status: string | null;
+    statusType: string | null;
+    statusDateTime: string | null;
+    statusLocation: string | null;
+    instructions: string | null;
+    origin: string | null;
+    destination: string | null;
+    expectedDeliveryDate: string | null;
+    pickedUpAt: string | null;
+    scans: OrderTrackingScan[];
+  } | null;
+  items?: Array<{ productName: string; color: string; size: string; quantity: number }>;
+};
+
+export async function fetchOrderTracking(orderNumber: string, awb?: string | null): Promise<OrderTrackingPayload> {
+  const query = awb ? `?awb=${encodeURIComponent(awb)}` : "";
+  return authenticatedJson(`/account/orders/${encodeURIComponent(orderNumber)}/tracking${query}`);
+}
+
+export async function trackGuestOrder(input: { orderNumber: string; contact: string; awb?: string }): Promise<OrderTrackingPayload> {
+  const response = await fetch(`${BROWSER_API_URL}/account/track-order`, {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message ?? "Unable to load tracking details.");
+  return payload as OrderTrackingPayload;
+}
+
 export async function cancelAccountOrder(
   orderNumber: string,
   reason?: string,

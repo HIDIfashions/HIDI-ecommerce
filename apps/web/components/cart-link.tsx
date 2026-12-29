@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { getCartSession } from "@/lib/cart-session";
+import { optionalAuthHeaders } from "@/lib/supabase-auth";
 import iconStyles from "./header-icons.module.css";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
@@ -24,7 +25,8 @@ export function CartLink() {
       const currentSession = getCartSession();
       if (!force && fetchedSessionRef.current === currentSession) return;
       fetchedSessionRef.current = currentSession;
-      fetch(`${API}/carts/${currentSession}`, { cache: "no-store" })
+      optionalAuthHeaders()
+        .then((headers) => fetch(`${API}/carts/${currentSession}`, { cache: "no-store", headers }))
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (active && data) setCount(data.itemCount ?? 0);

@@ -1,5 +1,5 @@
 import { decodeJson } from "../prisma/json.js";
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { VerifiedAuthUser } from "../auth/supabase-auth.service.js";
 import { WalletService } from "../wallet/wallet.service.js";
@@ -7,6 +7,7 @@ import { withSerializableRetry } from "../wallet/wallet-transaction.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import { ReviewsService } from "../reviews/reviews.service.js";
 import { parseSilverCoinGiftFromNotes } from "../checkout/silver-coin-gift.js";
+import { DelhiveryService } from "../delhivery/delhivery.service.js";
 
 const RETURN_WINDOW_DAYS = 7;
 const RETURN_REASONS = new Set([
@@ -58,6 +59,7 @@ export class AccountService {
     private readonly prisma: PrismaService,
     private readonly wallet: WalletService,
     private readonly reviews: ReviewsService,
+    @Optional() private readonly delhivery?: DelhiveryService,
   ) {}
 
   private async customer(authUser: VerifiedAuthUser) {
@@ -597,6 +599,169 @@ export class AccountService {
     });
     if (!order) throw new NotFoundException("Order not found");
     return true;
+  }
+
+  private async resolveOrderTracking(order: any, requestedAwb?: string) {
+    const forwardShipment = order.shipments?.[0] ?? null;
+    const returnShipments: Array<{ kind: "PICKUP" | "REPLACEMENT"; provider: string | null; awb: string | null; status: string }> = (order.items ?? [])
+      .flatMap((item: any) => item.returnRequests ?? [])
+      .flatMap((req: any) => [
+        ...(req.pickupAwb ? [{ kind: "PICKUP" as const, provider: req.pickupProvider ?? "DELHIVERY", awb: req.pickupAwb, status: req.status }] : []),
+        ...(req.replacementAwb ? [{ kind: "REPLACEMENT" as const, provider: req.replacementProvider ?? "DELHIVERY", awb: req.replacementAwb, status: req.status }] : []),
+      ]);
+
+    const cleanRequested = typeof requestedAwb === "string" ? requestedAwb.trim() : "";
+    let selectedKind: "FORWARD" | "PICKUP" | "REPLACEMENT" = "FORWARD";
+    let selectedProvider: string | null = forwardShipment?.provider ?? null;
+    let selectedAwb: string | null = forwardShipment?.awb ?? null;
+    let selectedStatus: string | null = forwardShipment?.status ?? null;
+
+    if (cleanRequested) {
+      if (forwardShipment?.awb === cleanRequested) {
+        selectedKind = "FORWARD";
+      } else {
+        const match = returnShipments.find((entry) => entry.awb === cleanRequested);
+        if (!match) throw new NotFoundException("Tracking reference not found for this order");
+        selectedKind = match.kind;
+        selectedProvider = match.provider;
+        selectedAwb = match.awb;
+        selectedStatus = match.status;
+      }
+    }
+
+    const auditEvents = typeof (this.prisma as any)?.orderAuditEvent?.findMany === "function"
+      ? await this.prisma.orderAuditEvent.findMany({
+          where: { orderId: order.id },
+          orderBy: { createdAt: "asc" },
+          select: { eventType: true, toStatus: true, createdAt: true },
+        })
+      : [];
+
+    const confirmedAt = findStageDate(auditEvents, "CONFIRMED", ["ORDER_CONFIRMED"])
+      ?? (order.status !== "PENDING_PAYMENT" ? order.createdAt : null);
+    const packedAt = findStageDate(auditEvents, "PACKED", ["ORDER_PACKED"]);
+    const shippedAt = forwardShipment?.shippedAt ?? findStageDate(auditEvents, "SHIPPED", ["ORDER_SHIPPED"]);
+    const deliveredAt = order.shipments?.find((entry: any) => entry.deliveredAt)?.deliveredAt
+      ?? findStageDate(auditEvents, "DELIVERED", ["ORDER_DELIVERED"])
+      ?? (order.status === "DELIVERED" ? order.updatedAt : null);
+    const cancelledAt = findStageDate(auditEvents, "CANCELLED", ["ORDER_CANCELLED"])
+      ?? (order.status === "CANCELLED" ? order.updatedAt : null);
+
+    let liveAvailable = false;
+    let message: string | null = null;
+    let live: {
+      status: string | null;
+      statusType: string | null;
+      statusDateTime: string | null;
+      statusLocation: string | null;
+      instructions: string | null;
+      origin: string | null;
+      destination: string | null;
+      expectedDeliveryDate: string | null;
+      pickedUpAt: string | null;
+      scans: Array<{ status: string; statusType: string | null; dateTime: string | null; location: string | null; instructions: string | null }>;
+    } | null = null;
+
+    const isDelhivery = !selectedProvider || selectedProvider.toUpperCase() === "DELHIVERY";
+    if (selectedAwb && isDelhivery && this.delhivery) {
+      try {
+        const tracked = await this.delhivery.track(selectedAwb);
+        liveAvailable = Boolean(tracked.status || (tracked.scans && tracked.scans.length > 0));
+        live = {
+          status: tracked.status ?? null,
+          statusType: (tracked as any).statusType ?? null,
+          statusDateTime: tracked.statusDateTime ?? null,
+          statusLocation: tracked.statusLocation ?? null,
+          instructions: tracked.instructions ?? null,
+          origin: (tracked as any).origin ?? null,
+          destination: (tracked as any).destination ?? null,
+          expectedDeliveryDate: (tracked as any).expectedDeliveryDate ?? null,
+          pickedUpAt: (tracked as any).pickedUpAt ?? null,
+          scans: Array.isArray((tracked as any).scans) ? (tracked as any).scans : [],
+        };
+        if (!liveAvailable) {
+          message = "Your shipment has been registered with Delhivery. Live courier scan updates will appear here once picked up.";
+        }
+      } catch {
+        message = "Live courier scan updates are temporarily unavailable. Showing your latest HIDI order timeline.";
+      }
+    } else if (!selectedAwb) {
+      message = order.status === "CANCELLED"
+        ? "This order was cancelled before dispatch."
+        : "Your AWB tracking number will appear here as soon as your parcel is dispatched.";
+    } else {
+      message = `Showing latest HIDI shipment updates for ${selectedProvider ?? "courier"}.`;
+    }
+
+    const address = decodeJson(order.shippingAddress) as Record<string, unknown> | null;
+    const city = typeof address?.city === "string" ? address.city : null;
+    const state = typeof address?.state === "string" ? address.state : null;
+
+    return {
+      orderNumber: order.orderNumber,
+      orderStatus: order.status,
+      shipmentKind: selectedKind,
+      provider: selectedProvider ?? (selectedAwb ? "DELHIVERY" : null),
+      awb: selectedAwb,
+      shipmentStatus: selectedStatus,
+      liveAvailable,
+      message,
+      destinationSummary: [city, state].filter(Boolean).join(", ") || null,
+      milestones: {
+        placedAt: order.createdAt,
+        confirmedAt,
+        packedAt,
+        shippedAt,
+        deliveredAt,
+        cancelledAt,
+      },
+      live,
+    };
+  }
+
+  async trackOrder(authUser: VerifiedAuthUser, orderNumber: string, awb?: string) {
+    const user = await this.customer(authUser);
+    const order = await this.prisma.order.findFirst({
+      where: { orderNumber, userId: user.id },
+      include: ORDER_DETAIL_INCLUDE,
+    });
+    if (!order) throw new NotFoundException("Order not found");
+    return this.resolveOrderTracking(order, awb);
+  }
+
+  async trackGuestOrder(input: { orderNumber?: unknown; contact?: unknown; awb?: unknown }) {
+    const orderNumber = typeof input?.orderNumber === "string" ? input.orderNumber.trim() : "";
+    const contact = typeof input?.contact === "string" ? input.contact.trim() : "";
+    const awb = typeof input?.awb === "string" ? input.awb.trim() : undefined;
+    if (!orderNumber || orderNumber.length > 64) throw new BadRequestException("Enter a valid order number");
+    if (!contact || contact.length > 254) throw new BadRequestException("Enter the email address or mobile number used for this order");
+
+    const order = await this.prisma.order.findUnique({
+      where: { orderNumber },
+      include: ORDER_DETAIL_INCLUDE,
+    });
+    if (!order) throw new NotFoundException("We couldn’t find an order matching those details");
+
+    const normalizedEmail = contact.toLowerCase();
+    const emailMatches = Boolean(order.customerEmail && order.customerEmail.trim().toLowerCase() === normalizedEmail);
+    const inputDigits = contact.replace(/\D/g, "").slice(-10);
+    const orderDigits = order.customerPhone.replace(/\D/g, "").slice(-10);
+    const phoneMatches = Boolean(inputDigits.length === 10 && inputDigits === orderDigits);
+
+    if (!emailMatches && !phoneMatches) {
+      throw new NotFoundException("We couldn’t find an order matching those details");
+    }
+
+    const tracking = await this.resolveOrderTracking(order, awb);
+    return {
+      ...tracking,
+      items: (order.items ?? []).map((item: any) => ({
+        productName: item.productName,
+        color: item.color,
+        size: item.size,
+        quantity: item.quantity,
+      })),
+    };
   }
 }
 

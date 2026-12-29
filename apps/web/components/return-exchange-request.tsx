@@ -153,9 +153,9 @@ export function ReturnExchangeRequest({ orderNumber, item, eligible, returnWindo
         {active.refundDestination === "WALLET" && <small>Refund choice: HIDI Wallet</small>}
         {active.refundDestination === "ORIGINAL" && <small>Refund choice: Original payment source</small>}
         {active.pickupAwb && <small>Pickup: {active.pickupProvider ?? "Courier"} · {active.pickupAwb}</small>}
-        {active.pickupTrackingUrl && <a href={active.pickupTrackingUrl} target="_blank" rel="noreferrer">Track return pickup ↗</a>}
+        {active.pickupAwb && <a href={`/account/orders/${encodeURIComponent(orderNumber)}?awb=${encodeURIComponent(active.pickupAwb)}#live-tracking`}>Track return pickup →</a>}
         {active.replacementAwb && <small>Replacement: {active.replacementProvider ?? "Courier"} · {active.replacementAwb}</small>}
-        {active.replacementTrackingUrl && <a href={active.replacementTrackingUrl} target="_blank" rel="noreferrer">Track replacement ↗</a>}
+        {active.replacementAwb && <a href={`/account/orders/${encodeURIComponent(orderNumber)}?awb=${encodeURIComponent(active.replacementAwb)}#live-tracking`}>Track replacement →</a>}
         {active.status === "REQUESTED" && (
           <button className={styles.cancelRequest} type="button" onClick={() => void cancelRequest(active.id)} disabled={busy}>
             {busy ? "Cancelling…" : "Cancel request"}
@@ -174,7 +174,7 @@ export function ReturnExchangeRequest({ orderNumber, item, eligible, returnWindo
           <small>Refund completed: {formatPaise((latest.refundWalletPaise ?? 0) + (latest.refundCashPaise ?? 0) || latest.refundPaise)}</small>
         )}
         {latest.rejectionReason && <small>Reason: {latest.rejectionReason}</small>}
-        {latest.replacementTrackingUrl && <a href={latest.replacementTrackingUrl} target="_blank" rel="noreferrer">Track replacement ↗</a>}
+        {latest.replacementAwb && <a href={`/account/orders/${encodeURIComponent(orderNumber)}?awb=${encodeURIComponent(latest.replacementAwb)}#live-tracking`}>Track replacement →</a>}
       </div>
     ) : null;
   }

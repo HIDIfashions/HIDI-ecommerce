@@ -164,8 +164,16 @@ function AftercareCase({ entry }: { entry: Case }) {
       </div>
 
       <div className={styles.actions}>
-        {request.pickupTrackingUrl && <a href={request.pickupTrackingUrl} target="_blank" rel="noreferrer">Track pickup ↗</a>}
-        {request.replacementTrackingUrl && <a href={request.replacementTrackingUrl} target="_blank" rel="noreferrer">Track replacement ↗</a>}
+        {request.pickupAwb && (
+          <Link href={`/account/orders/${encodeURIComponent(order.orderNumber)}?awb=${encodeURIComponent(request.pickupAwb)}#live-tracking`}>
+            Track pickup →
+          </Link>
+        )}
+        {request.replacementAwb && (
+          <Link href={`/account/orders/${encodeURIComponent(order.orderNumber)}?awb=${encodeURIComponent(request.replacementAwb)}#live-tracking`}>
+            Track replacement →
+          </Link>
+        )}
         <Link href={`/account/orders/${encodeURIComponent(order.orderNumber)}`}>View order <ArrowRight size={13} /></Link>
       </div>
     </article>

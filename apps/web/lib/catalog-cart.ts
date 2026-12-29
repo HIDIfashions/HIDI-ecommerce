@@ -1,5 +1,6 @@
 import { getCartSession } from "./cart-session";
 import { qualifyingSilverCoinGift } from "./silver-coin-gift";
+import { optionalAuthHeaders } from "./supabase-auth";
 
 import { BROWSER_API_URL } from "@/lib/browser-api";
 const API = BROWSER_API_URL;
@@ -29,10 +30,11 @@ export async function addCatalogueVariant(variantId: string): Promise<void> {
   const uncertain = "We couldn’t confirm the update. Check your bag before trying again.";
   try {
     let response: Response;
+    const authHeaders = await optionalAuthHeaders();
     try {
       response = await fetch(`${API}/carts/${encodeURIComponent(sessionId)}/items`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ variantId, quantity: 1 }),
         signal: controller.signal,
         cache: "no-store",

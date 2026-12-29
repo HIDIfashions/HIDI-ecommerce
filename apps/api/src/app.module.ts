@@ -17,9 +17,10 @@ import { WhatsAppModule } from "./whatsapp/whatsapp.module.js";
 import { MarketingModule } from "./marketing/marketing.module.js";
 
 import { OrderNotificationModule } from "./order-notifications/order-notification.module.js";
+import { CartReminderModule } from "./cart-reminders/cart-reminder.module.js";
 
 @Module({
-  imports: [AdminSupportModule, PrismaModule, AuthModule, AccountModule, ProductsModule, CartsModule, CheckoutModule, PaymentsModule, AdminModule, ReviewsModule, RetentionModule, RewardsModule, WalletModule, WhatsAppModule, MarketingModule, OrderNotificationModule],
+  imports: [AdminSupportModule, PrismaModule, AuthModule, AccountModule, ProductsModule, CartsModule, CheckoutModule, PaymentsModule, AdminModule, ReviewsModule, RetentionModule, RewardsModule, WalletModule, WhatsAppModule, MarketingModule, OrderNotificationModule, CartReminderModule],
   controllers: [HealthController],
 })
 export class AppModule {}
