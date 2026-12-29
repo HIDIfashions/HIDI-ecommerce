@@ -132,6 +132,9 @@ export const RESPONSIVE_HERO_CSS =
   '.hidi-wa-float svg{width:30px;height:30px;display:block}' +
   '@media (max-width:700px){.hidi-wa-float{right:14px;bottom:16px;width:50px;height:50px}.hidi-wa-float svg{width:27px;height:27px}}' +
   '@media (prefers-reduced-motion:reduce){.hidi-wa-float{transition:none}}' +
+  '#hidi-edit .edit-campaign>.next-chapter__photo{animation-duration:6s !important}' +
+  '@keyframes hidi-next-chapter-drift{from{object-position:var(--chapter-position-desktop,84% 50%)}to{object-position:var(--chapter-drift-desktop,48% 50%)}}' +
+  '@keyframes hidi-next-chapter-drift-mobile{from{object-position:var(--chapter-position-mobile,84% 50%)}to{object-position:var(--chapter-drift-mobile,48% 50%)}}' +
   '</style>';
 
 export const HOMEPAGE_KEYWORDS_META =
@@ -261,6 +264,12 @@ export function patchLandingBundle(source) {
   // 9. Bust stale 1-year CDN/browser PNG caches on landing-media cards so visitors immediately fetch WebP.
   code = code.replace(/(\/api\/hidi\/hero-asset\/brand\/landing-media\/[^"'\s?]+\.(?:png|jpe?g))(?=["'])/gi, "$1?v=webp2");
   code = code.replaceAll("Contact@hidiindia.com", "Contact@hidifashions.com");
+
+  // 10. Preserve clearly visible 36% photo motion pan in next-chapter if patching an older base image.
+  code = code.replace(
+    /return`\$\{Math\.min\(100,parseInt\(([A-Za-z_$][\w$]*),10\)\+2\)\}% \$\{([A-Za-z_$][\w$]*)\}`/g,
+    (_, x, y) => `return\`\${parseInt(${x},10)>=55?Math.max(0,parseInt(${x},10)-36):Math.min(100,parseInt(${x},10)+36)}% \${${y}}\``,
+  );
 
   return code;
 }
@@ -730,20 +739,24 @@ export function patchRuntime(baseDir, overlayDir) {
   const overlay = resolve(overlayDir);
   const htmlPath = join(base, "dist/index.html");
   const html = readFileSync(htmlPath, "utf8");
-  const scriptMatch = html.match(/<script type="module" crossorigin src="(\/assets\/index-[A-Za-z0-9_-]+\.js)"><\/script>/);
+  const scriptMatch = html.match(
+    /<script\b(?=[^>]*\btype=["']module["'])(?=[^>]*\bsrc=["'](\.?\/assets\/index-[A-Za-z0-9_-]+\.js)["'])[^>]*><\/script>/i,
+  );
   if (!scriptMatch) {
     throw new Error("Expected module entry script in dist/index.html");
   }
   const oldBundlePath = scriptMatch[1];
-  const bundleBytes = readFileSync(join(base, "dist", oldBundlePath.slice(1)), "utf8");
+  const oldBundleRel = oldBundlePath.replace(/^\.?\//, "");
+  const bundleBytes = readFileSync(join(base, "dist", oldBundleRel), "utf8");
   const patchedBundle = patchLandingBundle(bundleBytes);
   const digest = createHash("sha256").update(patchedBundle).digest("hex").slice(0, 16);
-  const newBundlePath = `/assets/index-${digest}.js`;
+  const newBundleRel = `assets/index-${digest}.js`;
+  const newBundlePath = oldBundlePath.startsWith("./") ? `./${newBundleRel}` : `/${newBundleRel}`;
   const patchedHtml = patchLandingHtml(html, oldBundlePath, newBundlePath);
 
   const files = {
     "dist/index.html": patchedHtml,
-    [`dist${newBundlePath}`]: patchedBundle,
+    [`dist/${newBundleRel}`]: patchedBundle,
   };
   const optionalTransforms = [
     ["hero-media.mjs", patchHeroMediaServer],

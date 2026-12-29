@@ -227,6 +227,16 @@ test("patchRuntime outputs hashed bundle and single-image runtime files cleanly"
     const imageHero = readFileSync(join(overlay, "paint-performance/image-hero.mjs"), "utf8");
     assert.equal(imageHero.includes("<source"), false);
     assert.match(imageHero, /width="2560" height="1067"/);
+
+    // Also verify relative ./assets/ entry script paths and unordered attributes.
+    const relHtml = SAMPLE_HTML
+      .replace('/assets/index-87b29da8ed7b268b.js', './assets/index-87b29da8ed7b268b.js')
+      .replace('<script type="module" crossorigin src="/assets/index-87b29da8ed7b268b.js"></script>', '<script src="./assets/index-87b29da8ed7b268b.js" type="module"></script>');
+    writeFileSync(join(base, "dist/index.html"), relHtml, "utf8");
+    const relPlan = patchRuntime(base, overlay);
+    assert.equal(relPlan.passed, true);
+    assert.match(relPlan.newBundlePath, /^\.\/assets\/index-/);
+    assert(readFileSync(join(overlay, "dist/index.html"), "utf8").includes(relPlan.newBundlePath));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
