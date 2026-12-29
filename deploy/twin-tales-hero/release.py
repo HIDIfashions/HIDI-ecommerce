@@ -194,13 +194,19 @@ def compose():
     web_base, web_overlay, web_cand = web_dir / "base", web_dir / "overlay", web_dir / "cand"
     extract(web_base_img, web_base, pull=True)
     index_bundles = list((web_base / "dist/assets").glob("index-*.js"))
-    if not index_bundles or not any('"twin-tales":"/collections/twin-tales"' in p.read_text(encoding="utf-8", errors="ignore") for p in index_bundles):
+    index_html_path = web_base / "dist/index.html"
+    index_html_text = index_html_path.read_text(encoding="utf-8", errors="ignore") if index_html_path.is_file() else ""
+    if (
+        not index_bundles
+        or not any('"twin-tales":"/collections/twin-tales"' in p.read_text(encoding="utf-8", errors="ignore") for p in index_bundles)
+        or 'data-hidi-ad-reels-script="true"' not in index_html_text
+    ):
         fallback_digest = subprocess.check_output(
-            ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", "hidi-web:twin-tales-49083728968-1", "--query", "digest", "-o", "tsv", "--only-show-errors"],
+            ["az", "acr", "repository", "show", "--name", ACR_NAME, "--image", "hidi-web:twin-tales-52286664137-1", "--query", "digest", "-o", "tsv", "--only-show-errors"],
             text=True,
         ).strip()
         web_base_img = f"{REGISTRY}/hidi-web@{fallback_digest}"
-        print(f"RECOVERING clean web base image: {web_base_img}")
+        print(f"RECOVERING clean web base image: {web_base_img}", flush=True)
         shutil.rmtree(web_base)
         extract(web_base_img, web_base, pull=True)
 
