@@ -308,6 +308,33 @@ export const MEDIA_PROTECT_SCRIPT =
   'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();' +
   '})();</script>';
 
+export const BAG_BADGE_SCRIPT =
+  '<script data-hidi-bag-badge-script="true">(()=>{' +
+  'if(window.__hidiBagBadgeInit)return;window.__hidiBagBadgeInit=true;' +
+  'if(!document.querySelector(\'style[data-hidi-bag-badge-style="true"]\')){' +
+  'const st=document.createElement("style");st.dataset.hidiBagBadgeStyle="true";' +
+  'st.textContent=".campaign-icon[data-hidi-bag-host=\\"true\\"]{position:relative !important;overflow:visible !important}.hidi-home-count{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e4c589;color:#481619;box-shadow:0 0 0 1px rgba(70,20,22,.56);font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;z-index:2}";' +
+  'document.head.appendChild(st);}' +
+  'let count=0,lastSid="";' +
+  'const render=()=>{const btn=document.querySelector(\'button[aria-label^="Shopping bag"]\');if(!btn)return;' +
+  'btn.dataset.hidiBagHost="true";' +
+  'btn.setAttribute("aria-label",count>0?`Shopping bag with ${count} item${count===1?"":"s"}`:"Shopping bag");' +
+  'let badge=btn.querySelector("[data-hidi-home-bag-count=\\"true\\"]");' +
+  'if(count>0){if(!badge){badge=document.createElement("span");badge.className="hidi-home-count";badge.dataset.hidiHomeBagCount="true";badge.setAttribute("aria-hidden","true");btn.appendChild(badge);}const txt=String(count);if(badge.textContent!==txt)badge.textContent=txt;}' +
+  'else if(badge){badge.remove();}};' +
+  'const sync=async(force=false)=>{try{const sid=window.localStorage.getItem("hidi_cart_session")||"";if(!sid){count=0;lastSid="";render();return;}' +
+  'if(!force&&sid===lastSid){render();return;}lastSid=sid;' +
+  'const r=await fetch(`/api/store/carts/${encodeURIComponent(sid)}`,{cache:"no-store"});if(!r.ok)return;' +
+  'const d=await r.json().catch(()=>null);if(d&&typeof d.itemCount==="number"){count=d.itemCount;render();}}catch{}};' +
+  'const boot=()=>{render();void sync(true);' +
+  'const hdr=document.querySelector("header");if(hdr&&window.MutationObserver){const mo=new MutationObserver(()=>{const b=hdr.querySelector(\'button[aria-label^="Shopping bag"]\');if(b&&((count>0&&!b.querySelector("[data-hidi-home-bag-count=\\"true\\"]"))||(count===0&&b.querySelector("[data-hidi-home-bag-count=\\"true\\"]"))))render();});mo.observe(hdr,{childList:true,subtree:true});}};' +
+  'window.addEventListener("hidi-cart-updated",e=>{if(typeof e.detail==="number"){count=e.detail;render();}else void sync(true);});' +
+  'window.addEventListener("storage",e=>{if(e.key===null||e.key==="hidi_cart_session")void sync(true);});' +
+  'window.addEventListener("focus",()=>void sync(true));' +
+  'window.addEventListener("pageshow",()=>void sync(true));' +
+  'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();' +
+  '})();</script>';
+
 export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   let out = patchHeroFitStyle(html);
   out = out.replace(/<link\b[^>]*\/(?:brand\/reel-posters|media-performance\/assets\/poster-)[^>]*>\s*/gi, "");
@@ -351,9 +378,10 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   out = out.replace(/<script\b[^>]*data-hidi-customer-reviews-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-offer-popup-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<script\b[^>]*data-hidi-media-protect-script=["']true["'][\s\S]*?<\/script>/gi, "");
+  out = out.replace(/<script\b[^>]*data-hidi-bag-badge-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<a\b[^>]*data-hidi-whatsapp-float=["']true["'][\s\S]*?<\/a>/gi, "");
   if (/<\/body>/i.test(out)) {
-    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}${MEDIA_PROTECT_SCRIPT}</body>`);
+    out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}${MEDIA_PROTECT_SCRIPT}${BAG_BADGE_SCRIPT}</body>`);
   }
   return out;
 }
