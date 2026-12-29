@@ -138,6 +138,7 @@ def compose():
     api_dir = PRIVATE / "api"
     api_base, api_overlay, api_cand = api_dir / "base", api_dir / "overlay", api_dir / "cand"
     extract(api_base_img, api_base, pull=True)
+    prisma_js = sorted(p.as_posix() for p in Path("apps/api/dist/generated/prisma").rglob("*.js"))
     plan_raw = subprocess.check_output(
         [
             "node",
@@ -147,10 +148,22 @@ def compose():
             "apps/api/dist/checkout/silver-coin-gift.js",
             "apps/api/dist/checkout/shipping-policy.js",
             "apps/api/dist/admin/admin-inventory.service.js",
+            "apps/api/dist/app.module.js",
             "apps/api/dist/reviews/reviews.controller.js",
             "apps/api/dist/reviews/reviews.service.js",
+            "apps/api/dist/delhivery/delhivery.service.js",
+            "apps/api/dist/account/account.module.js",
             "apps/api/dist/account/account.controller.js",
             "apps/api/dist/account/account.service.js",
+            "apps/api/dist/carts/carts.controller.js",
+            "apps/api/dist/carts/carts.service.js",
+            "apps/api/dist/cart-reminders/cart-reminder-message.js",
+            "apps/api/dist/cart-reminders/cart-reminder.sender.js",
+            "apps/api/dist/cart-reminders/cart-reminder.store.js",
+            "apps/api/dist/cart-reminders/cart-reminder.service.js",
+            "apps/api/dist/cart-reminders/cart-reminder.controller.js",
+            "apps/api/dist/cart-reminders/cart-reminder.module.js",
+            *prisma_js,
         ],
         text=True,
     )
