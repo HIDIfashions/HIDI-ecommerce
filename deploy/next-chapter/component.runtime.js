@@ -27,7 +27,9 @@ function HidiNextChapterComponent() {
   const mobilePosition = position(slot?.mobilePosition);
   const drift = (value) => {
     const [x, y] = value.split(" ");
-    return `${Math.min(100, parseInt(x, 10) + 2)}% ${y}`;
+    const base = parseInt(x, 10);
+    const target = base >= 55 ? Math.max(0, base - 36) : Math.min(100, base + 36);
+    return `${target}% ${y}`;
   };
   const ready = Boolean(banner.src && readySource === banner.src && failedSource !== banner.src);
   const playing = ready && motionAllowed && !paused && slot?.fitMode !== "contain";
