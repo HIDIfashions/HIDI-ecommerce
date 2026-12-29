@@ -1,35 +1,49 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Param, Patch, Post } from "@nestjs/common";
+import { SupabaseAuthService, type VerifiedAuthUser } from "../auth/supabase-auth.service.js";
 import { CartsService } from "./carts.service.js";
 
 @Controller("carts")
 export class CartsController {
-  constructor(private readonly carts: CartsService) {}
+  constructor(private readonly carts: CartsService, private readonly auth: SupabaseAuthService) {}
+
+  private async optionalUser(authorization?: string): Promise<VerifiedAuthUser | null> {
+    if (!authorization?.startsWith("Bearer ")) return null;
+    try { return await this.auth.requireUser(authorization); }
+    catch { return null; }
+  }
 
   @Get(":sessionId")
-  get(@Param("sessionId") sessionId: string) {
-    return this.carts.get(sessionId);
+  async get(@Param("sessionId") sessionId: string, @Headers("authorization") authorization?: string) {
+    return this.carts.get(sessionId, await this.optionalUser(authorization));
   }
 
   @Post(":sessionId/items")
-  add(
+  async add(
     @Param("sessionId") sessionId: string,
     @Body() body: { variantId?: string; quantity?: number },
+    @Headers("authorization") authorization?: string,
   ) {
-    return this.carts.addItem(sessionId, body.variantId ?? "", body.quantity ?? 1);
+    return this.carts.addItem(sessionId, body.variantId ?? "", body.quantity ?? 1, await this.optionalUser(authorization));
   }
 
   @Patch(":sessionId/items/:itemId")
-  update(
+  async update(
     @Param("sessionId") sessionId: string,
     @Param("itemId") itemId: string,
     @Body() body: { quantity?: number; variantId?: string },
+    @Headers("authorization") authorization?: string,
   ) {
-    if (body.variantId !== undefined) return this.carts.changeSize(sessionId, itemId, body.variantId, body.quantity);
-    return this.carts.updateItem(sessionId, itemId, body.quantity ?? 1);
+    const user = await this.optionalUser(authorization);
+    if (body.variantId !== undefined) return this.carts.changeSize(sessionId, itemId, body.variantId, body.quantity, user);
+    return this.carts.updateItem(sessionId, itemId, body.quantity ?? 1, user);
   }
 
   @Delete(":sessionId/items/:itemId")
-  remove(@Param("sessionId") sessionId: string, @Param("itemId") itemId: string) {
-    return this.carts.removeItem(sessionId, itemId);
+  async remove(
+    @Param("sessionId") sessionId: string,
+    @Param("itemId") itemId: string,
+    @Headers("authorization") authorization?: string,
+  ) {
+    return this.carts.removeItem(sessionId, itemId, await this.optionalUser(authorization));
   }
 }

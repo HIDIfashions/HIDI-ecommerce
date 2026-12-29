@@ -261,12 +261,55 @@ export class DelhiveryService {
     }
 
     const shipment = body?.ShipmentData?.[0]?.Shipment ?? null;
+    type DelhiveryScan = {
+      status: string;
+      statusType: string | null;
+      dateTime: string | null;
+      location: string | null;
+      instructions: string | null;
+    };
+    const rawScans: unknown[] = Array.isArray(shipment?.Scans) ? shipment.Scans : [];
+    const scans: DelhiveryScan[] = rawScans
+      .map((entry: any): DelhiveryScan | null => {
+        const detail = entry?.ScanDetail ?? entry ?? {};
+        const status = typeof detail?.Scan === "string" ? detail.Scan.trim() : "";
+        const dateTime = typeof detail?.ScanDateTime === "string" ? detail.ScanDateTime.trim() : null;
+        const location = typeof detail?.ScannedLocation === "string" ? detail.ScannedLocation.trim() : null;
+        const instructions = typeof detail?.Instructions === "string" ? detail.Instructions.trim() : null;
+        const statusType = typeof detail?.ScanType === "string" ? detail.ScanType.trim() : null;
+        if (!status && !dateTime && !location && !instructions) return null;
+        return {
+          status: status || "Update",
+          statusType: statusType || null,
+          dateTime,
+          location: location || null,
+          instructions: instructions || null,
+        };
+      })
+      .filter((scan): scan is DelhiveryScan => scan !== null)
+      .sort((a, b) => {
+        const ta = a.dateTime ? Date.parse(a.dateTime) : 0;
+        const tb = b.dateTime ? Date.parse(b.dateTime) : 0;
+        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+      });
+
     return {
-      waybill,
+      waybill: waybill.trim(),
       status: shipment?.Status?.Status ?? null,
+      statusType: shipment?.Status?.StatusType ?? null,
       statusDateTime: shipment?.Status?.StatusDateTime ?? null,
       statusLocation: shipment?.Status?.StatusLocation ?? null,
       instructions: shipment?.Status?.Instructions ?? null,
+      origin: typeof shipment?.Origin === "string" ? shipment.Origin.trim() || null : null,
+      destination: typeof shipment?.Destination === "string" ? shipment.Destination.trim() || null : null,
+      expectedDeliveryDate:
+        typeof shipment?.ExpectedDeliveryDate === "string"
+          ? shipment.ExpectedDeliveryDate
+          : typeof shipment?.PromisedDeliveryDate === "string"
+            ? shipment.PromisedDeliveryDate
+            : null,
+      pickedUpAt: typeof shipment?.PickUpDate === "string" ? shipment.PickUpDate : null,
+      scans,
       raw: body,
     };
   }

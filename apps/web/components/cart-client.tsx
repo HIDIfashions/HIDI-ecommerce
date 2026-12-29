@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { formatPaise } from "@/lib/api";
 import { getCartSession } from "@/lib/cart-session";
+import { optionalAuthHeaders } from "@/lib/supabase-auth";
 import { qualifyingSilverCoinGift, SILVER_COIN_TIERS, silverCoinProgress, type SilverCoinGift } from "@/lib/silver-coin-gift";
 import { CartSizeEditor } from "./cart-size-editor";
 
@@ -98,7 +99,8 @@ export function CartClient() {
   async function load() {
     setError("");
     try {
-      const response = await fetch(`${API}/carts/${getCartSession()}`);
+      const authHeaders = await optionalAuthHeaders();
+      const response = await fetch(`${API}/carts/${getCartSession()}`, { headers: authHeaders });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.message ?? "Unable to load bag");
       if (!isCart(data)) throw new Error("Unable to confirm your bag. Please try again.");
@@ -115,10 +117,11 @@ export function CartClient() {
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     const uncertain = "We couldn’t confirm the update. Check your bag before trying again.";
     try {
-      const options: RequestInit = { method, signal: controller.signal, cache: "no-store" };
+      const authHeaders = await optionalAuthHeaders();
+      const options: RequestInit = { method, signal: controller.signal, cache: "no-store", headers: authHeaders };
 
       if (method === "PATCH") {
-        options.headers = { "Content-Type": "application/json" };
+        options.headers = { "Content-Type": "application/json", ...authHeaders };
         options.body = JSON.stringify({ quantity, ...(variantId ? { variantId } : {}) });
       }
 
