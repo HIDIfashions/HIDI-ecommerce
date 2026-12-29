@@ -313,10 +313,22 @@ export const BAG_BADGE_SCRIPT =
   'if(window.__hidiBagBadgeInit)return;window.__hidiBagBadgeInit=true;' +
   'if(!document.querySelector(\'style[data-hidi-bag-badge-style="true"]\')){' +
   'const st=document.createElement("style");st.dataset.hidiBagBadgeStyle="true";' +
-  'st.textContent=".campaign-icon[data-hidi-bag-host=\\"true\\"]{position:relative !important;overflow:visible !important}.hidi-home-count{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e4c589;color:#481619;box-shadow:0 0 0 1px rgba(70,20,22,.56);font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;z-index:2}";' +
+  'st.textContent=".campaign-icon[data-hidi-bag-host=\\"true\\"]{position:relative !important;overflow:visible !important;display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}.hidi-home-count{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e4c589;color:#481619;box-shadow:0 0 0 1px rgba(70,20,22,.56);font-size:11px;font-weight:700;line-height:18px;text-align:center;pointer-events:none;z-index:2}";' +
   'document.head.appendChild(st);}' +
-  'let count=0,lastSid="";' +
-  'const render=()=>{document.querySelectorAll(\'button[aria-label^="Shopping bag"]\').forEach(btn=>{' +
+  'let count=0,lastSid="",wCount=0;' +
+  'const readWishlist=()=>{try{const raw=window.localStorage.getItem("hidi_wishlist");if(!raw)return 0;const arr=JSON.parse(raw);if(!Array.isArray(arr))return 0;const s=new Set();for(const x of arr){if(typeof x==="string"&&x)s.add(x);else if(x&&typeof x==="object"&&typeof x.slug==="string"&&x.slug)s.add(x.slug);}return s.size;}catch{return 0;}};' +
+  'const ensureWishlist=()=>{document.querySelectorAll(\'header button.campaign-desktop-tool[aria-label^="Shopping bag"]\').forEach(bag=>{if(!bag.parentElement)return;' +
+  'const prev=bag.previousElementSibling;' +
+  'let link=prev&&prev.dataset&&prev.dataset.hidiHomeWishlist==="true"?prev:null;' +
+  'if(!link){link=document.createElement("a");link.href="/wishlist";link.className="campaign-icon campaign-desktop-tool";link.dataset.hidiHomeWishlist="true";link.dataset.hidiBagHost="true";link.title="Wishlist";' +
+  'link.innerHTML=\'<svg class="icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>\';' +
+  'bag.parentElement.insertBefore(link,bag);}' +
+  'const nextLabel=wCount>0?`Wishlist with ${wCount} item${wCount===1?"":"s"}`:"Wishlist";' +
+  'if(link.getAttribute("aria-label")!==nextLabel)link.setAttribute("aria-label",nextLabel);' +
+  'let wBadge=link.querySelector("[data-hidi-home-wishlist-count=\\"true\\"]");' +
+  'if(wCount>0){if(!wBadge){wBadge=document.createElement("span");wBadge.className="hidi-home-count";wBadge.dataset.hidiHomeWishlistCount="true";wBadge.setAttribute("aria-hidden","true");link.appendChild(wBadge);}const txt=String(wCount);if(wBadge.textContent!==txt)wBadge.textContent=txt;}' +
+  'else if(wBadge){wBadge.remove();}});};' +
+  'const render=()=>{wCount=readWishlist();ensureWishlist();document.querySelectorAll(\'button[aria-label^="Shopping bag"]\').forEach(btn=>{' +
   'btn.dataset.hidiBagHost="true";' +
   'const nextLabel=count>0?`Shopping bag with ${count} item${count===1?"":"s"}`:"Shopping bag";' +
   'if(btn.getAttribute("aria-label")!==nextLabel)btn.setAttribute("aria-label",nextLabel);' +
@@ -328,11 +340,13 @@ export const BAG_BADGE_SCRIPT =
   'const r=await fetch(`/api/store/carts/${encodeURIComponent(sid)}`,{cache:"no-store"});if(!r.ok)return;' +
   'const d=await r.json().catch(()=>null);if(d&&typeof d.itemCount==="number"){count=d.itemCount;render();}}catch{}};' +
   'const boot=()=>{render();void sync(true);' +
-  'if(document.body&&window.MutationObserver){const mo=new MutationObserver(()=>{const btns=document.querySelectorAll(\'button[aria-label^="Shopping bag"]\');for(const b of btns){const has=!!b.querySelector("[data-hidi-home-bag-count=\\"true\\"]");if((count>0&&!has)||(count===0&&has)){render();break;}}});mo.observe(document.body,{childList:true,subtree:true});}};' +
+  'if(document.body&&window.MutationObserver){const mo=new MutationObserver(()=>{const desktopBags=document.querySelectorAll(\'header button.campaign-desktop-tool[aria-label^="Shopping bag"]\');for(const db of desktopBags){if(!db.previousElementSibling||db.previousElementSibling.dataset?.hidiHomeWishlist!=="true"){render();return;}}' +
+  'const btns=document.querySelectorAll(\'button[aria-label^="Shopping bag"]\');for(const b of btns){const has=!!b.querySelector("[data-hidi-home-bag-count=\\"true\\"]");if((count>0&&!has)||(count===0&&has)){render();break;}}});mo.observe(document.body,{childList:true,subtree:true});}};' +
   'window.addEventListener("hidi-cart-updated",e=>{if(typeof e.detail==="number"){count=e.detail;render();}else void sync(true);});' +
-  'window.addEventListener("storage",e=>{if(e.key===null||e.key==="hidi_cart_session")void sync(true);});' +
-  'window.addEventListener("focus",()=>void sync(true));' +
-  'window.addEventListener("pageshow",()=>void sync(true));' +
+  'window.addEventListener("hidi-wishlist-updated",render);' +
+  'window.addEventListener("storage",e=>{if(e.key===null||e.key==="hidi_cart_session")void sync(true);if(e.key===null||e.key==="hidi_wishlist")render();});' +
+  'window.addEventListener("focus",()=>{render();void sync(true);});' +
+  'window.addEventListener("pageshow",()=>{render();void sync(true);});' +
   'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();' +
   '})();</script>';
 
