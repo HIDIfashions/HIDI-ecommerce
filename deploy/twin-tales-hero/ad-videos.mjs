@@ -418,7 +418,8 @@ function syncCards(host,items){
     const vid=document.createElement("video");
     vid.dataset.src=targetSrc;
     if(realPoster)vid.poster=realPoster;
-    vid.muted=true;vid.defaultMuted=true;vid.loop=true;vid.playsInline=true;vid.preload="none";
+    vid.muted=true;vid.defaultMuted=true;vid.loop=true;vid.playsInline=true;
+    if(!realPoster && targetSrc){vid.preload="metadata";vid.src=targetSrc;vid.onloadedmetadata=()=>{reveal();if(vid.paused&&vid.currentTime<0.01)try{vid.currentTime=0.01;}catch{}};}else{vid.preload="none";}
     vid.setAttribute("controlsList","nodownload noplaybackrate");
     vid.disablePictureInPicture=true;
     if("disableRemotePlayback" in vid)vid.disableRemotePlayback=true;
