@@ -7,6 +7,7 @@ import type { MouseEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CartLink } from "./cart-link";
 import { HeaderSearch } from "./header-search";
+import { useWishlistCount, WishlistLink } from "./wishlist-link";
 import iconStyles from "./header-icons.module.css";
 import { trapFocus } from "@/lib/focus-management";
 
@@ -27,6 +28,7 @@ const sublabels: Readonly<Record<string, string>> = {
 
 export function Header() {
   const pathname = usePathname();
+  const wishlistCount = useWishlistCount();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -155,14 +157,14 @@ export function Header() {
         <nav className="utility-nav" aria-label="Utilities">
           <HeaderSearch onOpen={() => closeMenu(false)} />
           <Link prefetch={false} href="/account" className={`${iconStyles.iconLink} desktop-only`} aria-label="Account" title="Account"><UserRound className={iconStyles.icon} aria-hidden="true" /></Link>
-          <Link prefetch={false} href="/wishlist" className={`${iconStyles.iconLink} desktop-only`} aria-label="Wishlist" title="Wishlist"><Heart className={iconStyles.icon} aria-hidden="true" /></Link>
+          <WishlistLink className="desktop-only" />
           <CartLink />
         </nav>
       </div>
       {menuOpen && <><button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-hidden="true" onClick={() => closeMenu(true)} />
         <nav ref={menuPanelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label="Mobile navigation" aria-modal="true" role="dialog" tabIndex={-1}>
           <div className="mobile-nav-links">{mobileLinks.map(([label, href]) => <Link key={href} href={href} prefetch={pathname === href ? false : undefined} aria-current={pathname === href ? "page" : undefined} onClick={() => closeMenu(false)}><span className="mobile-nav-copy"><span className="mobile-nav-label">{label}</span>{sublabels[href] && <span className="mobile-nav-sublabel">{sublabels[href]}</span>}</span><span className="mobile-nav-arrow" aria-hidden="true">→</span></Link>)}</div>
-          <div className="mobile-nav-account"><Link prefetch={false} href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link prefetch={false} href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist</Link></div>
+          <div className="mobile-nav-account"><Link prefetch={false} href="/account" onClick={() => closeMenu(false)}><UserRound size={19} aria-hidden="true" /> My account</Link><Link prefetch={false} href="/wishlist" onClick={() => closeMenu(false)}><Heart size={19} aria-hidden="true" /> Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}</Link></div>
         </nav>
       </>}
     </header>

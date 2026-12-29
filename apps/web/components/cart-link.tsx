@@ -19,9 +19,11 @@ export function CartLink() {
   useEffect(() => {
     let active = true;
     const sessionId = getCartSession();
-    const shouldRefreshRoute = pathname === "/cart" || pathname === "/checkout" || pathname.startsWith("/order-confirmed");
+    const isCheckoutRoute = pathname === "/checkout";
+    const shouldRefreshRoute = pathname === "/cart" || pathname.startsWith("/order-confirmed");
 
     const loadCartCount = (force = false) => {
+      if (isCheckoutRoute) return;
       const currentSession = getCartSession();
       if (!force && fetchedSessionRef.current === currentSession) return;
       fetchedSessionRef.current = currentSession;
@@ -34,13 +36,16 @@ export function CartLink() {
         .catch(() => undefined);
     };
 
-    loadCartCount(shouldRefreshRoute || fetchedSessionRef.current !== sessionId);
+    if (!isCheckoutRoute) {
+      loadCartCount(shouldRefreshRoute || fetchedSessionRef.current !== sessionId);
+    }
 
     const handler = (event: Event) => {
-      setCount((event as CustomEvent<number>).detail ?? 0);
+      const detail = (event as CustomEvent<number>).detail;
+      if (typeof detail === "number") setCount(detail);
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === "hidi_cart_session") loadCartCount(true);
+      if (!isCheckoutRoute && (event.key === null || event.key === "hidi_cart_session")) loadCartCount(true);
     };
 
     window.addEventListener("hidi-cart-updated", handler);
