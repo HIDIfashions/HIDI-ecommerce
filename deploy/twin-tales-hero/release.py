@@ -32,6 +32,54 @@ def docker(*args):
     return subprocess.check_output(["docker", *args], text=True)
 
 
+def normalize_preserved(data):
+    p = data["properties"]
+    container = p["template"]["containers"][0]
+    cfg = p.get("configuration", {})
+    ingress = cfg.get("ingress", {})
+    env_items = []
+    for item in container.get("env") or []:
+        entry = {k: v for k, v in item.items() if v is not None}
+        # Azure CLI may serialize an absent value as "" or null on retained secretRefs.
+        if entry.get("secretRef") and entry.get("value") == "":
+            entry.pop("value", None)
+        env_items.append(entry)
+    resources = container.get("resources")
+    if isinstance(resources, dict):
+        resources = {k: v for k, v in resources.items() if k != "ephemeralStorage"}
+        if isinstance(resources.get("cpu"), (int, float)) and not isinstance(resources.get("cpu"), bool):
+            resources["cpu"] = float(resources["cpu"])
+    return {
+        "env": sorted(env_items, key=lambda x: x["name"]),
+        "resources": resources,
+        "secretNames": sorted(s.get("name", "") for s in (cfg.get("secrets") or [])),
+        "external": ingress.get("external"),
+        "targetPort": ingress.get("targetPort"),
+        "identity": data.get("identity") or {},
+    }
+
+
+def settings_parts(preserved):
+    return {
+        k: hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()
+        for k, v in preserved.items()
+    }
+
+
+def settings_diff_summary(before_state, after_state):
+    b_parts = before_state.get("settingsParts") or {}
+    a_parts = after_state.get("settingsParts") or {}
+    changed_keys = [k for k in sorted(b_parts.keys() | a_parts.keys()) if b_parts.get(k) != a_parts.get(k)]
+    b_env = set(before_state.get("envNames") or [])
+    a_env = set(after_state.get("envNames") or [])
+    details = []
+    if changed_keys:
+        details.append(f"keys={changed_keys}")
+    if b_env != a_env:
+        details.append(f"addedEnv={sorted(a_env - b_env)} removedEnv={sorted(b_env - a_env)}")
+    return " ".join(details)
+
+
 def az_show(app):
     raw = subprocess.check_output(
         ["az", "containerapp", "show", "-g", GROUP, "-n", app, "--only-show-errors", "-o", "json"],
@@ -42,14 +90,7 @@ def az_show(app):
     container = p["template"]["containers"][0]
     cfg = p.get("configuration", {})
     ingress = cfg.get("ingress", {})
-    preserved = {
-        "env": sorted(container.get("env", []), key=lambda x: x["name"]),
-        "resources": container.get("resources"),
-        "secretNames": sorted(s.get("name", "") for s in (cfg.get("secrets") or [])),
-        "external": ingress.get("external"),
-        "targetPort": ingress.get("targetPort"),
-        "identity": data.get("identity", {}),
-    }
+    preserved = normalize_preserved(data)
     settings_hash = hashlib.sha256(json.dumps(preserved, sort_keys=True).encode()).hexdigest()
     return {
         "image": container["image"],
@@ -59,6 +100,8 @@ def az_show(app):
         "ready": p.get("latestReadyRevisionName"),
         "traffic": ingress.get("traffic", []),
         "settingsHash": settings_hash,
+        "settingsParts": settings_parts(preserved),
+        "envNames": [e["name"] for e in preserved["env"]],
     }
 
 
@@ -311,14 +354,18 @@ def apply():
                 print(f"SKIP {app}: image unchanged ({published[app]})")
                 continue
             cur = az_show(app)
-            assert cur["image"] == before[app]["image"] and cur["settingsHash"] == before[app]["settingsHash"], f"{app} changed externally"
+            assert cur["image"] == before[app]["image"] and cur["settingsHash"] == before[app]["settingsHash"], (
+                f"{app} changed externally {settings_diff_summary(before[app], cur)}".strip()
+            )
             changed.append(app)
             subprocess.run(
                 ["az", "containerapp", "update", "-g", GROUP, "-n", app, "--image", published[app], "--only-show-errors", "-o", "none"],
                 check=True,
             )
             st = wait_ready(app, published[app])
-            assert st["settingsHash"] == before[app]["settingsHash"], f"{app} settingsHash changed"
+            assert st["settingsHash"] == before[app]["settingsHash"], (
+                f"{app} settingsHash changed {settings_diff_summary(before[app], st)}".strip()
+            )
 
         # Live verification against https://hidiindia.com
         for attempt in range(12):
