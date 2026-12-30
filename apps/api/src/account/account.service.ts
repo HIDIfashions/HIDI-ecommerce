@@ -681,6 +681,11 @@ export class AccountService {
         };
         if (!liveAvailable) {
           message = "Your shipment has been registered with Delhivery. Live courier scan updates will appear here once picked up.";
+        } else {
+          const headline = tracked.status ? tracked.status.trim() : null;
+          const place = tracked.statusLocation ? tracked.statusLocation.trim() : null;
+          const detail = tracked.instructions ? tracked.instructions.trim() : null;
+          message = detail || (headline ? (place ? `${headline} — ${place}` : headline) : null);
         }
       } catch {
         message = "Live courier scan updates are temporarily unavailable. Showing your latest HIDI order timeline.";
