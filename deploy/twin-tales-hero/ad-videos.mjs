@@ -129,7 +129,9 @@ async function resolveAdVideoImportUrl(rawUrl) {
 function resolveAdPosterUrl(rawPoster, videoUrl, def) {
   if (videoUrl === def.videoUrl && def.posterUrl) return def.posterUrl;
   const clean = safeAdVideoUrl(rawPoster, "");
-  return clean && !clean.startsWith("/products/") ? clean : "";
+  if (clean && !clean.startsWith("/products/")) return clean;
+  if (def.posterUrl && /\\/brand\\/hero\\/media\\/20261226\\//.test(String(videoUrl || ""))) return def.posterUrl;
+  return "";
 }
 function publicAdVideos(raw) {
   const source = Array.isArray(raw?.items) ? raw.items : [];
@@ -459,7 +461,10 @@ export const AD_VIDEOS_STOREFRONT_SCRIPT = `<script data-hidi-ad-reels-script="t
 if(window.__hidiAdReelsInit)return;window.__hidiAdReelsInit=true;
 const DEFAULTS=${DEFAULTS_JSON};
 const CACHE_KEY="hidi_ad_videos_cache_v2";
-const POSTER_BY_VIDEO=Object.fromEntries(DEFAULTS.items.filter(i=>i.posterUrl).map(i=>[i.videoUrl,i.posterUrl]));
+const POSTER_BY_VIDEO={
+  ...Object.fromEntries(DEFAULTS.items.filter(i=>i.posterUrl).map(i=>[i.videoUrl,i.posterUrl])),
+  "/api/hidi/hero-asset/brand/hero/media/20261226/1798277336894-055a8ef9-b670-46a5-8d3e-e39d5c73a830.mp4":"/brand/reel-posters/daily-dose.webp?v=20261226"
+};
 function readCached(){try{const raw=localStorage.getItem(CACHE_KEY);if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed)&&parsed.length===5?parsed:null;}catch{return null;}}
 function writeCached(items){try{localStorage.setItem(CACHE_KEY,JSON.stringify(items));}catch{}}
 let current=readCached()||DEFAULTS.items,section=null,placing=false,reelObserver=null,bodyObs=null;
@@ -498,15 +503,21 @@ function ensureObserver(host){
   if(reelObserver)reelObserver.disconnect();
   const reduced=typeof matchMedia==="function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cards=[...host.querySelectorAll(".hidi-ad-reel")];
+  const warmVideo=vid=>{
+    if(!vid||vid.getAttribute("src")||!vid.dataset.src)return;
+    vid.preload="metadata";
+    vid.src=vid.dataset.src;
+  };
   const queueStart=(card,vid)=>{
     if(!card||!vid||vid.dataset.userPaused==="true")return;
+    warmVideo(vid);
     const idx=Number(card.dataset.reelIdx||"0");
     if(idx===0){startVideo(vid);return;}
     clearTimeout(Number(card.dataset.staggerTimer||"0"));
     const tid=setTimeout(()=>{
       delete card.dataset.staggerTimer;
       if(card.dataset.inView==="true"&&!document.hidden&&vid.paused&&vid.dataset.userPaused!=="true")startVideo(vid);
-    },2000);
+    },900);
     card.dataset.staggerTimer=String(tid);
   };
   if(typeof IntersectionObserver==="undefined"){
@@ -520,6 +531,7 @@ function ensureObserver(host){
       const vid=entry.target.querySelector("video");
       if(!vid)return;
       if(entry.isIntersecting){
+        warmVideo(vid);
         entry.target.dataset.inView="true";
         if(!reduced && !document.hidden && vid.paused && vid.dataset.userPaused!=="true"){
           queueStart(entry.target,vid);
@@ -534,7 +546,7 @@ function ensureObserver(host){
         }
       }
     });
-  },{rootMargin:"120px 0px",threshold:0.15});
+  },{rootMargin:"650px 0px",threshold:0.08});
   cards.forEach(card=>reelObserver.observe(card));
 }
 function syncCards(host,items){

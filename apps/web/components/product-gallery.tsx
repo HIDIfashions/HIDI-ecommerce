@@ -180,17 +180,17 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
             <video
               key={`${image.url}-${videoAttempt}`}
               ref={index === activeIndex ? stageVideoRef : undefined}
-              src={index === activeIndex ? image.url : undefined}
+              src={image.url}
               poster={firstPhotoUrl}
               controlsList="nodownload noplaybackrate noremoteplayback"
               disablePictureInPicture
               disableRemotePlayback
               draggable={false}
-              autoPlay
+              autoPlay={index === activeIndex}
               muted
               playsInline
               loop
-              preload={index === activeIndex ? "auto" : "none"}
+              preload={index === activeIndex ? "auto" : "metadata"}
               onWaiting={() => { setVideoBuffering(true); setVideoError(false); }}
               onStalled={() => setVideoBuffering(true)}
               onCanPlay={(e) => {
