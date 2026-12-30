@@ -89,7 +89,8 @@
   .pillars { gap: 18px; }
   .serviceItem { padding: 18px 8px; gap: 9px; }
 }
-@media (max-width: 359px) { .heroContent h1 { font-size: 2.6rem; } .editCard:not(:first-child) { aspect-ratio: 3 / 5.5; } .serviceGrid { grid-template-columns: 1fr; } .serviceItem + .serviceItem { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 520px) { .serviceGrid { grid-template-columns: 1fr; } .serviceItem { padding: 18px 12px; } .serviceItem + .serviceItem { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 359px) { .heroContent h1 { font-size: 2.6rem; } .editCard:not(:first-child) { aspect-ratio: 3 / 5.5; } }
 @media (prefers-reduced-motion: reduce) { .editCard img, .editDetail, .serviceLink, .privilegeSummary > span { transition: none; } }
 
 /* Mobile art direction: the garment and campaign copy have separate space. */

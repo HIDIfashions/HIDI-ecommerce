@@ -67,6 +67,7 @@ export function EditorialAdReels() {
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
   const [readyIds, setReadyIds] = useState<Record<string, boolean>>({});
   const [activeIds, setActiveIds] = useState<Record<string, boolean>>({});
+  const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({});
   const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -120,6 +121,7 @@ export function EditorialAdReels() {
 
   const activateVideo = (id: string) => {
     setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+    setLoadingIds((prev) => ({ ...prev, [id]: true }));
     for (const item of items) {
       const other = videoRefs.current[item.id];
       if (item.id !== id && other && !other.paused) other.pause();
@@ -127,7 +129,10 @@ export function EditorialAdReels() {
     window.requestAnimationFrame(() => {
       const video = videoRefs.current[id];
       if (video && video.paused && !document.hidden) {
-        void video.play().catch(() => {});
+        video.preload = "auto";
+        void video.play().catch(() => {
+          setLoadingIds((prev) => ({ ...prev, [id]: false }));
+        });
       }
     });
   };
@@ -184,18 +189,27 @@ export function EditorialAdReels() {
                 muted={!isUnmuted}
                 loop
                 playsInline
-                preload={isVisible ? "metadata" : "none"}
+                preload={isVisible ? "auto" : "none"}
                 controlsList="nodownload noplaybackrate"
                 disablePictureInPicture
                 disableRemotePlayback
                 onContextMenu={(e) => e.preventDefault()}
                 data-ready={!realPoster || readyIds[item.id] ? "true" : undefined}
-                onLoadedData={markReady}
+                onCanPlay={markReady}
+                onWaiting={() => setLoadingIds((prev) => ({ ...prev, [item.id]: true }))}
                 onPlaying={() => {
                   markReady();
+                  setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
                   setPlayingIds((prev) => ({ ...prev, [item.id]: true }));
                 }}
-                onPause={() => setPlayingIds((prev) => ({ ...prev, [item.id]: false }))}
+                onPause={() => {
+                  setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
+                  setPlayingIds((prev) => ({ ...prev, [item.id]: false }));
+                }}
+                onError={() => {
+                  setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
+                  setPlayingIds((prev) => ({ ...prev, [item.id]: false }));
+                }}
                 aria-label={item.title || `HIDI campaign video ${idx + 1}`}
                 onClick={(e) => {
                   const v = e.currentTarget;
@@ -206,7 +220,7 @@ export function EditorialAdReels() {
                 <track kind="captions" src="data:text/vtt;charset=utf-8,WEBVTT%0A%0A" srcLang="en" label="English" default />
               </video>
               <div className={styles.scrim} aria-hidden="true" />
-              <span className={styles.playBadge} aria-hidden="true">▶ Play</span>
+              <span className={styles.playBadge} aria-hidden="true">{loadingIds[item.id] ? "Loading…" : "▶ Play"}</span>
               <button
                 type="button"
                 className={styles.sound}

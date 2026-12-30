@@ -1,7 +1,7 @@
 /* Public storefront surfaces, loaded after compatibility and typography rules.
    Keep brand chrome, semantic states, swatches and image pixels untouched. */
 :root {
-  --hidi-page-bg: #f3ebdd;
+  --hidi-page-bg: #fbf6f2;
   --paper: var(--hidi-page-bg);
   --ivory: var(--hidi-page-bg);
 }

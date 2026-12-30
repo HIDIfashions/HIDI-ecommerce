@@ -223,8 +223,9 @@
     max-width: var(--pdp-desktop-image-width);
     height: min(
       666.67px,
-      calc(100svh - var(--pdp-gallery-top, 150px) - 40px)
+      calc(100svh - var(--pdp-gallery-top, 150px) - 24px)
     ) !important;
+    max-height: calc(100svh - var(--pdp-gallery-top, 150px) - 24px) !important;
     aspect-ratio: 3 / 4;
   }
 
@@ -285,4 +286,27 @@
   width: auto;
   height: 100%;
   background: #000;
+}
+
+.videoStatusPill,
+.videoRetryButton {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(70, 20, 22, 0.88);
+  color: #fff8ef;
+  border: 1px solid rgba(229, 194, 121, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.videoRetryButton {
+  pointer-events: auto;
+  cursor: pointer;
 }

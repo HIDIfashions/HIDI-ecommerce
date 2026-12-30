@@ -17,7 +17,7 @@ test('surface overrides load after typography and compatibility styles', () => {
   assert(index > layout.indexOf('import "./launch-overrides.css"'));
 });
 test('one shared ivory token drives public surfaces', () => {
-  assert.match(css, /--hidi-page-bg:\s*#f3ebdd;/);
+  assert.match(css, /--hidi-page-bg:\s*#fbf6f2;/);
   assert.match(css, /--paper:\s*var\(--hidi-page-bg\);/);
   assert.match(css, /--ivory:\s*var\(--hidi-page-bg\);/);
 });
