@@ -55,7 +55,7 @@ export default async function Home() {
   ]);
   const whatsapp = configuredWhatsAppNumber();
   const validWhatsapp = Boolean(whatsapp);
-  const whatsappHref = validWhatsapp ? "https://wa.me/" + whatsapp + "?text=" + encodeURIComponent("Hi, I would like to order from hidi") : "/contact";
+  const whatsappHref = validWhatsapp ? "https://wa.me/" + whatsapp + "?text=" + encodeURIComponent("Hello! I’d like to explore your outfits.") : "/contact";
   return <div className={styles.home} data-hidi-editorial="v2">
     <section className={styles.hero} aria-labelledby="hidi-hero-title" data-section="hero">
       <AmbientHero videoSrc={process.env.HIDI_HERO_VIDEO_URL} />

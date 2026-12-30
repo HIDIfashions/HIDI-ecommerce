@@ -91,7 +91,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
   assert.match(html, /#meet-hidi\.portrait-gallery\{background:#f7f3ed !important;color:#591d20 !important\}/);
-  assert.match(html, /Hi%2C%20I%20would%20like%20to%20order%20from%20hidi/);
+  assert.match(html, /Hello!%20I%E2%80%99d%20like%20to%20explore%20your%20outfits\./);
   assert.match(html, /header \.campaign-desktop-tool\[data-hidi-bag-host=\\"true\\"\]/);
   assert.match(html, /#site-header \.campaign-desktop-tool\{display:none !important\}/);
   assert.match(html, /\.hero--campaign \.hero-sound-toggle\{top:calc\(var\(--header-height,68px\) \+ 46px\) !important/);

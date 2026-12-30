@@ -20,7 +20,7 @@ export default function ContactPage() {
       <section className={styles.notice}><h2>Returns &amp; exchanges</h2><p>Read eligibility before choosing a piece, and review the available actions on your order.</p><Link href="/returns">Aftercare guidance →</Link></section>
     </div>
     <section className={styles.notice} aria-label="Contact HIDI"><h2>Talk to HIDI</h2>
-      <p><strong><ContactIcon kind="whatsapp" />WhatsApp:</strong> <a href="https://wa.me/917093709353?text=Hi%2C%20I%20would%20like%20to%20order%20from%20hidi" target="_blank" rel="noopener noreferrer">+91 70937 09353</a></p>
+      <p><strong><ContactIcon kind="whatsapp" />WhatsApp:</strong> <a href="https://wa.me/917093709353?text=Hello!%20I%E2%80%99d%20like%20to%20explore%20your%20outfits." target="_blank" rel="noopener noreferrer">+91 70937 09353</a></p>
       <p><strong><ContactIcon kind="phone" />Mobile:</strong> <a href="tel:+917093709353">+91 70937 09353</a></p>
       <p><strong><ContactIcon kind="email" />Email:</strong> <a href="mailto:Contact@hidifashions.com">Contact@hidifashions.com</a></p>
       <address style={{ fontStyle: "normal", lineHeight: 1.6 }}><strong><ContactIcon kind="address" />Contact Address:</strong><br />
