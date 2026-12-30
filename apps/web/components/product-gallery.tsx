@@ -26,10 +26,14 @@ type ProductGalleryProps = {
 export function ProductGallery({ productName, images }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [videoBuffering, setVideoBuffering] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [videoAttempt, setVideoAttempt] = useState(0);
   const { zoom, pan, dragging, reset: resetView, zoomIn, zoomOut, handlers } = useImageZoom(direction => direction === 1 ? next() : previous());
   const galleryRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
+  const stageVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const selected = selectedIndex === null ? null : images[selectedIndex];
   const firstPhotoUrl = images.find((image) => image.url && !isProductVideoUrl(image.url))?.url;
@@ -74,6 +78,16 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
     });
     resetView();
   }
+
+  useEffect(() => {
+    setVideoBuffering(false);
+    setVideoError(false);
+    if (!activeIsVideo) return;
+    const video = stageVideoRef.current;
+    if (!video) return;
+    video.preload = "auto";
+    if (video.readyState === 0) video.load();
+  }, [activeIndex, activeIsVideo]);
 
   useEffect(() => {
     if (selectedIndex === null) return;
@@ -159,7 +173,9 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
             }}
           >
             <video
-              src={image.url}
+              key={`${image.url}-${videoAttempt}`}
+              ref={index === activeIndex ? stageVideoRef : undefined}
+              src={index === activeIndex ? image.url : undefined}
               poster={firstPhotoUrl}
               controls
               controlsList="nodownload noplaybackrate"
@@ -168,11 +184,28 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
               muted
               playsInline
               loop
-              preload={index === activeIndex ? "metadata" : "none"}
+              preload={index === activeIndex ? "auto" : "none"}
+              onWaiting={() => { setVideoBuffering(true); setVideoError(false); }}
+              onStalled={() => setVideoBuffering(true)}
+              onCanPlay={() => { setVideoBuffering(false); setVideoError(false); }}
+              onPlaying={() => { setVideoBuffering(false); setVideoError(false); }}
+              onError={() => { setVideoBuffering(false); setVideoError(true); }}
               onContextMenu={(e) => e.preventDefault()}
               aria-label={image.alt || `${productName} video ${index + 1}`}
               className={styles.stageVideo}
             />
+            {index === activeIndex && videoBuffering && !videoError && (
+              <span className={styles.videoStatusPill} role="status">Loading video…</span>
+            )}
+            {index === activeIndex && videoError && (
+              <button
+                type="button"
+                className={styles.videoRetryButton}
+                onClick={() => { setVideoError(false); setVideoBuffering(true); setVideoAttempt((n) => n + 1); }}
+              >
+                Video could not load · Retry
+              </button>
+            )}
             <span
               className={styles.galleryCounter}
               aria-hidden="true"
@@ -318,7 +351,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
           {selectedIsVideo ? (
             <div className={styles.videoModalViewport}>
               <video
-                key={selected.url}
+                key={`${selected.url}-${videoAttempt}`}
                 src={selected.url}
                 poster={firstPhotoUrl}
                 controls
@@ -326,6 +359,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
                 disablePictureInPicture
                 disableRemotePlayback
                 autoPlay
+                preload="auto"
                 muted
                 playsInline
                 loop

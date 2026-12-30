@@ -91,6 +91,12 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
   assert.match(html, /#meet-hidi\.portrait-gallery\{background:#f7f3ed !important;color:#591d20 !important\}/);
+  assert.match(html, /header \.campaign-desktop-tool\[data-hidi-bag-host=\\"true\\"\]/);
+  assert.match(html, /#site-header \.campaign-desktop-tool\{display:none !important\}/);
+  assert.match(html, /\.hero--campaign \.hero-sound-toggle\{top:calc\(var\(--header-height,68px\) \+ 46px\) !important/);
+  assert.match(html, /#our-promises\.care-break \.promises-grid\{grid-template-columns:1fr !important/);
+  assert.match(html, /footer\.site-footer,footer#footer\.site-footer\{--footer-clay:#591d20;--footer-clay-deep:#591d20;background:#591d20 !important/);
+  assert.match(html, /vid\.preload="auto"/);
   assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224d/);
   assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224d/);
   assert.match(html, /data-hidi-bag-badge-script="true"/);

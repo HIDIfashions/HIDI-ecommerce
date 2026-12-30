@@ -4,8 +4,8 @@
   --ivory: #fcf9f9;
   --paper: #ffffff;
   --line: #ded8cf;
-  --wine: #6b2430;
-  --soft-wine: #93606a;
+  --wine: #591d20;
+  --soft-wine: #69282a;
   --sage: #7f8873;
   --indigo: #34445e;
   --sand: #c7ad8d;
@@ -3263,9 +3263,9 @@ body {
   --footer-muted: #e5cfc6;
   --footer-gold: #d5a24d;
   --footer-gold-bright: #f1c36e;
-  --footer-clay: #8c514b;
-  --footer-clay-deep: #78413d;
-  --footer-clay-soft: #a15f57;
+  --footer-clay: #591d20;
+  --footer-clay-deep: #591d20;
+  --footer-clay-soft: #591d20;
   position: relative;
   padding: 0;
   overflow: hidden;
@@ -3278,10 +3278,7 @@ body {
   position: relative;
   padding: 82px 0 66px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at -2% 8%, rgba(241,195,110,.10), transparent 24%),
-    radial-gradient(circle at 101% 84%, rgba(70,20,22,.12), transparent 27%),
-    linear-gradient(135deg, #96574f 0%, var(--footer-clay) 52%, #824943 100%);
+  background: var(--footer-clay);
 }
 
 .footer-main::before,
@@ -3466,8 +3463,7 @@ body {
 .footer-bottom-shell {
   position: relative;
   z-index: 2;
-  background:
-    linear-gradient(90deg, #713a37 0%, var(--footer-clay-deep) 52%, #6f3936 100%);
+  background: var(--footer-clay);
   border-top: 1px solid rgba(241,195,110,.24);
 }
 
@@ -4229,7 +4225,7 @@ body {
   border-color: var(--hidi-mulberry-clay, #591d20);
   color: #fff8ef;
 }
-.button:disabled { opacity: .48; cursor: not-allowed; }
+.button:disabled { opacity: .68; cursor: not-allowed; }
 .checkout-signin-card { margin-bottom: 20px; padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--hidi-page-bg); }
 .checkout-signin-card h3 { margin: 0 0 14px; font: 600 var(--type-lead)/1.4 var(--font-sans); }
 .checkout-signin-card > p { margin: 0 0 18px; line-height: 1.65; }

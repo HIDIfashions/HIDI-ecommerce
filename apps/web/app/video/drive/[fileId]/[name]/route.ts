@@ -4,11 +4,27 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const DRIVE_CHUNK_BYTES = 2 * 1024 * 1024;
+const driveTotalCache = new Map<string, { total: number; expiresAt: number }>();
 
 function mimeForFilename(name: string) {
   if (/\.webm$/i.test(name)) return "video/webm";
   if (/\.mov$/i.test(name)) return "video/quicktime";
   return "video/mp4";
+}
+
+function boundRangeHeader(range: string | null, fileId: string): string | null {
+  if (!range) return null;
+  const openEnded = /^bytes=(\d+)-$/i.exec(range.trim());
+  if (!openEnded) return range;
+  const start = Number(openEnded[1]);
+  if (!Number.isSafeInteger(start) || start < 0) return range;
+  const cached = driveTotalCache.get(fileId);
+  const total = cached && cached.expiresAt > Date.now() ? cached.total : undefined;
+  if (total !== undefined && start >= total) return range;
+  const maxEnd = start + DRIVE_CHUNK_BYTES - 1;
+  const end = total !== undefined ? Math.min(total - 1, maxEnd) : maxEnd;
+  return `bytes=${start}-${end}`;
 }
 
 async function proxyDriveVideo(
@@ -23,7 +39,7 @@ async function proxyDriveVideo(
 
   const upstreamUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`;
   const reqHeaders = new Headers({ "User-Agent": "Mozilla/5.0" });
-  const range = request.headers.get("range");
+  const range = boundRangeHeader(request.headers.get("range"), fileId);
   if (range) reqHeaders.set("Range", range);
 
   try {
@@ -56,7 +72,17 @@ async function proxyDriveVideo(
     const contentLength = upstream.headers.get("content-length");
     if (contentLength) headers.set("Content-Length", contentLength);
     const contentRange = upstream.headers.get("content-range");
-    if (contentRange) headers.set("Content-Range", contentRange);
+    if (contentRange) {
+      headers.set("Content-Range", contentRange);
+      const totalMatch = /\/(\d+)$/.exec(contentRange.trim());
+      if (totalMatch) {
+        const total = Number(totalMatch[1]);
+        if (Number.isSafeInteger(total) && total > 0) {
+          if (driveTotalCache.size > 200) driveTotalCache.clear();
+          driveTotalCache.set(fileId, { total, expiresAt: Date.now() + 10 * 60_000 });
+        }
+      }
+    }
 
     return new Response(method === "HEAD" ? null : upstream.body, {
       status: upstream.status === 206 ? 206 : 200,

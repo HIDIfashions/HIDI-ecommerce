@@ -1,5 +1,5 @@
 export const CUSTOMER_REVIEWS_CSS =
-  '.hidi-home-reviews{padding:clamp(34px,4.2vw,64px) clamp(14px,2.8vw,48px);background:#faf6ef;color:#591d20;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
+  '.hidi-home-reviews{padding:clamp(34px,4.2vw,64px) clamp(14px,2.8vw,48px);background:#fbf6f2;color:#591d20;border-top:1px solid #eadfce;border-bottom:1px solid #eadfce;box-sizing:border-box}' +
   '.hidi-home-reviews__wrap{max-width:1760px;width:100%;margin:0 auto}' +
   '.hidi-home-reviews__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 clamp(22px,2.8vw,34px)}' +
   '.hidi-home-reviews__eyebrow{margin:0 0 6px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);font-size:clamp(10px,.78vw,12px);font-weight:700;letter-spacing:.18em;color:#7c5324;text-transform:uppercase}' +
