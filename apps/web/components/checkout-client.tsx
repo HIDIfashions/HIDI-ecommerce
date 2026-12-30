@@ -392,12 +392,12 @@ export function CheckoutClient() {
   const silverPercent = Math.min(100, Math.round((Math.max(0, cart.subtotalPaise) / 1_500_000) * 100));
   const coinMilestones = [...SILVER_COIN_TIERS].reverse();
   const silverGiftCopy = silverCoinGift && silverProgress.nextTier
-    ? `${silverCoinGift.label} included automatically. Add ${formatWalletPaise(silverProgress.remainingPaise)} more to upgrade to ${silverProgress.nextTier.label}.`
+    ? <>{silverCoinGift.label} included automatically. Add <strong>{formatWalletPaise(silverProgress.remainingPaise)}</strong> more to upgrade to {silverProgress.nextTier.label}.</>
     : silverCoinGift
-      ? `Top tier unlocked — your ${silverCoinGift.label} ships automatically at ₹0.`
+      ? <>Top tier unlocked — your {silverCoinGift.label} ships automatically at <strong>₹0</strong>.</>
       : silverProgress.nextTier
-        ? `Add ${formatWalletPaise(silverProgress.remainingPaise)} more to unlock a free ${silverProgress.nextTier.label} (₹5k → 2g, ₹10k → 5g, ₹15k → 10g).`
-        : "";
+        ? <>Add <strong>{formatWalletPaise(silverProgress.remainingPaise)}</strong> more to unlock a free {silverProgress.nextTier.label} (<strong>₹5k</strong> → 2g, <strong>₹10k</strong> → 5g, <strong>₹15k</strong> → 10g).</>
+        : null;
 
   return <>
     <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
@@ -440,8 +440,8 @@ export function CheckoutClient() {
         <div className="checkout-mobile-shipping-row"><span>Shipping</span><strong>{shippingLabel}</strong></div>
         <div className="checkout-shipping-tier-note is-mobile" role="status">
           {freeShippingRemaining === 0
-            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
-            : <span>{`Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}</span>}
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above <strong>₹3,000</strong>)!</span></>
+            : <span>Free delivery above <strong>₹3,000</strong> · Add <strong>{formatWalletPaise(freeShippingRemaining)}</strong> more for Free Delivery</span>}
         </div>
         {silverCoinGift && <div className="checkout-mobile-shipping-row silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}
         <div className="checkout-mobile-total-row"><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div>
@@ -466,7 +466,7 @@ export function CheckoutClient() {
                 return (
                   <div key={tier.code} role="listitem" className={`silver-coin-tier ${unlockedTier ? "is-unlocked" : ""} ${currentTier ? "is-current" : ""}`}>
                     <strong>{unlockedTier ? "✓ " : ""}{tier.grams}g Coin</strong>
-                    <span>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</span>
+                    <span><strong>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</strong></span>
                   </div>
                 );
               })}
@@ -745,8 +745,8 @@ export function CheckoutClient() {
         <div className={walletStyles.summaryRows} aria-live="polite"><div><span>Subtotal</span><strong>{formatWalletPaise(prepared?.subtotalPaise ?? cart.subtotalPaise)}</strong></div><div><span>Shipping</span><strong>{shippingLabel}</strong></div>{silverCoinGift && <div className="silver-coin-gift-row"><span>Silver coin gift</span><strong>{silverCoinGift.label} · ₹0</strong></div>}{walletEnabled && <div><span>HIDI rewards{prepared ? " applied" : " selected"}</span><strong>−{formatWalletPaise(applied)}</strong></div>}<div className={walletStyles.payable}><span>Amount to pay</span><strong>{formatWalletPaise(payable)}</strong></div></div>
         <div className="checkout-shipping-tier-note" role="status">
           {freeShippingRemaining === 0
-            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
-            : <span>{`Free delivery above ₹3,000 · Add ${formatWalletPaise(freeShippingRemaining)} more for Free Delivery`}</span>}
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above <strong>₹3,000</strong>)!</span></>
+            : <span>Free delivery above <strong>₹3,000</strong> · Add <strong>{formatWalletPaise(freeShippingRemaining)}</strong> more for Free Delivery</span>}
         </div>
         {!prepared && (silverCoinGift || silverProgress.nextTier) && (
           <div className={`checkout-silver-meter ${silverCoinGift ? "is-celebrating" : ""}`}>
@@ -769,7 +769,7 @@ export function CheckoutClient() {
                 return (
                   <div key={tier.code} role="listitem" className={`silver-coin-tier ${unlockedTier ? "is-unlocked" : ""} ${currentTier ? "is-current" : ""}`}>
                     <strong>{unlockedTier ? "✓ " : ""}{tier.grams}g Coin</strong>
-                    <span>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</span>
+                    <span><strong>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</strong></span>
                   </div>
                 );
               })}

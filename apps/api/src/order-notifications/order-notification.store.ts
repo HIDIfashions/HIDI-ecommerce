@@ -10,6 +10,7 @@ export type NotificationJob = {
 export class OrderNotificationStore {
   constructor(private readonly prisma: PrismaService) {}
   async enqueue(channel: NotificationChannel, startAt: Date) {
+    if (channel === "WHATSAPP") return;
     // Only committed confirmation events backed by captured payment. The unique index
     // and serializable range lock also cover callback/webhook and replica races.
     await this.prisma.$transaction(async tx => {

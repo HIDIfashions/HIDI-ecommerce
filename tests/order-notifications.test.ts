@@ -141,13 +141,15 @@ test("queue discovers only committed confirmation audit events with captured pay
   assert.ok(params.some(p => p instanceof Date));
 });
 
-test("WhatsApp remains separate from email and requires recorded opt-in", async () => {
+test("WhatsApp notifications stay disabled even when ORDER_WHATSAPP_ENABLED is true", async () => {
   process.env.ORDER_WHATSAPP_ENABLED = "true";
+  assert.equal(notificationConfig().channels.includes("WHATSAPP"), false);
   const f = fixture(); f.job.channel = "WHATSAPP";
   await f.service.runOnce(); assert.equal(f.sends, 0);
-  assert.equal(f.states[0][1], "WHATSAPP_CONSENT_NOT_PRESENT");
+  assert.equal(f.states[0][0], "SKIPPED");
+  assert.equal(f.states[0][1], "WHATSAPP_NOTIFICATIONS_DISABLED");
 });
-test("WhatsApp consent must be verified, current and match the order recipient", async () => {
+test("WhatsApp consent store check still enforces verified current consent and order recipient", async () => {
   const consent = { whatsappOptIn: true, verifiedPhone: "+919876543210", phoneVerifiedAt: new Date(), consentVersion: "hidi-retention-v1" };
   for (const [profile, expected] of [
     [consent, true], [{ ...consent, verifiedPhone: "+919999999999" }, false],
@@ -161,13 +163,19 @@ test("WhatsApp consent must be verified, current and match the order recipient",
 test("admin readiness reports an absent additive table without querying it", async () => {
   const f = fixture(); const status = await f.service.status();
   assert.equal(status.schemaReady, false); assert.deepEqual(status.counts, []);
+  assert.equal(status.providerCredentials.whatsapp, false);
 });
-test("a queued WhatsApp retry cannot send to a previous phone number", async () => {
+test("WhatsApp enqueue skips queueing and claims never send outbound WhatsApp order notifications", async () => {
   process.env.ORDER_WHATSAPP_ENABLED = "true";
   process.env.MSG91_AUTHKEY = "test-key";
-  const payload = JSON.stringify({ provider: "MSG91", body: { payload: { template: { to_and_components: [{ to: ["919999999999"] }] } } } });
+  let txCalled = false;
+  const db: any = { $transaction: async () => { txCalled = true; } };
+  await new OrderNotificationStore(db).enqueue("WHATSAPP", new Date("2026-10-10T09:00:00Z"));
+  assert.equal(txCalled, false);
+  const payload = JSON.stringify({ provider: "MSG91", body: { payload: { template: { to_and_components: [{ to: ["919876543210"] }] } } } });
   const f = fixture({ payload, order: { ...order, whatsappOptIn: true } });
   f.job.channel = "WHATSAPP";
   await f.service.runOnce();
-  assert.equal(f.sends, 0); assert.equal(f.states[0][1], "WHATSAPP_RECIPIENT_CHANGED");
+  assert.equal(f.sends, 0); assert.equal(f.states[0][0], "SKIPPED");
+  assert.equal(f.states[0][1], "WHATSAPP_NOTIFICATIONS_DISABLED");
 });
