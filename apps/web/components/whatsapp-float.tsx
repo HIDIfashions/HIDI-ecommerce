@@ -11,7 +11,7 @@ export function WhatsAppFloat() {
     return null;
   }
   const phone = configuredWhatsAppNumber() ?? FALLBACK_WHATSAPP_NUMBER;
-  const href = `https://wa.me/${phone}?text=${encodeURIComponent("Hi HIDI, I would like help choosing a style.")}`;
+  const href = `https://wa.me/${phone}?text=${encodeURIComponent("Hi, I would like to order from hidi")}`;
 
   return (
     <a

@@ -5,8 +5,14 @@ function FacebookIcon({ size = 18 }: { size?: number }) { return <svg width={siz
 function XIcon({ size = 18 }: { size?: number }) { return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.244 2H21l-6.52 7.45L22 22h-5.89l-4.61-6.03L6.22 22H3.46l6.75-7.72L3 2h6.04l4.17 5.52L18.244 2Zm-1.03 18h1.53L8.2 3.9H6.56L17.214 20Z" /></svg>; }
 function YouTubeIcon({ size = 19 }: { size?: number }) { return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.58 7.19a2.9 2.9 0 0 0-2.04-2.05C17.74 4.65 12 4.65 12 4.65s-5.74 0-7.54.49A2.9 2.9 0 0 0 2.42 7.2 30.1 30.1 0 0 0 1.93 12a30.1 30.1 0 0 0 .49 4.81 2.9 2.9 0 0 0 2.04 2.05c1.8.49 7.54.49 7.54.49s5.74 0 7.54-.49a2.9 2.9 0 0 0 2.04-2.05 30.1 30.1 0 0 0 .49-4.81 30.1 30.1 0 0 0-.49-4.81ZM9.95 15.15V8.85L15.4 12l-5.45 3.15Z" /></svg>; }
 function SocialLink({ href, label, children }: { href?: string; label: string; children: React.ReactNode; }) { if (!href) return null; return <a className="social-link" href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}>{children}</a>; }
+const DEFAULT_SOCIALS = {
+  instagram: "https://www.instagram.com/hidiindia/",
+  facebook: "https://www.facebook.com/profile.php?id=61596030657977",
+  x: "https://x.com/Hidiindia",
+  youtube: "https://www.youtube.com/@HIDI-HigherDimension",
+} as const;
 export function Footer() {
-  const instagram = process.env.NEXT_PUBLIC_HIDI_INSTAGRAM_URL, facebook = process.env.NEXT_PUBLIC_HIDI_FACEBOOK_URL, x = process.env.NEXT_PUBLIC_HIDI_X_URL, youtube = process.env.NEXT_PUBLIC_HIDI_YOUTUBE_URL;
+  const instagram = process.env.NEXT_PUBLIC_HIDI_INSTAGRAM_URL || DEFAULT_SOCIALS.instagram, facebook = process.env.NEXT_PUBLIC_HIDI_FACEBOOK_URL || DEFAULT_SOCIALS.facebook, x = process.env.NEXT_PUBLIC_HIDI_X_URL || DEFAULT_SOCIALS.x, youtube = process.env.NEXT_PUBLIC_HIDI_YOUTUBE_URL || DEFAULT_SOCIALS.youtube;
   return <footer className="footer"><div className="footer-main"><div className="footer-grid container">
     <div className="footer-brand"><a className="footer-logo" href="/" aria-label="HIDI India home"><img src="/brand/hidi-logo-header-compact.png?v=20261224d" alt="HIDI India — Wear the Feeling" /></a></div>
     <div><h3>Shop</h3><Link prefetch={false} href="/collections/casual-wear">Daily Dose</Link><Link prefetch={false} href="/collections/twin-tales">Twin Tales</Link><Link prefetch={false} href="/collections/ananyas-pick">Ananya’s Closet</Link><Link prefetch={false} href="/collections/occasional-wear">Pretty Little Plans</Link><Link prefetch={false} href="/collections/work-wear">Chill Vibes</Link></div>
