@@ -574,8 +574,11 @@ export function patchHeroMediaServer(source) {
     code = code.replace(handlerReturnAnchor, wrapperCode);
   }
   const innerCallAnchor = "    return handleHeroMediaInner(request, response, pathname);";
+  code = code.replace(/\/\* HIDI_VIDEO_RANGE_HOOK_START \*\/[\s\S]*?\/\* HIDI_VIDEO_RANGE_HOOK_END \*\/\n?/g, "");
+  code = code.replace(/\n[ \t]*const hidiHeroVideoRangeCap = \/\\\.\(\?:mp4\|webm\|mov\)\$\/i\.test\(pathname\);[\s\S]*?return handleHeroMediaInner\(reqForVideo, response, pathname\);\n[ \t]*\}\n(?=[ \t]*return handleHeroMediaInner\(request, response, pathname\);)/g, "\n");
   if (!code.includes("hidiHeroVideoRangeCap") && code.includes(innerCallAnchor)) {
     const videoRangeHook =
+      "/* HIDI_VIDEO_RANGE_HOOK_START */\n" +
       "    const hidiHeroVideoRangeCap = /\\.(?:mp4|webm|mov)$/i.test(pathname);\n" +
       "    if (hidiHeroVideoRangeCap && request.method === \"GET\") {\n" +
       "      try {\n" +
@@ -638,7 +641,8 @@ export function patchHeroMediaServer(source) {
       "        ? Object.create(request, { headers: { value: { ...request.headers, range: \"bytes=\" + openMatch[1] + \"-\" + (Number(openMatch[1]) + (Number(openMatch[1]) === 0 ? 6291455 : 25165823)) } } })\n" +
       "        : request;\n" +
       "      return handleHeroMediaInner(reqForVideo, response, pathname);\n" +
-      "    }\n";
+      "    }\n" +
+      "/* HIDI_VIDEO_RANGE_HOOK_END */\n";
     code = code.replace(innerCallAnchor, () => videoRangeHook + innerCallAnchor);
   }
   const publicMobileBlock =
