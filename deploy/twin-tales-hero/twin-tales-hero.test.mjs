@@ -100,6 +100,8 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /vid\.preload="auto"/);
   assert.match(html, /entry\.isIntersecting/);
   assert.match(html, /startVideo\(vid\)/);
+  assert.match(html, /HIDI Facebook":"https:\/\/www\.facebook\.com\/profile\.php\?id=61596030657977/);
+  assert.match(html, /HIDI Youtube":"https:\/\/www\.youtube\.com\/@HIDI-HigherDimension/);
   assert.match(html, /\/brand\/hidi-logo-header-compact\.png\?v=20261224d/);
   assert.match(html, /\/brand\/hidi-icon-32\.png\?v=20261224d/);
   assert.match(html, /data-hidi-bag-badge-script="true"/);
