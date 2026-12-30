@@ -35,10 +35,13 @@ export const OFFER_POPUP_CSS =
   '.hidi-offer-modal__crown{position:absolute;top:-24px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:2;filter:drop-shadow(0 4px 10px rgba(45,10,12,.22))}' +
   '.hidi-offer-modal__close{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;border:1px solid rgba(89,29,32,.18);background:rgba(255,255,255,.86);color:#591d20;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}' +
   '.hidi-offer-modal__close:hover{background:#591d20;color:#fbf6f2}' +
-  '.hidi-offer-modal__top{padding:22px 18px 10px;text-align:center}' +
-  '.hidi-offer-modal__clock{display:inline-flex;align-items:center;justify-content:center;gap:6px}' +
+  '.hidi-offer-modal__top{padding:24px 18px 10px;text-align:center}' +
+  '.hidi-offer-modal__eyebrow{margin:0 0 7px;font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#6c2024}' +
+  '.hidi-offer-modal__clock{display:inline-flex;align-items:flex-start;justify-content:center;gap:6px}' +
+  '.hidi-offer-modal__unit{display:flex;flex-direction:column;align-items:center;gap:3px}' +
   '.hidi-offer-modal__tile{min-width:34px;height:34px;padding:0 6px;border-radius:7px;background:linear-gradient(180deg,#762529 0%,#591d20 100%);color:#fbf6f2;font-size:19px;font-weight:700;line-height:34px;font-variant-numeric:tabular-nums;box-shadow:0 3px 8px rgba(89,29,32,.22)}' +
-  '.hidi-offer-modal__colon{font-size:18px;font-weight:700;color:#591d20;line-height:1}' +
+  '.hidi-offer-modal__unitLabel{font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7d4d50;line-height:1}' +
+  '.hidi-offer-modal__colon{font-size:18px;font-weight:700;color:#591d20;line-height:34px}' +
   '.hidi-offer-modal__list{position:relative;display:grid;gap:10px;margin:0;padding:8px 14px 88px;list-style:none;overflow-y:auto;max-height:min(380px,54dvh);scrollbar-width:thin}' +
   '.hidi-offer-modal__coupon{position:relative;padding:15px 16px;border-radius:12px;background:#fdf4f0;border:1px solid rgba(89,29,32,.1);color:#591d20}' +
   '.hidi-offer-modal__cHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}' +
@@ -93,12 +96,13 @@ export const OFFER_POPUP_SCRIPT =
   '\'<div class="hidi-offer-modal__card">\'+' +
   JSON.stringify(GIFT_CROWN_SVG) + '+' +
   '\'<button type="button" class="hidi-offer-modal__close" aria-label="Close offers popup">&times;</button>\'+' +
-  '\'<div class="hidi-offer-modal__top" id="hidi-offer-popup-title" aria-label="Limited time offers">\'+' +
+  '\'<div class="hidi-offer-modal__top" id="hidi-offer-popup-title">\'+' +
+  '\'<p class="hidi-offer-modal__eyebrow">LIMITED-TIME OFFERS &middot; ENDS IN</p>\'+' +
   '\'<div class="hidi-offer-modal__clock" aria-live="off">\'+' +
-  '\'<span class="hidi-offer-modal__tile" data-t="0">\'+t0[0]+\'</span><span class="hidi-offer-modal__colon">:</span>\'+' +
-  '\'<span class="hidi-offer-modal__tile" data-t="1">\'+t0[1]+\'</span><span class="hidi-offer-modal__colon">:</span>\'+' +
-  '\'<span class="hidi-offer-modal__tile" data-t="2">\'+t0[2]+\'</span><span class="hidi-offer-modal__colon">:</span>\'+' +
-  '\'<span class="hidi-offer-modal__tile" data-t="3">\'+t0[3]+\'</span>\'+' +
+  '\'<div class="hidi-offer-modal__unit"><span class="hidi-offer-modal__tile" data-t="0">\'+t0[0]+\'</span><span class="hidi-offer-modal__unitLabel">HRS</span></div><span class="hidi-offer-modal__colon">:</span>\'+' +
+  '\'<div class="hidi-offer-modal__unit"><span class="hidi-offer-modal__tile" data-t="1">\'+t0[1]+\'</span><span class="hidi-offer-modal__unitLabel">MIN</span></div><span class="hidi-offer-modal__colon">:</span>\'+' +
+  '\'<div class="hidi-offer-modal__unit"><span class="hidi-offer-modal__tile" data-t="2">\'+t0[2]+\'</span><span class="hidi-offer-modal__unitLabel">SEC</span></div><span class="hidi-offer-modal__colon">:</span>\'+' +
+  '\'<div class="hidi-offer-modal__unit"><span class="hidi-offer-modal__tile" data-t="3">\'+t0[3]+\'</span><span class="hidi-offer-modal__unitLabel">MS</span></div>\'+' +
   '\'</div></div>\'+' +
   '\'<ul class="hidi-offer-modal__list">\'+' +
   '\'<li class="hidi-offer-modal__coupon"><div class="hidi-offer-modal__cHead"><div><div class="hidi-offer-modal__big">&#8377;250 <small>off</small></div><p class="hidi-offer-modal__sub">Orders Over &#8377;1,499</p></div><div class="hidi-offer-modal__meta">\'+' + JSON.stringify(STAMP_SVG) + '+\'<span class="hidi-offer-modal__badge">First order</span></div></div><ul class="hidi-offer-modal__bullets"><li>Use code WELCOME250 at checkout</li><li>Prepaid &amp; COD eligible</li></ul></li>\'+' +
