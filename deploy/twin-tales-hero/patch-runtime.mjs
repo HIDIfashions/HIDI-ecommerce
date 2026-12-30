@@ -366,7 +366,9 @@ export const BAG_BADGE_SCRIPT =
   'let wBadge=link.querySelector("[data-hidi-home-wishlist-count=\\"true\\"]");' +
   'if(wCount>0){if(!wBadge){wBadge=document.createElement("span");wBadge.className="hidi-home-count";wBadge.dataset.hidiHomeWishlistCount="true";wBadge.setAttribute("aria-hidden","true");link.appendChild(wBadge);}const txt=String(wCount);if(wBadge.textContent!==txt)wBadge.textContent=txt;}' +
   'else if(wBadge){wBadge.remove();}});};' +
-  'const render=()=>{wCount=readWishlist();ensureWishlist();document.querySelectorAll(\'button[aria-label^="Shopping bag"]\').forEach(btn=>{' +
+  'const SOCIAL_HREFS={"HIDI Instagram":"https://www.instagram.com/hidiindia/","HIDI Facebook":"https://www.facebook.com/profile.php?id=61596030657977","HIDI X":"https://x.com/Hidiindia","HIDI Youtube":"https://www.youtube.com/@HIDI-HigherDimension","HIDI YouTube":"https://www.youtube.com/@HIDI-HigherDimension"};' +
+  'const syncSocials=()=>{document.querySelectorAll(\'footer [aria-label="HIDI social channels"] .social-link\').forEach(el=>{const lbl=el.getAttribute("aria-label")||"";const href=SOCIAL_HREFS[lbl];if(!href)return;if(el.tagName==="A"){if(el.getAttribute("href")!==href)el.setAttribute("href",href);return;}const a=document.createElement("a");a.className="social-link";a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label",lbl);a.title=lbl.replace(/^HIDI\\s+/,"HIDI on ");a.innerHTML=el.innerHTML;el.replaceWith(a);});};' +
+  'const render=()=>{syncSocials();wCount=readWishlist();ensureWishlist();document.querySelectorAll(\'button[aria-label^="Shopping bag"]\').forEach(btn=>{' +
   'btn.dataset.hidiBagHost="true";' +
   'const nextLabel=count>0?`Shopping bag with ${count} item${count===1?"":"s"}`:"Shopping bag";' +
   'if(btn.getAttribute("aria-label")!==nextLabel)btn.setAttribute("aria-label",nextLabel);' +
