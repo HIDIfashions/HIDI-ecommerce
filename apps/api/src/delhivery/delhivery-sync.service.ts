@@ -4,7 +4,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { appendOrderAudit } from "../audit/order-audit.js";
 import { DelhiveryService } from "./delhivery.service.js";
-import { deliveryEvidence, type DeliveryEvidence } from "./tracking-evidence.js";
+import { deliveryEvidence, outForDeliveryEvidence, type DeliveryEvidence } from "./tracking-evidence.js";
 
 export const TRACKING_INTERVAL_HOURS = 6;
 export const COD_AMOUNT_TOLERANCE_PAISE = 100;
@@ -83,7 +83,26 @@ export class DelhiverySyncService implements OnModuleInit, OnModuleDestroy {
           const tracking = await this.delhivery.track(candidate.awb);
           result.checked++;
           const evidence = deliveryEvidence(tracking.raw, candidate.awb);
-          if (!evidence || this.stopped || !this.enabled()) continue;
+          if (!evidence) {
+            const ofd = outForDeliveryEvidence(tracking.raw, candidate.awb);
+            if (ofd && !this.stopped && this.enabled()) {
+              await appendOrderAudit(this.prisma, {
+                orderId: candidate.orderId,
+                eventType: "ORDER_OUT_FOR_DELIVERY",
+                actorType: "PROVIDER",
+                actorId: "DELHIVERY",
+                entityType: "ORDER",
+                entityId: candidate.orderId,
+                fromStatus: "SHIPPED",
+                toStatus: "OUT_FOR_DELIVERY",
+                eventKey: `order:${candidate.orderId}:status:OUT_FOR_DELIVERY`,
+                source: "DELHIVERY_TRACKING_SYNC",
+                metadata: { shipmentId: candidate.id, awb: ofd.awb, location: ofd.location, statusDateTime: ofd.statusDateTime },
+              }).catch(() => null);
+            }
+            continue;
+          }
+          if (this.stopped || !this.enabled()) continue;
           const delivery = await this.applyDelivery(candidate, evidence);
           if (!delivery.eligible) continue;
           if (delivery.changed) result.delivered++;

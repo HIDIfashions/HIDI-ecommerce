@@ -1,8 +1,9 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { NOTIFIABLE_STATES, recipient, type NotificationChannel } from "./order-message.js";
 import { OrderNotificationStore, type NotificationJob } from "./order-notification.store.js";
 import { OrderNotificationSender, type PreparedNotification } from "./order-notification.sender.js";
+import { OrderTrackingNotificationService, trackingNotificationConfig } from "./order-tracking-notification.service.js";
 export function notificationConfig() {
   const enabled = process.env.ORDER_NOTIFICATIONS_ENABLED === "true";
   const value = process.env.ORDER_NOTIFICATIONS_START_AT || "";
@@ -25,9 +26,13 @@ export class OrderNotificationService implements OnModuleInit, OnModuleDestroy {
   private running = false;
   private stopped = false;
   private timer?: ReturnType<typeof setInterval>;
-  constructor(private readonly store: OrderNotificationStore, private readonly sender: OrderNotificationSender) {}
+  constructor(
+    private readonly store: OrderNotificationStore,
+    private readonly sender: OrderNotificationSender,
+    @Optional() private readonly tracking?: OrderTrackingNotificationService,
+  ) {}
   onModuleInit() {
-    if (!notificationConfig().enabled) return;
+    if (!notificationConfig().enabled && !trackingNotificationConfig().enabled) return;
     this.timer = setInterval(() => void this.runOnce().catch(() => {
       this.logger.warn("Order notification worker paused after a database error; payment processing is unaffected");
     }), 10000);
@@ -36,26 +41,34 @@ export class OrderNotificationService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { this.stopped = true; if (this.timer) clearInterval(this.timer); }
   async runOnce() {
     const config = notificationConfig();
-    if (!config.enabled || !config.startAt || this.running || this.stopped) return { skipped: true };
+    const trackingEnabled = trackingNotificationConfig().enabled;
+    if ((!config.enabled || !config.startAt) && !trackingEnabled) return { skipped: true };
+    if (this.running || this.stopped) return { skipped: true };
     this.running = true;
     let processed = 0;
     try {
-      for (const channel of config.channels) {
-        const cutoff = channel === "SMS" && config.smsStartAt && config.smsStartAt > config.startAt
-          ? config.smsStartAt : config.startAt;
-        await this.store.enqueue(channel, cutoff);
-      }
-      await this.store.recover();
-      for (let i = 0; i < 5 && !this.stopped; i++) {
-        const job = await this.store.claim(randomUUID());
-        if (!job) break;
-        // A paused channel must not submit even if its old queue has pending rows.
-        if (!config.channels.includes(job.channel)) {
-          await this.store.finish(job, "WAITING_CONFIG", "CHANNEL_DISABLED", null, 300); continue;
+      if (config.enabled && config.startAt) {
+        for (const channel of config.channels) {
+          const cutoff = channel === "SMS" && config.smsStartAt && config.smsStartAt > config.startAt
+            ? config.smsStartAt : config.startAt;
+          await this.store.enqueue(channel, cutoff);
         }
-        await this.process(job); processed++;
+        await this.store.recover();
+        for (let i = 0; i < 5 && !this.stopped; i++) {
+          const job = await this.store.claim(randomUUID());
+          if (!job) break;
+          // A paused channel must not submit even if its old queue has pending rows.
+          if (!config.channels.includes(job.channel)) {
+            await this.store.finish(job, "WAITING_CONFIG", "CHANNEL_DISABLED", null, 300); continue;
+          }
+          await this.process(job); processed++;
+        }
       }
-      return { processed };
+      if (trackingEnabled && this.tracking && !this.stopped) {
+        const trackingResult = await this.tracking.runOnce();
+        processed += trackingResult.processed ?? 0;
+      }
+      return config.enabled && config.startAt ? { processed } : { skipped: true, trackingProcessed: processed };
     } finally { this.running = false; }
   }
   private async process(job: NotificationJob) {
@@ -109,6 +122,7 @@ export class OrderNotificationService implements OnModuleInit, OnModuleDestroy {
     return { enabled: config.enabled, schemaReady, startAt: config.startAt?.toISOString() ?? null,
       smsStartAt: config.smsStartAt?.toISOString() ?? null, channels: config.channels,
       providerCredentials: { email: this.sender.configured("RESEND"), whatsapp: this.sender.configured("MSG91"), sms: this.sender.configured("MSG91_SMS") },
-      counts: schemaReady ? await this.store.summary() : [] };
+      counts: schemaReady ? await this.store.summary() : [],
+      tracking: this.tracking ? this.tracking.status() : null };
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { MapPin, RefreshCw } from "lucide-react";
 import { OrderLiveTrackingView } from "@/components/account/order-live-tracking";
 import { trackGuestOrder, type OrderTrackingPayload } from "@/lib/account-data";
@@ -20,6 +20,13 @@ export function TrackOrderClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<OrderTrackingPayload | null>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("order")?.trim();
+    if (param) {
+      setOrderNumber((current) => current || param.slice(0, 64));
+    }
+  }, []);
 
   async function lookup(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();

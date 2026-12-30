@@ -34,3 +34,30 @@ export function deliveryEvidence(raw: unknown, expectedAwb: string, now = new Da
   return { awb: expectedAwb.trim(), deliveredAt, orderType: shipment.OrderType,
     codAmountPaise: rupeesToPaise(shipment.CODAmount) };
 }
+
+export type OutForDeliveryEvidence = {
+  awb: string;
+  location: string | null;
+  statusDateTime: string | null;
+};
+
+export function outForDeliveryEvidence(raw: unknown, expectedAwb: string): OutForDeliveryEvidence | null {
+  const entries = (raw as any)?.ShipmentData;
+  if (!Array.isArray(entries)) return null;
+  const matches = entries.map(entry => entry?.Shipment)
+    .filter(shipment => String(shipment?.AWB ?? "").trim() === expectedAwb.trim());
+  if (matches.length !== 1) return null;
+  const shipment = matches[0];
+  if (shipment.ReverseInTransit === true) return null;
+  const status = String(shipment.Status?.Status ?? "").trim();
+  const statusType = String(shipment.Status?.StatusType ?? "").trim().toUpperCase();
+  if (/rto|dto|return|cancel|undelivered|delivered$/i.test(status) && !/out\s+for\s+delivery/i.test(status)) {
+    return null;
+  }
+  if (statusType === "RT" || statusType === "RTO" || statusType === "DTO" || statusType === "DL") return null;
+  const isOfd = statusType === "OF" || statusType === "OFD" || /\bout\s+for\s+delivery\b/i.test(status);
+  if (!isOfd) return null;
+  const location = typeof shipment.Status?.StatusLocation === "string" ? shipment.Status.StatusLocation.trim() || null : null;
+  const statusDateTime = typeof shipment.Status?.StatusDateTime === "string" ? shipment.Status.StatusDateTime.trim() || null : null;
+  return { awb: expectedAwb.trim(), location, statusDateTime };
+}
