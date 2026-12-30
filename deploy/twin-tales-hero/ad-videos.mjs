@@ -60,11 +60,71 @@ function cleanAdVideoText(value, fallback, limit) {
   const trimmed = value.replace(/[\\u0000-\\u001f]/g, " ").trim();
   return trimmed && trimmed.length <= limit ? trimmed : fallback;
 }
+function isDisallowedAdHost(hostname) {
+  const h = String(hostname || "").trim().toLowerCase();
+  return !h || h === "localhost" || h === "0.0.0.0" || h === "::1" || h.endsWith(".local") || h.endsWith(".internal")
+    || /^127\\./.test(h) || /^10\\./.test(h) || /^192\\.168\\./.test(h) || /^169\\.254\\./.test(h) || /^172\\.(1[6-9]|2\\d|3[01])\\./.test(h);
+}
 function safeAdVideoUrl(value, fallback) {
   if (typeof value !== "string") return fallback;
-  const normalized = canonicalMediaUrl(value.trim());
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500 || /[\\u0000-\\u0020"'<>]/.test(trimmed)) return fallback;
+  if (/^https:\\/\\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || isDisallowedAdHost(parsed.hostname)) return fallback;
+      return parsed.toString();
+    } catch {
+      return fallback;
+    }
+  }
+  const normalized = canonicalMediaUrl(trimmed);
   if (!normalized || normalized.length > 500 || normalized.startsWith("//") || !normalized.startsWith("/")) return fallback;
   return /[\\u0000-\\u0020"'<>]/.test(normalized) ? fallback : normalized;
+}
+async function resolveAdVideoImportUrl(rawUrl) {
+  const trimmed = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  if (!trimmed) throw new Error("Paste a Google Drive link or public https:// video/image URL.");
+  if (trimmed.startsWith("/video/drive/") || trimmed.startsWith("/api/hidi/") || trimmed.startsWith("/brand/") || trimmed.startsWith("/media/")) {
+    const safeLocal = safeAdVideoUrl(trimmed, "");
+    if (!safeLocal) throw new Error("Enter a valid local media path.");
+    return { url: safeLocal, label: "Media path" };
+  }
+  let parsed;
+  try { parsed = new URL(trimmed); } catch { throw new Error("Enter a valid Google Drive link or https:// URL."); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || isDisallowedAdHost(parsed.hostname)) {
+    throw new Error("Enter a valid public https:// URL or Google Drive link.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === "drive.google.com") {
+    const folderMatch = /\\/drive\\/(?:u\\/\\d+\\/)?folders\\/([A-Za-z0-9_-]{10,})/.exec(parsed.pathname);
+    if (folderMatch) {
+      const folderId = folderMatch[1];
+      const pageRes = await fetch("https://drive.google.com/drive/folders/" + folderId, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!pageRes.ok) throw new Error("Unable to read Google Drive folder (HTTP " + pageRes.status + "). Ensure sharing is 'Anyone with the link'.");
+      const html = await pageRes.text();
+      const dec = html
+        .replace(/\\\\x([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+        .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+      const escFolder = folderId.replace(/[.*+?^\${}()|[\\]\\\\]/g, (ch) => "\\\\" + ch);
+      const match = new RegExp('\\\\["([A-Za-z0-9_-]{25,45})"\\\\s*,\\\\s*\\\\["' + escFolder + '"\\\\]\\\\s*,\\\\s*"([^"]+)"\\\\s*,\\\\s*"((?:video|image)\\\\/[^"]+)"').exec(dec);
+      if (!match) throw new Error("No shared video or image file was found in that Google Drive folder. Share as 'Anyone with the link' or paste the file link.");
+      const safeName = match[2].replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 60) || "reel.mp4";
+      return { url: "/video/drive/" + match[1] + "/" + safeName, label: "Drive: " + safeName };
+    }
+    const fileMatch = /\\/file\\/d\\/([A-Za-z0-9_-]{10,})/.exec(parsed.pathname);
+    const idParam = parsed.searchParams.get("id");
+    const fileId = fileMatch?.[1] || (idParam && /^[A-Za-z0-9_-]{10,}$/.test(idParam) ? idParam : "");
+    if (fileId) {
+      return { url: "/video/drive/" + fileId + "/reel.mp4", label: "Google Drive video" };
+    }
+  }
+  const safeHttps = safeAdVideoUrl(parsed.toString(), "");
+  if (!safeHttps) throw new Error("Enter a valid https:// video or image URL.");
+  return { url: safeHttps, label: "Link media" };
 }
 function resolveAdPosterUrl(rawPoster, videoUrl, def) {
   if (videoUrl === def.videoUrl && def.posterUrl) return def.posterUrl;
@@ -136,6 +196,17 @@ export const AD_VIDEOS_SERVER_HANDLERS = `
         sendJson(response, 200, { current: publicAdVideos(current), previous: previous ? publicAdVideos(previous) : null });
         return true;
       }
+      if (pathname === "/api/hidi/landing-media-ad-videos-import") {
+        if (request.method !== "POST") { response.setHeader("Allow", "POST"); sendJson(response, 405, { message: "Method not allowed" }); return true; }
+        try {
+          const body = await readJsonBody(request);
+          const imported = await resolveAdVideoImportUrl(body?.sourceUrl);
+          sendJson(response, 200, imported);
+        } catch (error) {
+          sendJson(response, 400, { message: error.message || "Enter a valid Google Drive link or media URL" });
+        }
+        return true;
+      }
       if (["/api/hidi/landing-media-ad-videos-publish", "/api/hidi/landing-media-ad-videos-reset", "/api/hidi/landing-media-ad-videos-restore"].includes(pathname)) {
         if (request.method !== "POST") { response.setHeader("Allow", "POST"); sendJson(response, 405, { message: "Method not allowed" }); return true; }
         let next;
@@ -162,16 +233,18 @@ export const AD_VIDEOS_ADMIN_CSS = `
 .ad-videos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:14px}
 .ad-video-slot{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbf8f3;align-content:start}
 .ad-video-preview{position:relative;aspect-ratio:9/15;border-radius:10px;overflow:hidden;background:#241817;border:1px solid #d7c7ba}
-.ad-video-preview video{width:100%;height:100%;object-fit:cover;display:block}
-.ad-video-slot input[type="text"],.ad-video-slot select{width:100%;min-width:0;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:12.5px}
+.ad-video-preview video,.ad-video-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.ad-video-slot input[type="text"],.ad-video-slot input[type="url"],.ad-video-slot select{width:100%;min-width:0;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:12.5px}
 .ad-video-upload-row{display:grid;gap:6px}
+.ad-video-import-row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.ad-video-import-row input{margin-top:0 !important}
 .ad-video-upload-progress{font-size:11px;color:var(--wine);min-height:16px}
 `;
 
 export const AD_VIDEOS_ADMIN_HTML = `
 <details class="card ad-videos-card" id="adVideosEditor" open>
 <summary>Homepage Advertising Videos (5 Category Reels)</summary>
-<p class="hint">Upload or select 5 vertical campaign videos (one for each HIDI category) shown between the hero / offer strip and “Explore our range.” on the homepage.</p>
+<p class="hint">Upload videos or images (MP4, WebM, MOV, M4V, MKV, AVI, JPG, PNG, WebP, AVIF) or import Google Drive / https:// media links for each of the 5 “IN THE SPOTLIGHT” cards.</p>
 <form id="adVideosForm"><fieldset id="adVideosFields" disabled style="border:0;margin:0;padding:0">
 <div class="ad-videos-grid" id="adVideosGrid"></div>
 <div class="actions"><button id="adVideosSave" class="btn" type="submit">Save &amp; Publish Ad Videos</button><button id="adVideosRestore" class="btn secondary" type="button">Restore Previous Ad Videos</button><button id="adVideosReset" class="btn secondary" type="button">Use Built-in Videos</button></div>
@@ -210,31 +283,58 @@ function adVideosFormValue(){
     href: $("adVidHref-"+i).value,
   })) };
 }
+function adMediaIsImageUrl(url){
+  return /\\.(?:jpe?g|png|webp|avif)(?:[?#]|$)/i.test(String(url||""));
+}
+function detectAdUploadMime(file){
+  const raw=(file?.type||"").split(";")[0].trim().toLowerCase();
+  const name=String(file?.name||"").toLowerCase();
+  if(["image/jpeg","image/png","image/webp","image/avif"].includes(raw))return raw;
+  if(/\\.jpe?g$/.test(name))return "image/jpeg";
+  if(/\\.png$/.test(name))return "image/png";
+  if(/\\.webp$/.test(name))return "image/webp";
+  if(/\\.avif$/.test(name))return "image/avif";
+  if(raw==="video/webm" || /\\.(?:webm|ogv)$/.test(name))return "video/webm";
+  if(raw.startsWith("video/") || /\\.(?:mp4|mov|m4v|mkv|avi|3gp)$/.test(name))return "video/mp4";
+  return "";
+}
+function renderAdPreviewMedia(box,url,title){
+  box.replaceChildren();
+  if(adMediaIsImageUrl(url)){
+    const img=document.createElement("img");
+    img.src=url; img.alt=title||"Spotlight media";
+    box.append(img);
+    return;
+  }
+  const vid=document.createElement("video");
+  vid.src=url; vid.muted=true; vid.loop=true; vid.autoplay=true; vid.playsInline=true; vid.controls=true; vid.preload="metadata";
+  box.append(vid);
+}
 function renderAdVideosForm(data){
   adVideosCurrent = data || structuredClone(adVideosDefaults);
   const host = $("adVideosGrid");
   host.replaceChildren();
-  const libVideos = (typeof heroLibrary !== "undefined" && Array.isArray(heroLibrary)) ? heroLibrary.filter(a=>a && a.type==="video") : [];
+  const libAssets = (typeof heroLibrary !== "undefined" && Array.isArray(heroLibrary)) ? heroLibrary.filter(a=>a && (a.type==="video" || a.type==="image")) : [];
   adVideosDefaults.items.forEach((def, i) => {
     const item = adVideosCurrent.items?.[i] || def;
     const card = document.createElement("div"); card.className = "ad-video-slot";
-    const head = document.createElement("strong"); head.textContent = "Video " + (i + 1) + " · " + def.eyebrow;
+    const head = document.createElement("strong"); head.textContent = "Card " + (i + 1) + " · " + def.eyebrow;
     const previewBox = document.createElement("div"); previewBox.className = "ad-video-preview";
-    const vid = document.createElement("video"); vid.src = item.videoUrl; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true; vid.controls = true; vid.preload = "metadata";
-    previewBox.append(vid);
+    renderAdPreviewMedia(previewBox, item.videoUrl, item.title || def.title);
 
     const uploadWrap = document.createElement("div"); uploadWrap.className = "ad-video-upload-row";
-    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "video/mp4,video/webm,video/quicktime,.mov"; fileInput.hidden = true;
-    const uploadBtn = document.createElement("button"); uploadBtn.type = "button"; uploadBtn.className = "btn secondary"; uploadBtn.textContent = "Upload MP4 / WebM / MOV video";
+    const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "video/mp4,video/webm,video/quicktime,video/x-m4v,video/x-matroska,video/avi,video/ogg,video/3gpp,video/*,image/jpeg,image/png,image/webp,image/avif,.mp4,.webm,.mov,.m4v,.mkv,.avi,.ogv,.3gp,.jpg,.jpeg,.png,.webp,.avif"; fileInput.hidden = true;
+    const uploadBtn = document.createElement("button"); uploadBtn.type = "button"; uploadBtn.className = "btn secondary"; uploadBtn.textContent = "Upload video or image";
     const prog = document.createElement("div"); prog.className = "ad-video-upload-progress";
     uploadBtn.onclick = () => fileInput.click();
     fileInput.onchange = async () => {
       const f = fileInput.files?.[0]; if (!f) return;
-      if (!["video/mp4","video/webm","video/quicktime"].includes(f.type) && !/\.(?:mp4|webm|mov)$/i.test(f.name || "")) { adVideosSay("Please select an MP4, WebM or MOV video file.", true); return; }
+      const mime = detectAdUploadMime(f);
+      if (!mime) { adVideosSay("Unsupported file format. Use MP4, WebM, MOV, M4V, MKV, AVI, 3GP, JPG, PNG, WebP or AVIF.", true); return; }
       adVideosBusy = true; adVideosButtons(); prog.textContent = "Uploading " + f.name + "...";
       try {
-        const asset = demoMode ? { id: "demo-ad-"+Date.now(), type:"video", url: URL.createObjectURL(f), originalName: f.name } : await new Promise((resolve,reject)=>{
-          const xhr = new XMLHttpRequest(); xhr.open("POST","/api/hidi/hero-upload"); xhr.setRequestHeader("Content-Type",f.type); xhr.setRequestHeader("X-HIDI-Filename",encodeURIComponent(f.name));
+        const asset = demoMode ? { id: "demo-ad-"+Date.now(), type: mime.startsWith("image/") ? "image" : "video", url: URL.createObjectURL(f), originalName: f.name } : await new Promise((resolve,reject)=>{
+          const xhr = new XMLHttpRequest(); xhr.open("POST","/api/hidi/hero-upload"); xhr.setRequestHeader("Content-Type", mime); xhr.setRequestHeader("X-HIDI-Filename", encodeURIComponent(f.name || "media"));
           xhr.upload.onprogress = ev => { if(ev.lengthComputable) prog.textContent = "Uploading " + Math.round(ev.loaded/ev.total*100) + "%"; };
           xhr.onload = () => { try { const d = JSON.parse(xhr.responseText || "{}"); if (xhr.status<200 || xhr.status>=300) throw new Error(d.message || "Upload failed"); resolve(d.asset); } catch(e){ reject(e); } };
           xhr.onerror = () => reject(new Error("Upload failed")); xhr.send(f);
@@ -243,23 +343,41 @@ function renderAdVideosForm(data){
         $("adVidUrl-"+i).value = asset.url;
         if (![...$("adVidPick-"+i).options].some(o=>o.value===asset.url)) $("adVidPick-"+i).add(new Option("Uploaded: " + (asset.originalName || asset.url), asset.url));
         $("adVidPick-"+i).value = asset.url;
-        vid.src = asset.url; vid.load();
-        adVideosDirty = true; prog.textContent = "Uploaded! Click Save & Publish Ad Videos."; adVideosSay("Video uploaded to card " + (i+1) + ". Click Save & Publish Ad Videos to make it live.");
-      } catch (err) { prog.textContent = ""; adVideosSay(err.message || "Video upload failed", true); }
+        renderAdPreviewMedia(previewBox, asset.url, item.title || def.title);
+        adVideosDirty = true; prog.textContent = "Uploaded! Click Save & Publish Ad Videos."; adVideosSay("Media uploaded to card " + (i+1) + ". Click Save & Publish Ad Videos to make it live.");
+      } catch (err) { prog.textContent = ""; adVideosSay(err.message || "Upload failed", true); }
       finally { fileInput.value = ""; adVideosBusy = false; adVideosButtons(); }
     };
-    uploadWrap.append(fileInput, uploadBtn, prog);
+    const importRow = document.createElement("div"); importRow.className = "ad-video-import-row";
+    const linkInput = document.createElement("input"); linkInput.type = "url"; linkInput.placeholder = "Paste Google Drive link or https:// URL"; linkInput.id = "adVidLink-" + i;
+    const importBtn = document.createElement("button"); importBtn.type = "button"; importBtn.className = "btn secondary"; importBtn.textContent = "Use link";
+    importBtn.onclick = async () => {
+      const sourceUrl = linkInput.value.trim();
+      if (!sourceUrl) { adVideosSay("Paste a Google Drive link or https:// URL first.", true); return; }
+      adVideosBusy = true; adVideosButtons(); prog.textContent = "Resolving link...";
+      try {
+        const res = demoMode ? { url: sourceUrl, label: "Demo link" } : await request("/api/hidi/landing-media-ad-videos-import", { sourceUrl });
+        $("adVidUrl-"+i).value = res.url;
+        if (![...$("adVidPick-"+i).options].some(o=>o.value===res.url)) $("adVidPick-"+i).add(new Option(res.label || "Imported link", res.url));
+        $("adVidPick-"+i).value = res.url;
+        renderAdPreviewMedia(previewBox, res.url, item.title || def.title);
+        adVideosDirty = true; linkInput.value = ""; prog.textContent = "Link applied! Click Save & Publish Ad Videos."; adVideosSay("Link applied to card " + (i+1) + ". Click Save & Publish Ad Videos to make it live.");
+      } catch (err) { prog.textContent = ""; adVideosSay(err.message || "Unable to use link", true); }
+      finally { adVideosBusy = false; adVideosButtons(); }
+    };
+    importRow.append(linkInput, importBtn);
+    uploadWrap.append(fileInput, uploadBtn, importRow, prog);
 
-    const pickLbl = document.createElement("label"); pickLbl.textContent = "Choose video";
+    const pickLbl = document.createElement("label"); pickLbl.textContent = "Choose media";
     const pickSel = document.createElement("select"); pickSel.id = "adVidPick-" + i;
     pickSel.add(new Option("Built-in (" + def.title + ")", def.videoUrl));
-    for (const a of libVideos) {
-      if (a.url && a.url !== def.videoUrl) pickSel.add(new Option("Library: " + (a.originalName || a.id), a.url));
+    for (const a of libAssets) {
+      if (a.url && a.url !== def.videoUrl) pickSel.add(new Option((a.type === "image" ? "Photo: " : "Video: ") + (a.originalName || a.id), a.url));
     }
-    if (item.videoUrl && ![...pickSel.options].some(o=>o.value===item.videoUrl)) pickSel.add(new Option("Current video", item.videoUrl));
+    if (item.videoUrl && ![...pickSel.options].some(o=>o.value===item.videoUrl)) pickSel.add(new Option("Current media", item.videoUrl));
     pickSel.value = item.videoUrl;
     const urlHidden = document.createElement("input"); urlHidden.type = "hidden"; urlHidden.id = "adVidUrl-" + i; urlHidden.value = item.videoUrl;
-    pickSel.onchange = () => { urlHidden.value = pickSel.value; vid.src = pickSel.value; vid.load(); adVideosDirty = true; adVideosButtons(); adVideosSay("Unsaved changes — click Save & Publish Ad Videos."); };
+    pickSel.onchange = () => { urlHidden.value = pickSel.value; renderAdPreviewMedia(previewBox, pickSel.value, item.title || def.title); adVideosDirty = true; adVideosButtons(); adVideosSay("Unsaved changes — click Save & Publish Ad Videos."); };
     pickLbl.append(pickSel, urlHidden);
 
     const makeText = (lbl, id, val, max, req=false) => {
@@ -420,6 +538,21 @@ function syncCards(host,items){
     const card=document.createElement("article");
     card.className="hidi-ad-reel";
     const rawUrl=String(item.videoUrl||"");
+    const isImageCard=/\\.(?:jpe?g|png|webp|avif)(?:[?#]|$)/i.test(rawUrl);
+    if(isImageCard){
+      const img=document.createElement("img");
+      img.className="hidi-ad-reel__poster";
+      img.src=rawUrl;
+      img.width=540;img.height=900;
+      img.alt=item.title||("HIDI spotlight "+(idx+1));
+      img.loading="lazy";img.decoding="async";img.draggable=false;
+      const scrim=document.createElement("div");scrim.className="hidi-ad-reel__scrim";scrim.setAttribute("aria-hidden","true");
+      const body=document.createElement("div");body.className="hidi-ad-reel__body";
+      body.innerHTML='<span class="hidi-ad-reel__eyebrow">'+esc(item.eyebrow)+'</span><h3 class="hidi-ad-reel__name">'+esc(item.title)+'</h3><a class="hidi-ad-reel__cta" href="'+esc(item.href)+'">'+esc(item.ctaLabel)+' <span aria-hidden="true">↗</span></a>';
+      card.append(img,scrim,body);
+      grid.append(card);
+      return;
+    }
     const realPoster=POSTER_BY_VIDEO[rawUrl]||(item.posterUrl&&!String(item.posterUrl).startsWith("/products/")?item.posterUrl:"");
     const targetSrc=rawUrl && !realPoster && !rawUrl.includes("#") ? rawUrl+"#t=0.01" : rawUrl;
     if(realPoster){

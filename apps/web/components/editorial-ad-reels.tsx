@@ -174,6 +174,22 @@ export function EditorialAdReels() {
       </header>
       <div className={styles.grid}>
         {items.map((item, idx) => {
+          const isImageCard = /\.(?:jpe?g|png|webp|avif)(?:[?#]|$)/i.test(item.videoUrl);
+          if (isImageCard) {
+            return (
+              <article className={styles.card} key={item.id} data-reel-id={item.id}>
+                <img className={styles.poster} src={item.videoUrl} width={540} height={900} alt={item.title || `HIDI spotlight ${idx + 1}`} loading="lazy" decoding="async" draggable={false} />
+                <div className={styles.scrim} aria-hidden="true" />
+                <div className={styles.body}>
+                  <span className={styles.cardEyebrow}>{item.eyebrow}</span>
+                  <h3 className={styles.cardTitle}>{item.title}</h3>
+                  <Link className={styles.cta} href={item.href}>
+                    {item.ctaLabel} <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
+              </article>
+            );
+          }
           const isUnmuted = unmutedId === item.id;
           const realPoster = item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined;
           const videoSrc = realPoster || item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
