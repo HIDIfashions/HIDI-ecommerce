@@ -304,14 +304,28 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   color: #fbf6f2;
 }
 .hidi-offer-modal__top {
-  padding: 22px 18px 10px;
+  padding: 24px 18px 10px;
   text-align: center;
+}
+.hidi-offer-modal__eyebrow {
+  margin: 0 0 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: #6c2024;
 }
 .hidi-offer-modal__clock {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: 6px;
+}
+.hidi-offer-modal__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
 }
 .hidi-offer-modal__tile {
   min-width: 34px;
@@ -326,11 +340,19 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   font-variant-numeric: tabular-nums;
   box-shadow: 0 3px 8px rgba(89, 29, 32, .22);
 }
+.hidi-offer-modal__unitLabel {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #7d4d50;
+  line-height: 1;
+}
 .hidi-offer-modal__colon {
   font-size: 18px;
   font-weight: 700;
   color: #591d20;
-  line-height: 1;
+  line-height: 34px;
 }
 .hidi-offer-modal__list {
   position: relative;

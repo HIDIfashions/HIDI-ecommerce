@@ -75,6 +75,8 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /DURATION_MS=20000/);
   assert.match(html, /\.hidi-top-marquee\{[^}]*font-size:14px/);
   assert.match(html, /@media \(max-width:700px\)\{\.hidi-top-marquee\{[^}]*font-size:13px/);
+  assert.match(html, /LIMITED-TIME OFFERS/);
+  assert.match(html, /hidi-offer-modal__unitLabel/);
   assert.match(html, /data-hidi-offer-popup-script="true"/);
   assert.match(html, /data-hidi-media-protect-script="true"/);
   assert.match(html, /controlsList","nodownload noplaybackrate"/);

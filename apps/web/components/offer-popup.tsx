@@ -138,15 +138,28 @@ export function OfferPopup() {
         >
           ×
         </button>
-        <div className="hidi-offer-modal__top" id="hidi-offer-popup-title" aria-label="Limited time offers">
+        <div className="hidi-offer-modal__top" id="hidi-offer-popup-title">
+          <p className="hidi-offer-modal__eyebrow">LIMITED-TIME OFFERS · ENDS IN</p>
           <div className="hidi-offer-modal__clock" aria-live="off">
-            <span className="hidi-offer-modal__tile">{clock[0]}</span>
+            <div className="hidi-offer-modal__unit">
+              <span className="hidi-offer-modal__tile">{clock[0]}</span>
+              <span className="hidi-offer-modal__unitLabel">HRS</span>
+            </div>
             <span className="hidi-offer-modal__colon">:</span>
-            <span className="hidi-offer-modal__tile">{clock[1]}</span>
+            <div className="hidi-offer-modal__unit">
+              <span className="hidi-offer-modal__tile">{clock[1]}</span>
+              <span className="hidi-offer-modal__unitLabel">MIN</span>
+            </div>
             <span className="hidi-offer-modal__colon">:</span>
-            <span className="hidi-offer-modal__tile">{clock[2]}</span>
+            <div className="hidi-offer-modal__unit">
+              <span className="hidi-offer-modal__tile">{clock[2]}</span>
+              <span className="hidi-offer-modal__unitLabel">SEC</span>
+            </div>
             <span className="hidi-offer-modal__colon">:</span>
-            <span className="hidi-offer-modal__tile">{clock[3]}</span>
+            <div className="hidi-offer-modal__unit">
+              <span className="hidi-offer-modal__tile">{clock[3]}</span>
+              <span className="hidi-offer-modal__unitLabel">MS</span>
+            </div>
           </div>
         </div>
         <ul className="hidi-offer-modal__list">
