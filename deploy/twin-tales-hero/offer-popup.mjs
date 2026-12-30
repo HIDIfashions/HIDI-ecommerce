@@ -61,7 +61,7 @@ export const OFFER_POPUP_CSS =
 export const OFFER_POPUP_SCRIPT =
   '<script data-hidi-offer-popup-script="true">(()=>{' +
   'if(window.__hidiOfferPopupInit)return;window.__hidiOfferPopupInit=true;' +
-  'const KEY="hidi_offer_popup_seen_v1";' +
+  'const DURATION_MS=20000,KEY="hidi_offer_popup_seen_v1";' +
   'const p=location.pathname||"/";' +
   'if(p.startsWith("/admin")||p.startsWith("/checkout"))return;' +
   'let isReload=false;try{const nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];isReload=nav&&nav.type==="reload";}catch{}' +
@@ -115,8 +115,14 @@ export const OFFER_POPUP_SCRIPT =
   'let closed=false;' +
   'const tiles=[0,1,2,3].map(i=>wrap.querySelector(\'[data-t="\'+i+\'"]\'));' +
   'const tick=setInterval(()=>{const p=parts();tiles.forEach((el,i)=>{if(el&&el.textContent!==p[i])el.textContent=p[i];});},100);' +
+  'let autoTimer=setTimeout(closePopup,DURATION_MS);' +
+  'const pauseAuto=()=>{if(autoTimer){clearTimeout(autoTimer);autoTimer=0;}};' +
+  'const card=wrap.querySelector(".hidi-offer-modal__card");' +
+  'card?.addEventListener("pointerdown",pauseAuto,{passive:true});' +
+  'card?.addEventListener("touchstart",pauseAuto,{passive:true});' +
+  'card?.addEventListener("wheel",pauseAuto,{passive:true});' +
   'function onKey(e){if(e.key==="Escape")closePopup();}' +
-  'function closePopup(){if(closed)return;closed=true;clearInterval(tick);document.removeEventListener("keydown",onKey);wrap.classList.remove("is-open");setTimeout(()=>wrap.remove(),260);}' +
+  'function closePopup(){if(closed)return;closed=true;clearInterval(tick);pauseAuto();document.removeEventListener("keydown",onKey);wrap.classList.remove("is-open");setTimeout(()=>wrap.remove(),260);}' +
   'document.addEventListener("keydown",onKey);' +
   'wrap.querySelector(".hidi-offer-modal__close")?.addEventListener("click",closePopup);' +
   'wrap.querySelector(".hidi-offer-modal__ok")?.addEventListener("click",closePopup);' +
