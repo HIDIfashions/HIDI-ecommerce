@@ -87,26 +87,28 @@ export const RESPONSIVE_HERO_CSS =
   '.hero--campaign .media-sequence-controls{bottom:clamp(8px,1.4vw,18px) !important;right:clamp(18px,3.2vw,64px) !important}' +
   '}' +
   '@media (max-width:700px){' +
-  '.hero--campaign,.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-bottom:58px !important;min-height:0 !important;background:#f8efe0 !important}' +
+  '.hero--campaign,.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])){padding-bottom:0 !important;min-height:0 !important;background:#f8efe0 !important}' +
   '.hero--campaign .hero-media,.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .hero-media{min-height:0 !important;padding:0 !important;margin:0 !important;display:block !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action,.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{left:50% !important;right:auto !important;bottom:10px !important;transform:translateX(-50%) !important;z-index:6 !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button,.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;min-width:clamp(148px,42vw,210px) !important;min-height:38px !important;padding:8px 24px !important;font-size:clamp(.76rem,2.5vw,.9rem) !important;font-weight:700 !important;letter-spacing:.1em !important;border-radius:999px !important;box-shadow:0 6px 16px rgba(70,20,22,.28) !important}' +
-  '.hero--campaign .media-sequence-controls{bottom:64px !important;right:clamp(6px,2vw,14px) !important;padding:2px 4px !important}' +
-  '.hero--campaign .media-sequence-controls button{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important}' +
-  '.hero--campaign .media-sequence-controls svg{width:11px !important;height:11px !important}' +
-  '.hero--campaign .media-sequence-dots{height:24px !important;padding:0 2px !important;gap:3px !important}' +
-  '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:24px !important;min-height:24px !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action,.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{left:50% !important;right:auto !important;bottom:clamp(3px,1.2vw,9px) !important;transform:translateX(-50%) !important;z-index:6 !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button,.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;min-width:clamp(88px,25vw,148px) !important;min-height:clamp(22px,5.8vw,34px) !important;height:auto !important;padding:clamp(3px,.9vw,8px) clamp(12px,3vw,22px) !important;font-size:clamp(9px,2.4vw,12px) !important;line-height:1.15 !important;font-weight:700 !important;letter-spacing:.1em !important;border-radius:999px !important;box-shadow:0 4px 12px rgba(70,20,22,.28) !important}' +
+  '.hero--campaign .media-sequence-controls{bottom:clamp(3px,1.2vw,9px) !important;right:clamp(4px,1.4vw,10px) !important;padding:1px 3px !important;gap:0 !important}' +
+  '.hero--campaign .media-sequence-controls button{width:18px !important;height:18px !important;min-width:18px !important;min-height:18px !important}' +
+  '.hero--campaign .media-sequence-controls svg{width:9px !important;height:9px !important}' +
+  '.hero--campaign .media-sequence-dots{height:18px !important;padding:0 1px !important;gap:2px !important}' +
+  '.hero--campaign .media-sequence-dots button{width:14px !important;min-width:14px !important;height:18px !important;min-height:18px !important}' +
+  '.hero--campaign .media-sequence-dots .is-active span{width:10px !important}' +
   '}' +
   '@media (max-width:540px){' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:50% !important;bottom:10px !important;transform:translateX(-50%) !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(140px,42vw,184px) !important;min-height:38px !important;padding:8px 22px !important;font-size:clamp(.75rem,2.6vw,.86rem) !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:50% !important;bottom:clamp(3px,1.1vw,8px) !important;transform:translateX(-50%) !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(84px,25vw,128px) !important;min-height:clamp(21px,5.6vw,30px) !important;padding:clamp(3px,.8vw,6px) clamp(11px,2.8vw,18px) !important;font-size:clamp(9px,2.4vw,11px) !important}' +
   '}' +
   '@media (max-width:380px){' +
-  '.hero--campaign .media-sequence-controls{padding:1px 2px !important;right:5px !important;bottom:63px !important}' +
-  '.hero--campaign .media-sequence-controls button{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important}' +
-  '.hero--campaign .media-sequence-controls svg{width:10px !important;height:10px !important}' +
-  '.hero--campaign .media-sequence-dots{height:24px !important;gap:2px !important}' +
-  '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:24px !important;min-height:24px !important}' +
+  '.hero--campaign .media-sequence-controls{padding:1px 2px !important;right:4px !important;bottom:3px !important}' +
+  '.hero--campaign .media-sequence-controls button{width:17px !important;height:17px !important;min-width:17px !important;min-height:17px !important}' +
+  '.hero--campaign .media-sequence-controls svg{width:8px !important;height:8px !important}' +
+  '.hero--campaign .media-sequence-dots{height:17px !important;gap:1px !important}' +
+  '.hero--campaign .media-sequence-dots button{width:13px !important;min-width:13px !important;height:17px !important;min-height:17px !important}' +
+  '.hero--campaign .media-sequence-dots .is-active span{width:9px !important}' +
   '}' +
   '@media (max-width:280px){.hero--campaign .media-sequence-controls{display:none !important}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:min(150px,82vw) !important;min-height:34px !important;font-size:clamp(.56rem,4.4vw,.76rem) !important;padding:6px 14px !important}}' +
   '@media (min-width:1600px){.hero--campaign:has(img.hero-live-media) .campaign-shop-button{min-width:280px !important;min-height:66px !important;font-size:1.12rem !important}}' +
@@ -319,6 +321,11 @@ export function patchLandingBundle(source) {
     /return`\$\{Math\.min\(100,parseInt\(([A-Za-z_$][\w$]*),10\)\+2\)\}% \$\{([A-Za-z_$][\w$]*)\}`/g,
     (_, x, y) => `return\`\${parseInt(${x},10)>=55?Math.max(0,parseInt(${x},10)-36):Math.min(100,parseInt(${x},10)+36)}% \${${y}}\``,
   );
+
+  // 11. Prefer fast local H.264 stream for Hero Slide 2 over external AV1 mirror to prevent mobile stutter/aborts.
+  if (code.includes("if(h.av1Url&&!1!==HidiMediaVideo.av1&&")) {
+    code = code.replace("if(h.av1Url&&!1!==HidiMediaVideo.av1&&", "if(!1&&h.av1Url&&!1!==HidiMediaVideo.av1&&");
+  }
 
   code = patchSocialUrls(code);
   return code;
@@ -571,10 +578,64 @@ export function patchHeroMediaServer(source) {
     const videoRangeHook =
       "    const hidiHeroVideoRangeCap = /\\.(?:mp4|webm|mov)$/i.test(pathname);\n" +
       "    if (hidiHeroVideoRangeCap && request.method === \"GET\") {\n" +
+      "      try {\n" +
+      "        if (pathname.startsWith(\"/api/hidi/hero-asset/\") && !pathname.includes(\"..\")) {\n" +
+      "          const hidiFs = process.getBuiltinModule ? process.getBuiltinModule(\"node:fs\") : null;\n" +
+      "          const hidiPath = process.getBuiltinModule ? process.getBuiltinModule(\"node:path\") : null;\n" +
+      "          if (hidiFs && hidiPath) {\n" +
+      "            const subPath = pathname.slice(\"/api/hidi/hero-asset/\".length).replace(/^\\/+/, \"\");\n" +
+      "            const optFile = hidiPath.resolve(\"dist/brand/optimized-hero-media\", subPath);\n" +
+      "            const optRoot = hidiPath.resolve(\"dist/brand/optimized-hero-media\");\n" +
+      "            if (optFile.startsWith(optRoot + hidiPath.sep) && hidiFs.existsSync(optFile)) {\n" +
+      "              const st = hidiFs.statSync(optFile);\n" +
+      "              const etag = '\"opt-' + st.size + '-' + Math.trunc(st.mtimeMs) + '\"';\n" +
+      "              if (request.headers?.[\"if-none-match\"] === etag) {\n" +
+      "                response.writeHead(304, { ETag: etag, \"Cache-Control\": \"public, max-age=31536000, immutable\" });\n" +
+      "                response.end();\n" +
+      "                return true;\n" +
+      "              }\n" +
+      "              const rawRange = String(request.headers?.range || \"\").trim();\n" +
+      "              const mRange = /^bytes=(\\d*)-(\\d*)$/i.exec(rawRange);\n" +
+      "              if (mRange && (mRange[1] || mRange[2])) {\n" +
+      "                const total = st.size;\n" +
+      "                const start = mRange[1] ? Number(mRange[1]) : Math.max(0, total - Number(mRange[2]));\n" +
+      "                let end = mRange[2] && mRange[1] ? Math.min(total - 1, Number(mRange[2])) : total - 1;\n" +
+      "                if (!mRange[2] || (end - start + 1) > 25165824) {\n" +
+      "                  const cap = start === 0 ? 6291455 : 25165823;\n" +
+      "                  end = Math.min(end, start + cap);\n" +
+      "                }\n" +
+      "                if (Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && start <= end && start < total) {\n" +
+      "                  response.writeHead(206, {\n" +
+      "                    \"Content-Type\": \"video/mp4\",\n" +
+      "                    \"Content-Length\": end - start + 1,\n" +
+      "                    \"Content-Range\": \"bytes \" + start + \"-\" + end + \"/\" + total,\n" +
+      "                    \"Accept-Ranges\": \"bytes\",\n" +
+      "                    \"Cache-Control\": \"public, max-age=31536000, immutable\",\n" +
+      "                    ETag: etag,\n" +
+      "                    \"X-Content-Type-Options\": \"nosniff\",\n" +
+      "                  });\n" +
+      "                  hidiFs.createReadStream(optFile, { start, end }).pipe(response);\n" +
+      "                  return true;\n" +
+      "                }\n" +
+      "              }\n" +
+      "              response.writeHead(200, {\n" +
+      "                \"Content-Type\": \"video/mp4\",\n" +
+      "                \"Content-Length\": st.size,\n" +
+      "                \"Accept-Ranges\": \"bytes\",\n" +
+      "                \"Cache-Control\": \"public, max-age=31536000, immutable\",\n" +
+      "                ETag: etag,\n" +
+      "                \"X-Content-Type-Options\": \"nosniff\",\n" +
+      "              });\n" +
+      "              hidiFs.createReadStream(optFile).pipe(response);\n" +
+      "              return true;\n" +
+      "            }\n" +
+      "          }\n" +
+      "        }\n" +
+      "      } catch {}\n" +
       "      const rawRange = String(request.headers?.range || \"\").trim();\n" +
       "      const openMatch = /^bytes=(\\d+)-$/i.exec(rawRange);\n" +
       "      const reqForVideo = openMatch\n" +
-      "        ? Object.create(request, { headers: { value: { ...request.headers, range: \"bytes=\" + openMatch[1] + \"-\" + (Number(openMatch[1]) + 2097151) } } })\n" +
+      "        ? Object.create(request, { headers: { value: { ...request.headers, range: \"bytes=\" + openMatch[1] + \"-\" + (Number(openMatch[1]) + (Number(openMatch[1]) === 0 ? 6291455 : 25165823)) } } })\n" +
       "        : request;\n" +
       "      return handleHeroMediaInner(reqForVideo, response, pathname);\n" +
       "    }\n";

@@ -5,7 +5,8 @@ import { productMediaContainer } from "@/lib/azure-blob";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm", "video/quicktime"]);
-const MAX_VIDEO_RANGE_BYTES = 2 * 1024 * 1024;
+const INITIAL_VIDEO_RANGE_BYTES = 6 * 1024 * 1024;
+const MAX_VIDEO_RANGE_BYTES = 24 * 1024 * 1024;
 const PROPS_TTL_MS = 60 * 60 * 1000;
 const propsCache = new Map<string, { contentLength: number; contentType: string; etag?: string; lastModified?: Date; expiresAt: number }>();
 
@@ -64,8 +65,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pat
       if (!range) {
         return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}`, "Accept-Ranges": "bytes" } });
       }
-      const cappedEnd = contentType.startsWith("video/") && (range.openEnded || range.end - range.start + 1 > MAX_VIDEO_RANGE_BYTES)
-        ? Math.min(range.end, range.start + MAX_VIDEO_RANGE_BYTES - 1)
+      const rangeCapBytes = range.start === 0 ? INITIAL_VIDEO_RANGE_BYTES : MAX_VIDEO_RANGE_BYTES;
+      const cappedEnd = contentType.startsWith("video/") && (range.openEnded || range.end - range.start + 1 > rangeCapBytes)
+        ? Math.min(range.end, range.start + rangeCapBytes - 1)
         : range.end;
       const count = cappedEnd - range.start + 1;
       const result = await blob.download(range.start, count);

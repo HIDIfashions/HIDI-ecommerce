@@ -277,7 +277,7 @@
 
 @media (max-width: 760px) {
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) {
-    padding-bottom: 58px;
+    padding-bottom: 0;
     min-height: 0;
     background: #f8efe0;
   }
@@ -292,21 +292,22 @@
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-hero-action {
     left: 50%;
     right: auto;
-    bottom: 10px;
+    bottom: clamp(3px, 1.2vw, 9px);
     transform: translateX(-50%);
   }
 
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .campaign-shop-button {
-    min-width: clamp(148px, 42vw, 210px);
-    min-height: 38px;
-    padding: 8px 24px;
-    font-size: clamp(.76rem, 2.5vw, .9rem);
+    min-width: clamp(88px, 25vw, 148px);
+    min-height: clamp(22px, 5.8vw, 34px);
+    padding: clamp(3px, 0.9vw, 8px) clamp(12px, 3vw, 22px);
+    font-size: clamp(9px, 2.4vw, 12px);
+    line-height: 1.15;
     border-radius: 999px;
   }
 
   .hero--campaign:has(img.hero-live-media[data-hero-image-fit="contain"]:not([style*="visibility: hidden"])) .media-sequence-controls {
-    bottom: 64px;
-    right: clamp(6px, 2vw, 14px);
-    padding: 2px 4px;
+    bottom: clamp(3px, 1.2vw, 9px);
+    right: clamp(4px, 1.4vw, 10px);
+    padding: 1px 3px;
   }
 }
