@@ -200,36 +200,41 @@ function InlineVideo({ item, owner }: {
 
   useEffect(() => {
     const node = ref.current;
-    const pause = () => {
-      if (node && !node.paused) node.pause();
-    };
-
-    const onOtherVideo = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== owner) pause();
+    const ensurePlay = () => {
+      if (!node || document.hidden) return;
+      setFailed(false);
+      setRequested(true);
+      node.muted = true;
+      node.defaultMuted = true;
+      node.loop = true;
+      node.playsInline = true;
+      if (!node.getAttribute("src")) {
+        node.preload = "auto";
+        node.src = item.url;
+      }
+      if (node.paused) void node.play().catch(() => {});
     };
 
     const visibility = () => {
-      if (document.hidden) pause();
+      if (!document.hidden) ensurePlay();
     };
 
-    window.addEventListener(VIDEO_PLAY_EVENT, onOtherVideo);
     document.addEventListener("visibilitychange", visibility);
 
     const observer = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting || entry.intersectionRatio < 0.15) pause();
-        }, { threshold: [0, 0.15] })
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.1) ensurePlay();
+        }, { threshold: [0, 0.1] })
       : null;
 
     if (box.current) observer?.observe(box.current);
+    else ensurePlay();
 
     return () => {
       observer?.disconnect();
-      pause();
-      window.removeEventListener(VIDEO_PLAY_EVENT, onOtherVideo);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [owner]);
+  }, [item.url, owner]);
 
   async function play() {
     const node = ref.current;
@@ -240,10 +245,9 @@ function InlineVideo({ item, owner }: {
     setRequested(true);
     setBuffering(true);
 
-    // Keep collection pages light: the video URL is attached only after a customer gesture.
     if (!node.getAttribute("src")) {
+      node.preload = "auto";
       node.src = item.url;
-      node.load();
     }
 
     try {
@@ -263,10 +267,11 @@ function InlineVideo({ item, owner }: {
       <video
         ref={ref}
         className={styles.video}
+        autoPlay
         muted
+        loop
         playsInline
-        preload="none"
-        controls={requested && !failed}
+        preload="auto"
         controlsList="nodownload noplaybackrate"
         disablePictureInPicture
         disableRemotePlayback
@@ -276,15 +281,20 @@ function InlineVideo({ item, owner }: {
           setPlaying(true);
           setBuffering(false);
           setMessage("");
-          window.dispatchEvent(new CustomEvent(VIDEO_PLAY_EVENT, { detail: owner }));
         }}
         onPause={() => {
-          setPlaying(false);
-          setBuffering(false);
+          if (!document.hidden && !failed) {
+            void ref.current?.play().catch(() => setPlaying(false));
+          } else {
+            setPlaying(false);
+            setBuffering(false);
+          }
         }}
-        onEnded={() => setPlaying(false)}
+        onEnded={() => {
+          void ref.current?.play().catch(() => setPlaying(false));
+        }}
         onWaiting={() => setBuffering(true)}
-        onPlaying={() => setBuffering(false)}
+        onPlaying={() => { setPlaying(true); setBuffering(false); }}
         onError={() => {
           setFailed(true);
           setPlaying(false);
@@ -297,7 +307,7 @@ function InlineVideo({ item, owner }: {
         )}
       </video>
 
-      {!requested && (
+      {!requested && !playing && (
         <button
           type="button"
           className={styles.playCover}

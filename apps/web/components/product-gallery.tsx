@@ -85,8 +85,13 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
     if (!activeIsVideo) return;
     const video = stageVideoRef.current;
     if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
     video.preload = "auto";
     if (video.readyState === 0) video.load();
+    void video.play().catch(() => {});
   }, [activeIndex, activeIsVideo]);
 
   useEffect(() => {
@@ -177,19 +182,30 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
               ref={index === activeIndex ? stageVideoRef : undefined}
               src={index === activeIndex ? image.url : undefined}
               poster={firstPhotoUrl}
-              controls
               controlsList="nodownload noplaybackrate noremoteplayback"
               disablePictureInPicture
               disableRemotePlayback
               draggable={false}
+              autoPlay
               muted
               playsInline
               loop
               preload={index === activeIndex ? "auto" : "none"}
               onWaiting={() => { setVideoBuffering(true); setVideoError(false); }}
               onStalled={() => setVideoBuffering(true)}
-              onCanPlay={() => { setVideoBuffering(false); setVideoError(false); }}
+              onCanPlay={(e) => {
+                setVideoBuffering(false);
+                setVideoError(false);
+                if (index === activeIndex && e.currentTarget.paused) {
+                  void e.currentTarget.play().catch(() => {});
+                }
+              }}
               onPlaying={() => { setVideoBuffering(false); setVideoError(false); }}
+              onPause={(e) => {
+                if (index === activeIndex && !document.hidden) {
+                  void e.currentTarget.play().catch(() => {});
+                }
+              }}
               onError={() => { setVideoBuffering(false); setVideoError(true); }}
               onContextMenu={(e) => e.preventDefault()}
               aria-label={image.alt || `${productName} video ${index + 1}`}
@@ -322,7 +338,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
           </button>
         ))}
       </div>
-      <p className={styles.galleryHint}>{activeIndex + 1} / {images.length} <span>{activeIsVideo ? "Tap play to watch" : "Tap image to zoom"}</span></p>
+      <p className={styles.galleryHint}>{activeIndex + 1} / {images.length} <span>{activeIsVideo ? "Playing automatically · Tap + to expand" : "Tap image to zoom"}</span></p>
       </div>
 
       {selected && selectedIndex !== null ? (
@@ -355,7 +371,6 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
                 key={`${selected.url}-${videoAttempt}`}
                 src={selected.url}
                 poster={firstPhotoUrl}
-                controls
                 controlsList="nodownload noplaybackrate noremoteplayback"
                 disablePictureInPicture
                 disableRemotePlayback
@@ -365,6 +380,9 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
                 muted
                 playsInline
                 loop
+                onPause={(e) => {
+                  if (!document.hidden) void e.currentTarget.play().catch(() => {});
+                }}
                 onContextMenu={(e) => e.preventDefault()}
                 className={styles.videoModal}
                 aria-label={selected.alt || `${productName} video`}
@@ -409,7 +427,7 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
             {selectedIndex + 1} / {images.length}
           </div>
           <div className={styles.hint}>
-            {selectedIsVideo ? "Use video controls to play · Arrow keys for next/previous" : "Scroll / + to zoom · Drag to inspect · Double-click to reset"}
+            {selectedIsVideo ? "Playing automatically · Arrow keys for next/previous" : "Scroll / + to zoom · Drag to inspect · Double-click to reset"}
           </div>
         </div>
       ) : null}

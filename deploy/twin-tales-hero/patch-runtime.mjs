@@ -51,7 +51,8 @@ export const RESPONSIVE_HERO_CSS =
   '#site-header .campaign-brand,#site-header .campaign-brand img{width:146px !important;height:auto !important}' +
   '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:none !important}' +
   '.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo{width:156px !important;height:auto !important}' +
-  '.campaign-panel-nav .hidi-drawer-copy{display:grid;gap:2px}.campaign-panel-nav .hidi-drawer-title{line-height:1.2}.campaign-panel-nav .hidi-drawer-sub{font-family:var(--font-sans,"Helvetica Neue","Segoe UI",Arial,sans-serif);font-style:normal;font-size:12.5px;font-weight:400;letter-spacing:.03em;color:#f1c36e;opacity:.9;line-height:1.2}' +
+  'html body .campaign-panel-nav a,html body .campaign-panel-nav a span,html body #site-header nav a,html body #site-header nav a span,html body .site-header .desktop-nav a,html body .site-header .desktop-nav a span{font-family:var(--font-sans,"Helvetica Neue","Segoe UI",Arial,sans-serif) !important}' +
+  '.campaign-panel-nav .hidi-drawer-copy{display:grid;gap:2px}.campaign-panel-nav .hidi-drawer-title{line-height:1.2;font-weight:600}.campaign-panel-nav .hidi-drawer-sub{font-family:var(--font-sans,"Helvetica Neue","Segoe UI",Arial,sans-serif) !important;font-style:normal !important;font-size:12.5px;font-weight:400;letter-spacing:.03em;color:#f1c36e;opacity:.9;line-height:1.2}' +
   '.campaign-panel:not(.campaign-nav-panel) .dialog-brand{background:transparent !important;padding:0 !important;display:inline-flex !important;align-items:center !important}' +
   '.footer-brand .brand-logo{width:min(230px,72vw) !important;height:auto !important}' +
   '@media (max-width:1000px) and (min-width:701px){#site-header .campaign-brand,#site-header .campaign-brand img{width:130px !important}}' +

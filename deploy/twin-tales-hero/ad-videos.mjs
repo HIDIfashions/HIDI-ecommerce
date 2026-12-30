@@ -624,12 +624,12 @@ function syncCards(host,items){
     vid.ontimeupdate=()=>{if(!vid.paused && vid.currentTime>0)reveal();};
     vid.onwaiting=()=>{if(vid.paused)return;card.setAttribute("data-loading","true");playBadge.textContent="Loading…";};
     vid.onplaying=()=>{revealOnFrame();card.removeAttribute("data-loading");playBadge.textContent="▶ Play";card.setAttribute("data-playing","true");};
-    vid.onpause=()=>{card.removeAttribute("data-loading");playBadge.textContent="▶ Play";card.removeAttribute("data-playing");};
+    vid.onpause=()=>{card.removeAttribute("data-loading");if(card.dataset.inView==="true"&&!document.hidden&&vid.dataset.userPaused!=="true"){startVideo(vid);return;}playBadge.textContent="▶ Play";card.removeAttribute("data-playing");};
     vid.onerror=()=>{card.removeAttribute("data-loading");playBadge.textContent="▶ Retry";card.removeAttribute("data-playing");};
     if(fineHover && !reduced){
-      card.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!document.hidden&&vid.paused&&vid.dataset.userPaused!=="true")startVideo(vid);});
+      card.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!document.hidden&&vid.paused)startVideo(vid);});
     }
-    vid.onclick=()=>{if(vid.paused){delete vid.dataset.userPaused;startVideo(vid);}else{vid.dataset.userPaused="true";vid.pause();}};
+    vid.onclick=()=>{if(vid.paused){delete vid.dataset.userPaused;startVideo(vid);}else{sound.click();}};
     const body=document.createElement("div");body.className="hidi-ad-reel__body";
     body.innerHTML='<span class="hidi-ad-reel__eyebrow">'+esc(item.eyebrow)+'</span><h3 class="hidi-ad-reel__name">'+esc(item.title)+'</h3><a class="hidi-ad-reel__cta" href="'+esc(item.href)+'">'+esc(item.ctaLabel)+' <span aria-hidden="true">↗</span></a>';
     card.append(vid,scrim,playBadge,sound,body);
