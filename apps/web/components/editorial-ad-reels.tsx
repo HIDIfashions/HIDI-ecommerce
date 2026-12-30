@@ -239,11 +239,10 @@ export function EditorialAdReels() {
                 }
               }}
             >
-              {realPoster ? <img className={styles.poster} src={realPoster} width={540} height={900} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="lazy" decoding="async" draggable={false} /> : null}
+              {realPoster ? <img className={styles.poster} src={realPoster} width={540} height={900} alt={item.title || `HIDI campaign video ${idx + 1}`} loading="eager" fetchPriority={idx <= 1 ? "high" : undefined} decoding="async" draggable={false} /> : null}
               <video
                 ref={(el) => { videoRefs.current[item.id] = el; }}
                 src={isVisible ? videoSrc : undefined}
-                poster={realPoster}
                 muted={!isUnmuted}
                 loop
                 playsInline
@@ -252,11 +251,23 @@ export function EditorialAdReels() {
                 disablePictureInPicture
                 disableRemotePlayback
                 onContextMenu={(e) => e.preventDefault()}
-                data-ready={!realPoster || readyIds[item.id] ? "true" : undefined}
-                onCanPlay={markReady}
+                data-ready={readyIds[item.id] ? "true" : undefined}
+                onLoadedData={(e) => {
+                  const v = e.currentTarget;
+                  if (!realPoster && v.readyState >= 2 && v.videoWidth > 0) markReady();
+                }}
+                onTimeUpdate={(e) => {
+                  const v = e.currentTarget;
+                  if (!v.paused && v.currentTime > 0 && v.videoWidth > 0) markReady();
+                }}
                 onWaiting={() => setLoadingIds((prev) => ({ ...prev, [item.id]: true }))}
-                onPlaying={() => {
-                  markReady();
+                onPlaying={(e) => {
+                  const v = e.currentTarget as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+                  if (typeof v.requestVideoFrameCallback === "function") {
+                    v.requestVideoFrameCallback(() => markReady());
+                  } else {
+                    window.requestAnimationFrame(() => markReady());
+                  }
                   setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
                   setPlayingIds((prev) => ({ ...prev, [item.id]: true }));
                 }}

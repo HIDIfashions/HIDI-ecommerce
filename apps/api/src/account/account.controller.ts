@@ -64,7 +64,7 @@ export class AccountController {
     @Headers("authorization") authorization: string | undefined,
     @Param("orderNumber") orderNumber: string,
     @Param("orderItemId") orderItemId: string,
-    @Body() body: { rating?: unknown; title?: unknown; body?: unknown },
+    @Body() body: { rating?: unknown; title?: unknown; body?: unknown; media?: unknown },
   ) {
     const user = await this.auth.requireUser(authorization);
     return this.account.submitReview(user, orderNumber, orderItemId, body ?? {});

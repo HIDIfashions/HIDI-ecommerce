@@ -24,9 +24,16 @@ export function azureVideoBlockId(partNumber: number): string {
   return Buffer.from(`part-${String(partNumber).padStart(6, "0")}`, "utf8").toString("base64");
 }
 
+function isAllowedBlockMediaKey(key: string): boolean {
+  return (
+    /^products\/(?:variants|reviews)\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpg|jpeg|png|webp|avif|mp4|webm|mov)$/i.test(key) &&
+    !key.includes("..")
+  );
+}
+
 export async function stageAzureVideoBlock(key: string, partNumber: number, bytes: Buffer) {
-  if (!/^products\/variants\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:mp4|webm|mov)$/i.test(key) || key.includes("..")) {
-    throw new Error("Invalid product video key");
+  if (!isAllowedBlockMediaKey(key)) {
+    throw new Error("Invalid product media key");
   }
   if (bytes.length < 1 || bytes.length > 12 * 1024 * 1024) {
     throw new Error("Invalid video chunk size");
@@ -38,8 +45,8 @@ export async function stageAzureVideoBlock(key: string, partNumber: number, byte
 }
 
 export async function commitAzureVideoBlocks(key: string, partNumbers: number[], contentType: string) {
-  if (!/^products\/variants\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:mp4|webm|mov)$/i.test(key) || key.includes("..")) {
-    throw new Error("Invalid product video key");
+  if (!isAllowedBlockMediaKey(key)) {
+    throw new Error("Invalid product media key");
   }
   const sorted = [...new Set(partNumbers)].sort((a, b) => a - b);
   if (!sorted.length) throw new Error("Missing uploaded video chunks");

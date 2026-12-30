@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Star, X } from "lucide-react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { CheckCircle2, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 import { CatalogImage } from "@/components/catalog-image";
 import { BROWSER_API_URL } from "@/lib/browser-api";
 import { getAccessToken } from "@/lib/supabase-auth";
 import type { AccountOrderItem } from "@/lib/account-data";
+import {
+  MAX_REVIEW_MEDIA_COUNT,
+  REVIEW_MEDIA_ACCEPT,
+  uploadReviewMediaFile,
+  type UploadedReviewMedia,
+} from "@/lib/review-media-upload";
 import styles from "./account-review-prompt.module.css";
 import { focusFirst, trapFocus } from "@/lib/focus-management";
 
@@ -20,6 +26,8 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
   const [rating, setRating] = useState(item.review?.rating ?? 5);
   const [title, setTitle] = useState(item.review?.title ?? "");
   const [body, setBody] = useState(item.review?.body ?? "");
+  const [media, setMedia] = useState<UploadedReviewMedia[]>(item.review?.media ?? []);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dialogRef = useRef<HTMLElement>(null);
@@ -61,8 +69,37 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
     setOpen(true);
   }
 
+  async function handleMediaSelect(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!selected.length) return;
+    const remainingSlots = MAX_REVIEW_MEDIA_COUNT - media.length;
+    if (remainingSlots <= 0) {
+      setError(`You can attach up to ${MAX_REVIEW_MEDIA_COUNT} photos or videos.`);
+      return;
+    }
+    const token = await getAccessToken();
+    if (!token) {
+      setError("Please sign in again before uploading photos or videos.");
+      return;
+    }
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const nextItems: UploadedReviewMedia[] = [];
+      for (const file of selected.slice(0, remainingSlots)) {
+        nextItems.push(await uploadReviewMediaFile(file, { headers: { Authorization: `Bearer ${token}` } }));
+      }
+      setMedia((prev) => [...prev, ...nextItems].slice(0, MAX_REVIEW_MEDIA_COUNT));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to upload review photo or video.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
   async function submit() {
-    if (item.review || busy) return;
+    if (item.review || busy || uploadingMedia) return;
     const reviewBody = body.trim();
     if (reviewBody.length < 10) {
       setError("Tell us a little more — your review should be at least 10 characters.");
@@ -86,7 +123,7 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ rating, title, body: reviewBody }),
+          body: JSON.stringify({ rating, title, body: reviewBody, media }),
         },
       );
       const payload = await response.json().catch(() => ({}));
@@ -112,6 +149,28 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
         <div className={styles.completedCopy}>
           <strong>{item.review.title || "Your HIDI review"}</strong>
           <p>{item.review.body}</p>
+          {item.review.media && item.review.media.length > 0 && (
+            <div className={styles.mediaStrip}>
+              {item.review.media.map((entry) => (
+                <div key={entry.url} className={styles.mediaThumb}>
+                  {entry.type === "video" ? (
+                    <video
+                      src={entry.url}
+                      controls
+                      muted
+                      playsInline
+                      preload="metadata"
+                      controlsList="nodownload noplaybackrate"
+                      disablePictureInPicture
+                      onContextMenu={(e) => e.preventDefault()}
+                    />
+                  ) : (
+                    <img src={entry.url} alt={`${item.productName} customer photo`} draggable={false} />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -211,6 +270,46 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
                 <small>{body.trim().length}/2000</small>
               </label>
 
+              <div className={styles.mediaUploader}>
+                <div className={styles.mediaUploaderHead}>
+                  <span>Photos &amp; videos <span>optional · up to {MAX_REVIEW_MEDIA_COUNT}</span></span>
+                  <small>JPG, PNG, WebP, MP4, MOV, WebM</small>
+                </div>
+                <div className={styles.mediaStrip}>
+                  {media.map((entry, idx) => (
+                    <div key={entry.url} className={styles.mediaThumb}>
+                      {entry.type === "video" ? (
+                        <video src={entry.url} muted playsInline preload="metadata" />
+                      ) : (
+                        <img src={entry.url} alt={`Upload preview ${idx + 1}`} draggable={false} />
+                      )}
+                      <button
+                        type="button"
+                        className={styles.mediaRemove}
+                        aria-label={`Remove media ${idx + 1}`}
+                        disabled={busy || uploadingMedia}
+                        onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                  {media.length < MAX_REVIEW_MEDIA_COUNT && (
+                    <label className={styles.mediaAddBtn}>
+                      {uploadingMedia ? <LoaderCircle size={18} className={styles.spinIcon} aria-hidden="true" /> : <ImagePlus size={18} aria-hidden="true" />}
+                      <span>{uploadingMedia ? "Uploading…" : "Add photo / video"}</span>
+                      <input
+                        type="file"
+                        accept={REVIEW_MEDIA_ACCEPT}
+                        multiple
+                        disabled={busy || uploadingMedia}
+                        onChange={(e) => void handleMediaSelect(e)}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
               <p className={styles.guidance}>Your review is published as a verified HIDI purchase. Please focus on the product and your genuine experience.</p>
 
               {error && <p className={styles.error} role="alert">{error}</p>}
@@ -218,10 +317,10 @@ export function AccountReviewPrompt({ orderNumber, item, onSubmitted }: Props) {
               <button
                 className={styles.submit}
                 type="button"
-                disabled={busy || body.trim().length < 10}
+                disabled={busy || uploadingMedia || body.trim().length < 10}
                 onClick={() => void submit()}
               >
-                {busy ? "Publishing…" : "Publish review"}
+                {uploadingMedia ? "Uploading media…" : busy ? "Publishing…" : "Publish review"}
               </button>
             </div>
           </section>

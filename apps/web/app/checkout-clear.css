@@ -94,13 +94,13 @@ body:has(.checkout-page) #main-content {
 .checkout-silver-gift-card.is-compact .checkout-silver-medallion { width: 38px; height: 38px; }
 .silver-coin-free-pill { display: inline-block; width: fit-content; margin-top: 2px; padding: 2px 7px; border-radius: 999px; background: #efe1c9; color: #591d20; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .03em; }
 .silver-coin-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr)); gap: 7px; width: 100%; margin: 0; }
-.silver-coin-tier { display: grid; gap: 2px; padding: 7px 6px; border-radius: 8px; border: 1px solid #e4d5bf; background: #fffdf9; text-align: center; font-size: 11px; color: #6e5e56; min-width: 0; }
-.silver-coin-tier span { font-weight: 700; color: #461416; }
-.silver-coin-tier strong { font-size: 11.5px; font-weight: 650; color: #3d2e27; }
+.silver-coin-tier { display: grid; gap: 2px; padding: 7px 6px; border-radius: 8px; border: 1px solid #e4d5bf; background: #fffdf9; text-align: center; font-size: 11.5px; color: #6e5e56; min-width: 0; }
+.silver-coin-tier span { font-size: 12px; font-weight: 800; color: #461416; }
+.silver-coin-tier strong { font-size: 12px; font-weight: 800; color: #3d2e27; }
 .silver-coin-tier.is-unlocked { border-color: #c99d56; background: #fdf5e7; color: #591d20; }
 .silver-coin-tier.is-current { border-color: #591d20; background: #591d20; color: #fff8ef; }
 .silver-coin-tier.is-current strong,
-.silver-coin-tier.is-current span { color: #fff8ef; }
+.silver-coin-tier.is-current span { font-weight: 800; color: #fff8ef; }
 .checkout-silver-bar { width: 100%; height: 6px; margin: 0; border-radius: 999px; background: #e8dac5; overflow: hidden; }
 .checkout-silver-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b98338, #591d20); transition: width .25s ease; }
 .checkout-silver-cta { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; margin: 0; font-size: 12.5px; font-weight: 650; color: #591d20; text-decoration: underline; text-underline-offset: 4px; min-height: 24px; }
@@ -130,7 +130,7 @@ body:has(.checkout-page) #main-content {
 .cart-silver-meter .silver-coin-notice { margin: 0; padding: 0; border: 0; background: transparent; font-size: 12.5px; line-height: 1.45; color: #5b483d; }
 .checkout-silver-meter .silver-coin-notice strong,
 .cart-silver-meter .silver-coin-notice strong,
-.checkout-shipping-tier-note strong { font-weight: 700; color: #461416; }
+.checkout-shipping-tier-note strong { font-weight: 800; color: #461416; }
 .checkout-silver-meter.is-celebrating,
 .checkout-silver-gift-card.is-celebrating { position: relative; overflow: hidden; }
 .checkout-silver-meter.is-celebrating::after,

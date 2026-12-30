@@ -50,6 +50,7 @@ export type AccountOrderItem = {
     rating: number;
     title?: string | null;
     body: string;
+    media?: Array<{ url: string; type: "image" | "video" }>;
     createdAt: string;
   } | null;
   returnRequests: AccountReturnRequest[];

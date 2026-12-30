@@ -26,9 +26,13 @@ export type R2Config = {
 export function normalizeUploadMime(mimeType: string, fileName = ""): string {
   const clean = mimeType.split(";")[0].trim().toLowerCase();
   if (ALLOWED_IMAGE_TYPES.has(clean) || ALLOWED_VIDEO_TYPES.has(clean)) return clean;
+  if (/\.jpe?g$/i.test(fileName)) return "image/jpeg";
+  if (/\.png$/i.test(fileName)) return "image/png";
+  if (/\.webp$/i.test(fileName)) return "image/webp";
+  if (/\.avif$/i.test(fileName)) return "image/avif";
   if (/\.mov$/i.test(fileName)) return "video/quicktime";
   if (/\.webm$/i.test(fileName)) return "video/webm";
-  if (/\.mp4$/i.test(fileName)) return "video/mp4";
+  if (/\.(?:mp4|m4v)$/i.test(fileName)) return "video/mp4";
   return clean;
 }
 
@@ -51,6 +55,17 @@ export function safeVariantKeyPrefix(variantId: string) {
 
 export function buildVariantMediaKey(variantId: string, mimeType: string, uploadKey?: string) {
   return `${safeVariantKeyPrefix(variantId)}${uploadKey ? `batch-${uploadKey}` : `${Date.now()}-${randomUUID()}`}.${mediaExtension(mimeType)}`;
+}
+
+export function buildReviewMediaKey(scope: string, mimeType: string) {
+  const cleanScope = scope.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "review";
+  return `products/reviews/${cleanScope}/${Date.now()}-${randomUUID()}.${mediaExtension(mimeType)}`;
+}
+
+export function assertValidReviewMediaKey(key: string) {
+  if (!/^products\/reviews\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpg|jpeg|png|webp|avif|mp4|webm|mov)$/i.test(key) || key.includes("..")) {
+    throw new Error("Invalid review media upload key");
+  }
 }
 
 export function assertValidVariantKey(variantId: string, key: string) {
@@ -221,9 +236,8 @@ export async function uploadToR2(variantId: string, mimeType: string, body: Buff
   };
 }
 
-export async function startR2Multipart(variantId: string, mimeType: string) {
+export async function startR2MultipartForKey(key: string, mimeType: string) {
   const config = getR2Config();
-  const key = buildVariantMediaKey(variantId, mimeType);
   const res = await signedR2Fetch(config, {
     method: "POST",
     key,
@@ -241,6 +255,10 @@ export async function startR2Multipart(variantId: string, mimeType: string) {
     url: `${config.publicBaseUrl}/${key}`,
     storagePath: `r2://${config.bucket}/${key}`,
   };
+}
+
+export async function startR2Multipart(variantId: string, mimeType: string) {
+  return startR2MultipartForKey(buildVariantMediaKey(variantId, mimeType), mimeType);
 }
 
 export async function uploadR2MultipartPart(key: string, uploadId: string, partNumber: number, body: Buffer) {

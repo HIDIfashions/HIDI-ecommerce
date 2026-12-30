@@ -49,6 +49,11 @@ export type ApiVariant = {
   images?: { id: string; url: string; alt: string; position: number }[];
 };
 
+export type ApiReviewMedia = {
+  url: string;
+  type: "image" | "video";
+};
+
 export type ApiProductReview = {
   id: string;
   rating: number;
@@ -56,6 +61,7 @@ export type ApiProductReview = {
   body: string;
   reviewerName: string;
   verifiedPurchase: boolean;
+  media?: ApiReviewMedia[];
   createdAt: string;
 };
 
