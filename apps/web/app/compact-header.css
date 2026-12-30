@@ -48,12 +48,12 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   .site-header .desktop-nav a {
     position: relative;
     display: grid;
-    grid-template-rows: auto auto;
-    align-content: start;
+    grid-auto-rows: max-content;
+    align-content: center;
     justify-items: center;
     row-gap: 3px;
     min-height: 58px;
-    padding: 15px clamp(12px, 1.35vw, 24px) 12px;
+    padding: 12px clamp(12px, 1.35vw, 24px);
     text-align: center;
     text-decoration: none !important;
     line-height: 1.15;
@@ -115,7 +115,7 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   }
 }
 @media (min-width: 1001px) and (max-width: 1180px) {
-  .site-header .desktop-nav a { min-height: 54px; padding: 14px 10px 11px; }
+  .site-header .desktop-nav a { min-height: 54px; padding: 11px 10px; }
   .site-header .desktop-nav a .nav-label { font-size: 10.5px; letter-spacing: .07em; }
   .site-header .desktop-nav a .nav-sublabel { font-size: 10.5px; }
 }
