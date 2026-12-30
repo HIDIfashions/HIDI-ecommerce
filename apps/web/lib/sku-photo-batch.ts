@@ -6,7 +6,8 @@
 export const MAX_PHOTOS_PER_SELECTION = 8;
 // Numeric representation bound, not a file-size policy.
 export const MAX_PHOTO_BYTES = Number.MAX_SAFE_INTEGER;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm", "video/quicktime"]);
+const ALLOWED_VIDEO = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", ...ALLOWED_VIDEO]);
 const CHUNK_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
 export type PhotoProgress = { current: number; total: number; fileName: string; percent?: number };
@@ -82,10 +83,11 @@ async function tryChunkedVideoUpload(
   applyToColor: boolean,
   onChunkPercent?: (pct: number) => void,
 ): Promise<boolean> {
-  const startRes = await fetch(`/api/admin/inventory/${encodeURIComponent(variantId)}/images`, {
+  const endpoint = `/api/admin/inventory/${encodeURIComponent(variantId)}/video-upload`;
+  const startRes = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: "multipart-start", mimeType, sizeBytes: file.size, fileName: file.name }),
+    body: JSON.stringify({ action: "start", mimeType, sizeBytes: file.size, fileName: file.name }),
   });
   const startBody: any = await startRes.json().catch(() => null);
   if (!startRes.ok) {
@@ -106,7 +108,7 @@ async function tryChunkedVideoUpload(
       uploadId,
       partNumber: String(partNumber),
     });
-    const partRes = await fetch(`/api/admin/inventory/${encodeURIComponent(variantId)}/images?${partParams}`, {
+    const partRes = await fetch(`${endpoint}?${partParams}`, {
       method: "POST",
       headers: { "content-type": "application/octet-stream" },
       body: slice,
@@ -121,10 +123,10 @@ async function tryChunkedVideoUpload(
     onChunkPercent?.(Math.min(99, Math.round((offset / file.size) * 100)));
   }
 
-  const completeRes = await fetch(`/api/admin/inventory/${encodeURIComponent(variantId)}/images`, {
+  const completeRes = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: "multipart-complete", key, uploadId, parts, applyToColor }),
+    body: JSON.stringify({ action: "complete", key, uploadId, mimeType, parts, applyToColor }),
   });
   const completeBody: unknown = await completeRes.json().catch(() => null);
   if (!completeRes.ok || completeBody === null) {
@@ -145,7 +147,7 @@ export async function uploadSkuPhotoBatch({ variantId, files, applyToColor, onPr
     const mimeType = resolvedMimeType(file);
     try {
       let handledChunked = false;
-      if (file.size > CHUNK_THRESHOLD_BYTES) {
+      if (ALLOWED_VIDEO.has(mimeType)) {
         handledChunked = await tryChunkedVideoUpload(variantId, file, mimeType, applyToColor, (percent) => {
           onProgress?.({ current: uploaded + 1, total: queue.length, fileName: file.name, percent });
         });

@@ -8,8 +8,8 @@ function load(file, mocks={}) {
   const text=fs.readFileSync(path.join(__dirname,"../apps/web/lib",file),"utf8");
   const js=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const exports={};
-  vm.runInNewContext(js,{exports, require:name=>mocks[name]??{}, File, Blob, FormData, AbortController,
-    setTimeout,clearTimeout,fetch:global.fetch},{filename:file});
+  vm.runInNewContext(js,{exports, require:name=>mocks[name]??{}, File, Blob, FormData, URLSearchParams, AbortController,
+    setTimeout,clearTimeout,fetch:(...args)=>global.fetch(...args)},{filename:file});
   return exports;
 }
 const batch=load("sku-photo-batch.ts");
@@ -59,5 +59,33 @@ test("bulk photos accept files above the former 40 MiB cap with correct SKU mapp
   assert.equal(larger.sequence,2);
   assert.deepEqual(calls,["/api/hidi/product-image-skus","/api/admin/products/fixture_product"]);
   await assert.rejects(()=>bulk.photoCandidatesFromFiles(Array.from({length:1001},()=>new File(["x"],"HIDI-CREAM-M.jpg",{type:"image/jpeg"})),variants),/at most 1,000/);
+});
+test("direct video uploads always route through chunked /video-upload (bypassing multipart /images) even under 10 MB", async () => {
+  const prevFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method, contentType: init.headers?.["content-type"] ?? null, body: init.body });
+    if (String(url).includes("mode=part")) {
+      return new Response(JSON.stringify({ partNumber: 1, etag: "etag-1" }), { status: 200 });
+    }
+    if (typeof init.body === "string" && init.body.includes('"start"')) {
+      return new Response(JSON.stringify({ multipart: true, uploadId: "u1", key: "products/variants/v1/vid.mp4", chunkBytes: 6 * 1024 * 1024 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ id: "v1", images: [{ id: "m1" }] }), { status: 200 });
+  };
+  try {
+    const file = new File([new Uint8Array(2048)], "1019_compressed_final.mp4", { type: "" });
+    const loaded = load("sku-photo-batch.ts");
+    const result = await loaded.uploadSkuPhotoBatch({ variantId: "v1", files: [file], applyToColor: true });
+    assert.deepEqual({ uploaded: result.uploaded, total: result.total }, { uploaded: 1, total: 1 });
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every((c) => c.url.includes("/api/admin/inventory/v1/video-upload")));
+    assert.equal(JSON.parse(calls[0].body).action, "start");
+    assert.equal(JSON.parse(calls[0].body).mimeType, "video/mp4");
+    assert.equal(calls[1].contentType, "application/octet-stream");
+    assert.equal(JSON.parse(calls[2].body).action, "complete");
+  } finally {
+    global.fetch = prevFetch;
+  }
 });
 
