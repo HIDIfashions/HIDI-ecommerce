@@ -93,8 +93,8 @@ export const RESPONSIVE_HERO_CSS =
   '.hero--campaign .media-sequence-dots button{width:24px !important;min-width:24px !important;height:24px !important;min-height:24px !important}' +
   '}' +
   '@media (max-width:540px){' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:43% !important;bottom:clamp(4px,1.5vw,10px) !important}' +
-  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(108px,33vw,152px) !important;min-height:clamp(28px,7.8vw,38px) !important;padding:clamp(5px,1.5vw,9px) clamp(14px,3.6vw,22px) !important;font-size:clamp(.66rem,2.3vw,.84rem) !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-hero-action{left:50% !important;bottom:clamp(38px,10vw,48px) !important;transform:translateX(-50%) !important}' +
+  '.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:clamp(124px,35vw,164px) !important;min-height:clamp(34px,8.5vw,40px) !important;padding:clamp(7px,1.8vw,10px) clamp(18px,4vw,24px) !important;font-size:clamp(.72rem,2.4vw,.86rem) !important}' +
   '}' +
   '@media (max-width:380px){' +
   '.hero--campaign .media-sequence-controls{padding:1px 2px !important;right:5px !important}' +
@@ -115,8 +115,8 @@ export const RESPONSIVE_HERO_CSS =
   '#site-header .campaign-icon,#site-header .campaign-menu{width:40px !important;height:40px !important;min-width:40px !important}' +
   '#site-header .campaign-desktop-tool{display:none !important}' +
   '.hero--campaign .hero-sound-toggle{top:calc(var(--header-height,68px) + 46px) !important;bottom:auto !important;left:10px !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;z-index:7 !important}' +
-  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{left:14px !important;right:auto !important;bottom:10px !important;transform:none !important;z-index:6 !important}' +
-  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;min-width:0 !important;min-height:38px !important;padding:8px 18px !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:.1em !important;box-shadow:0 6px 16px rgba(70,20,22,.32) !important}' +
+  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-hero-action{left:50% !important;right:auto !important;bottom:clamp(42px,11vw,56px) !important;transform:translateX(-50%) !important;z-index:6 !important}' +
+  '.hero--campaign:not(:has(img.hero-live-media:not([style*="visibility: hidden"]))) .campaign-shop-button{background:#591d20 !important;color:#fff8ef !important;border:1px solid rgba(229,194,121,.45) !important;min-width:clamp(132px,36vw,176px) !important;min-height:38px !important;padding:9px 22px !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.1em !important;box-shadow:0 6px 16px rgba(70,20,22,.32) !important}' +
   '}' +
   '@media (max-width:360px){#site-header .campaign-icon,#site-header .campaign-menu{width:36px !important;height:36px !important;min-width:36px !important}#site-header .campaign-brand,#site-header .campaign-brand img{width:96px !important}}' +
   '.hero--campaign:has(.hero-media[data-hero-config-status]) .campaign-shop-button{background:#591d20;color:#fff8ef;border-color:rgba(229,194,121,.45);border-radius:999px;font-weight:700}' +
