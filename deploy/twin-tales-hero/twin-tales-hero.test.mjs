@@ -201,6 +201,27 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
   assert.match(landingServerOut, /\/collections\/occasional-wear/);
   assert.equal(patchHeroMediaServer(landingServerOut), landingServerOut);
 
+  const legacyRangeServer =
+    'export function createHeroMediaHandler({ origin, hasStorefront }) {\n' +
+    '  return async function handleHeroMedia(request, response, pathname) {\n' +
+    '    const hidiHeroVideoRangeCap = /\\.(?:mp4|webm|mov)$/i.test(pathname);\n' +
+    '    if (hidiHeroVideoRangeCap && request.method === "GET") {\n' +
+    '      const rawRange = String(request.headers?.range || "").trim();\n' +
+    '      const openMatch = /^bytes=(\\d+)-$/i.exec(rawRange);\n' +
+    '      const reqForVideo = openMatch\n' +
+    '        ? Object.create(request, { headers: { value: { ...request.headers, range: "bytes=" + openMatch[1] + "-" + (Number(openMatch[1]) + 2097151) } } })\n' +
+    '        : request;\n' +
+    '      return handleHeroMediaInner(reqForVideo, response, pathname);\n' +
+    '    }\n' +
+    '    return handleHeroMediaInner(request, response, pathname);\n' +
+    '  };\n' +
+    '}\n';
+  const upgradedRangeServer = patchHeroMediaServer(legacyRangeServer);
+  assert.equal(upgradedRangeServer.includes("2097151"), false);
+  assert.match(upgradedRangeServer, /dist\/brand\/optimized-hero-media/);
+  assert.match(upgradedRangeServer, /6291455/);
+  assert.equal(patchHeroMediaServer(upgradedRangeServer), upgradedRangeServer);
+
   // Also test upgrading an unmarked 3-card server/admin payload to 5 cards cleanly
   const legacy3Server =
     '\nconst AD_VIDEOS_DEFAULTS = {"version":1,"items":[{"id":"ad-video-1"},{"id":"ad-video-2"},{"id":"ad-video-3"}]};\nconst AD_VIDEOS_KEY = "k";\nasync function saveAdVideos(next) {}\n' +
