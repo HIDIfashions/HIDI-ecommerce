@@ -71,6 +71,8 @@ export function EditorialAdReels() {
   const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const userPausedRef = useRef<Record<string, boolean>>({});
+  const inViewRef = useRef<Record<string, boolean>>({});
   const fineHover = typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -88,44 +90,9 @@ export function EditorialAdReels() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = (entry.target as HTMLElement).dataset.reelId;
-          if (!id) continue;
-          const video = videoRefs.current[id];
-          if (!entry.isIntersecting && video && !video.paused) {
-            video.pause();
-          }
-        }
-      },
-      { rootMargin: "120px 0px", threshold: 0.05 },
-    );
-    for (const item of items) {
-      const card = cardRefs.current[item.id];
-      if (card) obs.observe(card);
-    }
-    const onVis = () => {
-      if (document.hidden) {
-        for (const item of items) videoRefs.current[item.id]?.pause();
-      }
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      obs.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [items]);
-
   const activateVideo = (id: string) => {
     setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
     setLoadingIds((prev) => ({ ...prev, [id]: true }));
-    for (const item of items) {
-      const other = videoRefs.current[item.id];
-      if (item.id !== id && other && !other.paused) other.pause();
-    }
     window.requestAnimationFrame(() => {
       const video = videoRefs.current[id];
       if (video && video.paused && !document.hidden) {
@@ -137,6 +104,54 @@ export function EditorialAdReels() {
     });
   };
 
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      if (!reducedMotion && !document.hidden) {
+        for (const item of items) {
+          if (!userPausedRef.current[item.id]) activateVideo(item.id);
+        }
+      }
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.reelId;
+          if (!id) continue;
+          const video = videoRefs.current[id];
+          if (entry.isIntersecting) {
+            inViewRef.current[id] = true;
+            if (!reducedMotion && !document.hidden && !userPausedRef.current[id] && (!video || video.paused)) {
+              activateVideo(id);
+            }
+          } else {
+            inViewRef.current[id] = false;
+            if (video && !video.paused) video.pause();
+          }
+        }
+      },
+      { rootMargin: "120px 0px", threshold: 0.15 },
+    );
+    for (const item of items) {
+      const card = cardRefs.current[item.id];
+      if (card) obs.observe(card);
+    }
+    const onVis = () => {
+      if (document.hidden) {
+        for (const item of items) videoRefs.current[item.id]?.pause();
+      } else if (!reducedMotion) {
+        for (const item of items) {
+          if (inViewRef.current[item.id] && !userPausedRef.current[item.id]) activateVideo(item.id);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [items, reducedMotion]);
+
   const toggleSound = (id: string) => {
     const nextId = unmutedId === id ? null : id;
     setUnmutedId(nextId);
@@ -145,7 +160,10 @@ export function EditorialAdReels() {
       if (!video) continue;
       video.muted = item.id !== nextId;
     }
-    if (nextId) activateVideo(nextId);
+    if (nextId) {
+      userPausedRef.current[nextId] = false;
+      activateVideo(nextId);
+    }
   };
 
   return (
@@ -170,14 +188,8 @@ export function EditorialAdReels() {
               data-playing={isPlaying ? "true" : undefined}
               ref={(el) => { cardRefs.current[item.id] = el; }}
               onPointerEnter={(e) => {
-                if (fineHover && !reducedMotion && e.pointerType === "mouse" && !document.hidden) {
+                if (fineHover && !reducedMotion && e.pointerType === "mouse" && !document.hidden && !userPausedRef.current[item.id] && (!videoRefs.current[item.id] || videoRefs.current[item.id]!.paused)) {
                   activateVideo(item.id);
-                }
-              }}
-              onPointerLeave={(e) => {
-                const v = videoRefs.current[item.id];
-                if (fineHover && e.pointerType === "mouse" && v && v.muted && !v.paused) {
-                  v.pause();
                 }
               }}
             >
@@ -213,8 +225,13 @@ export function EditorialAdReels() {
                 aria-label={item.title || `HIDI campaign video ${idx + 1}`}
                 onClick={(e) => {
                   const v = e.currentTarget;
-                  if (!isVisible || v.paused) activateVideo(item.id);
-                  else v.pause();
+                  if (!isVisible || v.paused) {
+                    userPausedRef.current[item.id] = false;
+                    activateVideo(item.id);
+                  } else {
+                    userPausedRef.current[item.id] = true;
+                    v.pause();
+                  }
                 }}
               >
                 <track kind="captions" src="data:text/vtt;charset=utf-8,WEBVTT%0A%0A" srcLang="en" label="English" default />
