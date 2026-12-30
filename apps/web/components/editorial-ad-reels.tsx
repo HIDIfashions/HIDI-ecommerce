@@ -105,27 +105,54 @@ export function EditorialAdReels() {
   };
 
   useEffect(() => {
+    const timers = new Map<string, number>();
+    const scheduleActivate = (id: string, idx: number) => {
+      if (idx === 0) {
+        activateVideo(id);
+        return;
+      }
+      const prev = timers.get(id);
+      if (prev !== undefined) window.clearTimeout(prev);
+      timers.set(
+        id,
+        window.setTimeout(() => {
+          timers.delete(id);
+          if (inViewRef.current[id] && !document.hidden && !userPausedRef.current[id]) {
+            activateVideo(id);
+          }
+        }, 2000),
+      );
+    };
     if (typeof IntersectionObserver === "undefined") {
       if (!reducedMotion && !document.hidden) {
-        for (const item of items) {
-          if (!userPausedRef.current[item.id]) activateVideo(item.id);
-        }
+        items.forEach((item, idx) => {
+          inViewRef.current[item.id] = true;
+          if (!userPausedRef.current[item.id]) scheduleActivate(item.id, idx);
+        });
       }
-      return;
+      return () => {
+        timers.forEach((t) => window.clearTimeout(t));
+      };
     }
     const obs = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const id = (entry.target as HTMLElement).dataset.reelId;
           if (!id) continue;
+          const idx = items.findIndex((x) => x.id === id);
           const video = videoRefs.current[id];
           if (entry.isIntersecting) {
             inViewRef.current[id] = true;
             if (!reducedMotion && !document.hidden && !userPausedRef.current[id] && (!video || video.paused)) {
-              activateVideo(id);
+              scheduleActivate(id, idx === -1 ? 1 : idx);
             }
           } else {
             inViewRef.current[id] = false;
+            const pending = timers.get(id);
+            if (pending !== undefined) {
+              window.clearTimeout(pending);
+              timers.delete(id);
+            }
             if (video && !video.paused) video.pause();
           }
         }
@@ -138,15 +165,18 @@ export function EditorialAdReels() {
     }
     const onVis = () => {
       if (document.hidden) {
+        timers.forEach((t) => window.clearTimeout(t));
+        timers.clear();
         for (const item of items) videoRefs.current[item.id]?.pause();
       } else if (!reducedMotion) {
-        for (const item of items) {
-          if (inViewRef.current[item.id] && !userPausedRef.current[item.id]) activateVideo(item.id);
-        }
+        items.forEach((item, idx) => {
+          if (inViewRef.current[item.id] && !userPausedRef.current[item.id]) scheduleActivate(item.id, idx);
+        });
       }
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      timers.forEach((t) => window.clearTimeout(t));
       obs.disconnect();
       document.removeEventListener("visibilitychange", onVis);
     };

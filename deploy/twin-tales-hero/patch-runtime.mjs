@@ -106,6 +106,7 @@ export const RESPONSIVE_HERO_CSS =
   '@media (max-width:280px){.hero--campaign .media-sequence-controls{display:none !important}.hero--campaign:has(img.hero-live-media:not([style*="visibility: hidden"])) .campaign-shop-button{min-width:min(150px,82vw) !important;min-height:32px !important;font-size:clamp(.56rem,4.4vw,.76rem) !important;padding:6px 14px !important}}' +
   '@media (min-width:1600px){.hero--campaign:has(img.hero-live-media) .campaign-shop-button{min-width:280px !important;min-height:66px !important;font-size:1.12rem !important}}' +
   'html,body{max-width:100%;overflow-x:clip}' +
+  'body:not([data-hidi-admin]) img,body:not([data-hidi-admin]) video,body:not([data-hidi-admin]) picture,body:not([data-hidi-admin]) .hero-media,body:not([data-hidi-admin]) .hidi-ad-reel,body:not([data-hidi-admin]) .hidi-collection-card{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;-webkit-user-drag:none !important}' +
   ':root{--hidi-mulberry:#591d20;--hidi-mulberry-deep:#461416;--hidi-mulberry-hover:#69282a;--hidi-page-bg:#fbf6f2;--cream:#fbf6f2}' +
   '#site-header.campaign-header,#site-header.campaign-header::before{background:#591d20 !important}' +
   '#site-header.campaign-header .campaign-header-inner{max-width:100%;box-sizing:border-box}' +
@@ -343,14 +344,17 @@ export const WHATSAPP_FLOAT_HTML =
 export const MEDIA_PROTECT_SCRIPT =
   '<script data-hidi-media-protect-script="true">(()=>{' +
   'if(window.__hidiMediaProtect)return;window.__hidiMediaProtect=true;' +
-  'const S="img,video,picture,.hero-media,.hidi-ad-reel,.portrait-gallery__frame,.pdp-gallery,.product-art";' +
-  'const protect=v=>{if(!v||v.dataset.hidiProtected==="true")return;v.dataset.hidiProtected="true";v.setAttribute("controlsList","nodownload noplaybackrate");v.disablePictureInPicture=true;if("disableRemotePlayback" in v)v.disableRemotePlayback=true;v.draggable=false;};' +
+  'const S="img,video,picture,.hero,.hero-media,.hero-shade,.hidi-ad-reel,.hidi-collection-card,.portrait-gallery__frame,.pdp-gallery,.product-art,.hidi-home-reviews,[role=dialog]";' +
+  'const protect=v=>{if(!v||v.dataset.hidiProtected==="true")return;v.dataset.hidiProtected="true";v.setAttribute("controlsList","nodownload noplaybackrate noremoteplayback");v.disablePictureInPicture=true;if("disableRemotePlayback" in v)v.disableRemotePlayback=true;v.draggable=false;};' +
   'const guard=e=>{if(location.pathname.startsWith("/admin"))return;if(e.target&&e.target.closest&&e.target.closest(S))e.preventDefault();};' +
+  'const sweep=root=>{if(location.pathname.startsWith("/admin"))return;(root||document).querySelectorAll("video").forEach(protect);(root||document).querySelectorAll("img").forEach(i=>{i.draggable=false;});};' +
   'document.addEventListener("contextmenu",guard,true);' +
   'document.addEventListener("dragstart",guard,true);' +
+  'document.addEventListener("selectstart",guard,true);' +
+  'document.addEventListener("keydown",e=>{if(location.pathname.startsWith("/admin"))return;if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key||"").toLowerCase()==="s")e.preventDefault();},true);' +
   'document.addEventListener("play",e=>{if(e.target&&e.target.tagName==="VIDEO")protect(e.target);},true);' +
   'document.addEventListener("loadedmetadata",e=>{if(e.target&&e.target.tagName==="VIDEO")protect(e.target);},true);' +
-  'const init=()=>{if(location.pathname.startsWith("/admin"))return;document.querySelectorAll("video").forEach(protect);document.querySelectorAll("img").forEach(i=>{i.draggable=false;});};' +
+  'const init=()=>{sweep(document);if(!location.pathname.startsWith("/admin")&&typeof MutationObserver!=="undefined"&&document.body){new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes){if(n&&n.nodeType===1){if(n.tagName==="VIDEO")protect(n);else if(n.tagName==="IMG")n.draggable=false;else if(n.querySelectorAll)sweep(n);}}}}).observe(document.body,{childList:true,subtree:true});}};' +
   'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();' +
   '})();</script>';
 

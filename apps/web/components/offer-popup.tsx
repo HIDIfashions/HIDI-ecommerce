@@ -166,6 +166,22 @@ export function OfferPopup() {
           <li className="hidi-offer-modal__coupon">
             <div className="hidi-offer-modal__cHead">
               <div>
+                <div className="hidi-offer-modal__big">15% <small>off</small></div>
+                <p className="hidi-offer-modal__sub">All Storefront Styles</p>
+              </div>
+              <div className="hidi-offer-modal__meta">
+                <StampSeal />
+                <span className="hidi-offer-modal__badge">Sitewide</span>
+              </div>
+            </div>
+            <ul className="hidi-offer-modal__bullets">
+              <li>15% off MRP applied automatically</li>
+              <li>Kurta Sets, Co-ords &amp; Anarkalis</li>
+            </ul>
+          </li>
+          <li className="hidi-offer-modal__coupon">
+            <div className="hidi-offer-modal__cHead">
+              <div>
                 <div className="hidi-offer-modal__big">₹250 <small>off</small></div>
                 <p className="hidi-offer-modal__sub">Orders Over ₹1,499</p>
               </div>

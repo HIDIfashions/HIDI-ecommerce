@@ -178,9 +178,10 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
               src={index === activeIndex ? image.url : undefined}
               poster={firstPhotoUrl}
               controls
-              controlsList="nodownload noplaybackrate"
+              controlsList="nodownload noplaybackrate noremoteplayback"
               disablePictureInPicture
               disableRemotePlayback
+              draggable={false}
               muted
               playsInline
               loop
@@ -355,9 +356,10 @@ export function ProductGallery({ productName, images }: ProductGalleryProps) {
                 src={selected.url}
                 poster={firstPhotoUrl}
                 controls
-                controlsList="nodownload noplaybackrate"
+                controlsList="nodownload noplaybackrate noremoteplayback"
                 disablePictureInPicture
                 disableRemotePlayback
+                draggable={false}
                 autoPlay
                 preload="auto"
                 muted
