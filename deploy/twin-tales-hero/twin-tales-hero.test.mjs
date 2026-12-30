@@ -69,6 +69,9 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /\.hidi-wa-float\{/);
   assert.match(html, /data-hidi-whatsapp-float="true"/);
   assert.match(html, /\.hidi-offer-modal\{/);
+  assert.match(html, /\.hidi-offer-modal__clock\{/);
+  assert.match(html, /\.hidi-offer-modal__coupon\{/);
+  assert.match(html, /hidi-offer-modal__ok/);
   assert.match(html, /data-hidi-offer-popup-script="true"/);
   assert.match(html, /data-hidi-media-protect-script="true"/);
   assert.match(html, /controlsList","nodownload noplaybackrate"/);

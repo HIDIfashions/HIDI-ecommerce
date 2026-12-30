@@ -2,15 +2,41 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
 
-const POPUP_DURATION_MS = 5000;
 const POPUP_SEEN_KEY = "hidi_offer_popup_seen_v1";
+
+function countdownParts() {
+  const now = Date.now();
+  const istOffset = 19800000;
+  const istNow = new Date(now + istOffset);
+  const end = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() + 1, 0, 0, 0) - istOffset;
+  const rem = Math.max(100, end - now);
+  const h = Math.floor(rem / 3600000);
+  const m = Math.floor((rem % 3600000) / 60000);
+  const s = Math.floor((rem % 60000) / 1000);
+  const t = Math.floor((rem % 1000) / 100);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return [pad(h), pad(m), pad(s), String(t)];
+}
+
+function StampSeal() {
+  return (
+    <svg className="hidi-offer-modal__stamp" viewBox="0 0 64 64" width={54} height={54} aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 2" />
+      <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <line x1="12" y1="24" x2="52" y2="24" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <line x1="12" y1="40" x2="52" y2="40" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <text x="32" y="35" textAnchor="middle" fontSize="10.5" fontWeight="700" fontFamily="system-ui,sans-serif" fill="currentColor" transform="rotate(-14 32 32)">
+        Active
+      </text>
+    </svg>
+  );
+}
 
 export function OfferPopup() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [seconds, setSeconds] = useState(5);
+  const [clock, setClock] = useState<string[]>(["23", "59", "59", "9"]);
 
   useEffect(() => {
     if (pathname.startsWith("/admin") || pathname.startsWith("/checkout")) return;
@@ -37,33 +63,29 @@ export function OfferPopup() {
       // Ignore storage access failures
     }
 
-    let tickId: number | undefined;
-    let closeId: number | undefined;
     const openId = window.setTimeout(() => {
-      setSeconds(5);
+      setClock(countdownParts());
       setOpen(true);
-      tickId = window.setInterval(() => {
-        setSeconds((s) => (s > 0 ? s - 1 : 0));
-      }, 1000);
-      closeId = window.setTimeout(() => {
-        setOpen(false);
-      }, POPUP_DURATION_MS);
     }, 250);
 
     return () => {
       window.clearTimeout(openId);
-      if (tickId !== undefined) window.clearInterval(tickId);
-      if (closeId !== undefined) window.clearTimeout(closeId);
     };
   }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
+    const tickId = window.setInterval(() => {
+      setClock(countdownParts());
+    }, 100);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearInterval(tickId);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   if (!open) return null;
@@ -80,6 +102,16 @@ export function OfferPopup() {
       }}
     >
       <div className="hidi-offer-modal__card">
+        <div className="hidi-offer-modal__crown" aria-hidden="true">
+          <svg viewBox="0 0 72 44" width={66} height={40} fill="none">
+            <path d="M12 18L15 11L18 18L25 21L18 24L15 31L12 24L5 21L12 18Z" fill="#e5c279" />
+            <circle cx="59" cy="14" r="2.2" fill="#e5c279" />
+            <rect x="24" y="18" width="24" height="19" rx="3" fill="#7a272b" stroke="#f6d992" strokeWidth="1.5" />
+            <rect x="22" y="14" width="28" height="6" rx="2" fill="#591d20" stroke="#f6d992" strokeWidth="1.5" />
+            <rect x="33.5" y="14" width="5" height="23" fill="#e5c279" />
+            <path d="M36 14C32 9 27 9 27 12.5C27 14 31 14 36 14ZM36 14C40 9 45 9 45 12.5C45 14 41 14 36 14Z" fill="#f6d992" />
+          </svg>
+        </div>
         <button
           type="button"
           className="hidi-offer-modal__close"
@@ -88,47 +120,83 @@ export function OfferPopup() {
         >
           ×
         </button>
-        <p className="hidi-offer-modal__eyebrow">HIDI EXCLUSIVE OFFERS</p>
-        <h2 id="hidi-offer-popup-title" className="hidi-offer-modal__title">
-          Special <em>Privileges</em> Waiting for You
-        </h2>
+        <div className="hidi-offer-modal__top" id="hidi-offer-popup-title" aria-label="Limited time offers">
+          <div className="hidi-offer-modal__clock" aria-live="off">
+            <span className="hidi-offer-modal__tile">{clock[0]}</span>
+            <span className="hidi-offer-modal__colon">:</span>
+            <span className="hidi-offer-modal__tile">{clock[1]}</span>
+            <span className="hidi-offer-modal__colon">:</span>
+            <span className="hidi-offer-modal__tile">{clock[2]}</span>
+            <span className="hidi-offer-modal__colon">:</span>
+            <span className="hidi-offer-modal__tile">{clock[3]}</span>
+          </div>
+        </div>
         <ul className="hidi-offer-modal__list">
-          <li className="hidi-offer-modal__item">
-            <span className="hidi-offer-modal__gem" aria-hidden="true">✦</span>
-            <div>
-              <strong>Flat ₹250 OFF Your First Order</strong>
-              <span>Shop ₹1,499+ · Use Code: <strong>WELCOME250</strong></span>
+          <li className="hidi-offer-modal__coupon">
+            <div className="hidi-offer-modal__cHead">
+              <div>
+                <div className="hidi-offer-modal__big">₹250 <small>off</small></div>
+                <p className="hidi-offer-modal__sub">Orders Over ₹1,499</p>
+              </div>
+              <div className="hidi-offer-modal__meta">
+                <StampSeal />
+                <span className="hidi-offer-modal__badge">First order</span>
+              </div>
             </div>
+            <ul className="hidi-offer-modal__bullets">
+              <li>Use code WELCOME250 at checkout</li>
+              <li>Prepaid &amp; COD eligible</li>
+            </ul>
           </li>
-          <li className="hidi-offer-modal__item">
-            <span className="hidi-offer-modal__gem" aria-hidden="true">✦</span>
-            <div>
-              <strong>Free Silver Coin Rewards</strong>
-              <span>2g on ₹5,000+ · 5g on ₹10,000+ · 10g on ₹15,000+</span>
+          <li className="hidi-offer-modal__coupon">
+            <div className="hidi-offer-modal__cHead">
+              <div>
+                <div className="hidi-offer-modal__big">2g–10g <small>Silver</small></div>
+                <p className="hidi-offer-modal__sub">Orders Over ₹5,000</p>
+              </div>
+              <div className="hidi-offer-modal__meta">
+                <StampSeal />
+                <span className="hidi-offer-modal__badge">Auto-included</span>
+              </div>
             </div>
+            <ul className="hidi-offer-modal__bullets">
+              <li>2g on ₹5k+ · 5g on ₹10k+ · 10g on ₹15k+</li>
+              <li>999 Pure Silver Coin gift</li>
+            </ul>
           </li>
-          <li className="hidi-offer-modal__item">
-            <span className="hidi-offer-modal__gem" aria-hidden="true">✦</span>
-            <div>
-              <strong>Earn Rewards &amp; Free Shipping</strong>
-              <span>2 Points per ₹100 (1 Point = ₹1) · Free delivery above ₹3,000</span>
+          <li className="hidi-offer-modal__coupon">
+            <div className="hidi-offer-modal__cHead">
+              <div>
+                <div className="hidi-offer-modal__big">Free Ship <small>+ Points</small></div>
+                <p className="hidi-offer-modal__sub">Orders Over ₹3,000</p>
+              </div>
+              <div className="hidi-offer-modal__meta">
+                <StampSeal />
+                <span className="hidi-offer-modal__badge">Storewide</span>
+              </div>
             </div>
+            <ul className="hidi-offer-modal__bullets">
+              <li>Earn 2 Points per ₹100 (1 Point = ₹1)</li>
+              <li>Complimentary shipping above ₹3,000</li>
+            </ul>
           </li>
         </ul>
         <div className="hidi-offer-modal__foot">
-          <Link
-            href="/collections/all"
-            className="hidi-offer-modal__cta"
-            onClick={() => setOpen(false)}
-          >
-            Shop Now →
-          </Link>
-          <span className="hidi-offer-modal__timer" aria-live="polite">
-            Closing in <strong>{seconds}</strong>s
-          </span>
-        </div>
-        <div className="hidi-offer-modal__progress" aria-hidden="true">
-          <div className="hidi-offer-modal__bar" />
+          <svg className="hidi-offer-modal__waveSvg" viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="hidiOfferWaveGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#591d20" />
+                <stop offset="55%" stopColor="#762529" />
+                <stop offset="100%" stopColor="#591d20" />
+              </linearGradient>
+            </defs>
+            <path d="M0,10 Q180,38 360,10 L360,44 L0,44 Z" fill="url(#hidiOfferWaveGrad)" />
+          </svg>
+          <div className="hidi-offer-modal__footBar">
+            <button type="button" className="hidi-offer-modal__ok" onClick={() => setOpen(false)}>
+              OK
+            </button>
+          </div>
         </div>
       </div>
     </div>
