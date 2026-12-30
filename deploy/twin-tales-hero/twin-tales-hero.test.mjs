@@ -213,6 +213,10 @@ test("patchHeroMediaServer, patchLandingAdminHtml, and patchPaintPerformanceHero
     '<script>\nconst adVideosDefaults = {"items":[]};\n$("adVideosRestore").onclick = () => {};\nfunction updateCurrent(current){}\nloadAdVideos().catch(error=>adVideosSay(error.message,true));\nloadRangeText().catch(()=>{});</script>';
   const upgradedAdmin = patchLandingAdminHtml(legacy3Admin);
   assert.match(upgradedAdmin, /5 Category Reels/);
+  assert.match(upgradedAdmin, /ad-video-import-row/);
+  assert.match(upgradedAdmin, /Paste Google Drive link/);
+  assert.match(upgradedAdmin, /detectAdUploadMime/);
+  assert.match(upgradedAdmin, /landing-media-ad-videos-import/);
   assert.equal(upgradedAdmin.includes('const adVideosDefaults = {"items":[]}'), false);
   assert.equal(patchLandingAdminHtml(upgradedAdmin), upgradedAdmin);
 

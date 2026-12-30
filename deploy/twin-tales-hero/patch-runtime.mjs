@@ -596,11 +596,11 @@ export function patchHeroMediaServer(source) {
   if (code.includes("function publicLandingConfig(raw, rangeText = null, adVideos = null) {")) {
     code = code.replace(
       "function publicLandingConfig(raw, rangeText = null, adVideos = null) {",
-      `${serverCodeWrapped}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`,
+      () => `${serverCodeWrapped}\nfunction publicLandingConfig(raw, rangeText = null, adVideos = null) {`,
     );
     code = code.replace(
       /([ \t]*)if \(pathname === "\/api\/hidi\/landing-media-range-text"\) \{/,
-      `${serverHandlersWrapped}\n$1if (pathname === "/api/hidi/landing-media-range-text") {`,
+      (_, indent) => `${serverHandlersWrapped}\n${indent}if (pathname === "/api/hidi/landing-media-range-text") {`,
     );
   } else if (code.includes("function publicLandingConfig(raw, rangeText = null) {")) {
     const serverUpdates = [
@@ -616,7 +616,7 @@ export function patchHeroMediaServer(source) {
       if (!code.includes(anchor)) {
         throw new Error(`Expected hero-media.mjs anchor: ${anchor}`);
       }
-      code = code.replace(anchor, replacement);
+      code = code.replace(anchor, () => replacement);
     }
   }
   return code;
@@ -658,13 +658,13 @@ export function patchLandingAdminHtml(source) {
   html = html.replace(/[ \t]*loadAdVideos\(\)\.catch\(error=>adVideosSay\(error\.message,true\)\);\n?/g, "");
 
   if (html.includes("</style>")) {
-    html = html.replace("</style>", `/* HIDI_AD_VIDEOS_CSS_START */\n${AD_VIDEOS_ADMIN_CSS}\n/* HIDI_AD_VIDEOS_CSS_END */\n</style>`);
+    html = html.replace("</style>", () => `/* HIDI_AD_VIDEOS_CSS_START */\n${AD_VIDEOS_ADMIN_CSS}\n/* HIDI_AD_VIDEOS_CSS_END */\n</style>`);
   }
   if (html.includes('<div class="work-grid">')) {
-    html = html.replace('<div class="work-grid">', `<!-- HIDI_AD_VIDEOS_HTML_START -->\n${AD_VIDEOS_ADMIN_HTML}\n<!-- HIDI_AD_VIDEOS_HTML_END -->\n<div class="work-grid">`);
+    html = html.replace('<div class="work-grid">', () => `<!-- HIDI_AD_VIDEOS_HTML_START -->\n${AD_VIDEOS_ADMIN_HTML}\n<!-- HIDI_AD_VIDEOS_HTML_END -->\n<div class="work-grid">`);
   }
   if (html.includes("function updateCurrent(current)")) {
-    html = html.replace("function updateCurrent(current)", `/* HIDI_AD_VIDEOS_JS_START */\n${AD_VIDEOS_ADMIN_JS}\n/* HIDI_AD_VIDEOS_JS_END */\nfunction updateCurrent(current)`);
+    html = html.replace("function updateCurrent(current)", () => `/* HIDI_AD_VIDEOS_JS_START */\n${AD_VIDEOS_ADMIN_JS}\n/* HIDI_AD_VIDEOS_JS_END */\nfunction updateCurrent(current)`);
   }
   if (html.includes("loadRangeText().catch(")) {
     html = html.replace(
