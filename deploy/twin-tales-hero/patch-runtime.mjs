@@ -450,6 +450,9 @@ export function patchLandingHtml(html, oldBundlePath, newBundlePath) {
   out = out.replace(/<script\b[^>]*data-hidi-bag-badge-script=["']true["'][\s\S]*?<\/script>/gi, "");
   out = out.replace(/<a\b[^>]*data-hidi-whatsapp-float=["']true["'][\s\S]*?<\/a>/gi, "");
   out = patchSocialUrls(out);
+  if (!out.includes("daily-dose.webp?v=20261226\" rel") && !out.includes("data-hidi-daily-dose-preload") && /<\/head>/i.test(out)) {
+    out = out.replace(/<\/head>/i, '<link rel="preload" as="image" data-hidi-daily-dose-preload="true" href="/brand/reel-posters/daily-dose.webp?v=20261226"></head>');
+  }
   if (/<\/body>/i.test(out)) {
     out = out.replace(/<\/body>/i, `${WHATSAPP_FLOAT_HTML}${AD_VIDEOS_STOREFRONT_SCRIPT}${CUSTOMER_REVIEWS_SCRIPT}${OFFER_POPUP_SCRIPT}${MEDIA_PROTECT_SCRIPT}${BAG_BADGE_SCRIPT}</body>`);
   }
@@ -560,6 +563,20 @@ export function patchHeroMediaServer(source) {
       "  async function handleHeroMediaInner(request, response, pathname) {";
     code = code.replace(handlerCreateAnchor, handlerCreateAnchor + helperCode);
     code = code.replace(handlerReturnAnchor, wrapperCode);
+  }
+  const innerCallAnchor = "    return handleHeroMediaInner(request, response, pathname);";
+  if (!code.includes("hidiHeroVideoRangeCap") && code.includes(innerCallAnchor)) {
+    const videoRangeHook =
+      "    const hidiHeroVideoRangeCap = /\\.(?:mp4|webm|mov)$/i.test(pathname);\n" +
+      "    if (hidiHeroVideoRangeCap && request.method === \"GET\") {\n" +
+      "      const rawRange = String(request.headers?.range || \"\").trim();\n" +
+      "      const openMatch = /^bytes=(\\d+)-$/i.exec(rawRange);\n" +
+      "      const reqForVideo = openMatch\n" +
+      "        ? Object.create(request, { headers: { value: { ...request.headers, range: \"bytes=\" + openMatch[1] + \"-\" + (Number(openMatch[1]) + 2097151) } } })\n" +
+      "        : request;\n" +
+      "      return handleHeroMediaInner(reqForVideo, response, pathname);\n" +
+      "    }\n";
+    code = code.replace(innerCallAnchor, () => videoRangeHook + innerCallAnchor);
   }
   const publicMobileBlock =
     'desktopPosition: normalizePosition(raw.desktopPosition), mobilePosition: normalizePosition(raw.mobilePosition), fitMode: normalizeFitMode(raw.fitMode),\n' +

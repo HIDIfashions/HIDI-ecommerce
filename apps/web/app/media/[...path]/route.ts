@@ -5,8 +5,11 @@ import { productMediaContainer } from "@/lib/azure-blob";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm", "video/quicktime"]);
+const MAX_VIDEO_RANGE_BYTES = 2 * 1024 * 1024;
+const PROPS_TTL_MS = 60 * 60 * 1000;
+const propsCache = new Map<string, { contentLength: number; contentType: string; etag?: string; lastModified?: Date; expiresAt: number }>();
 
-function parseByteRange(header: string | null, total: number): { start: number; end: number } | null {
+function parseByteRange(header: string | null, total: number): { start: number; end: number; openEnded: boolean } | null {
   if (!header || total <= 0) return null;
   const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
   if (!match) return null;
@@ -25,7 +28,7 @@ function parseByteRange(header: string | null, total: number): { start: number; 
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end || start >= total) {
     return null;
   }
-  return { start, end };
+  return { start, end, openEnded: !rawEnd };
 }
 
 // Exposes product images and product videos stored under products/*.
@@ -35,12 +38,25 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pat
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   try {
-    const blob = productMediaContainer().getBlobClient(path.join("/"));
+    const key = path.join("/");
+    const blob = productMediaContainer().getBlobClient(key);
     const rangeHeader = request.headers.get("range");
     if (rangeHeader) {
-      const props = await blob.getProperties();
-      const total = props.contentLength ?? 0;
-      const contentType = props.contentType ?? "";
+      let cached = propsCache.get(key);
+      if (!cached || Date.now() >= cached.expiresAt) {
+        const props = await blob.getProperties();
+        cached = {
+          contentLength: props.contentLength ?? 0,
+          contentType: props.contentType ?? "",
+          etag: props.etag,
+          lastModified: props.lastModified,
+          expiresAt: Date.now() + PROPS_TTL_MS,
+        };
+        if (propsCache.size > 500) propsCache.clear();
+        propsCache.set(key, cached);
+      }
+      const total = cached.contentLength;
+      const contentType = cached.contentType;
       if (!TYPES.has(contentType)) {
         return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       }
@@ -48,7 +64,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pat
       if (!range) {
         return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}`, "Accept-Ranges": "bytes" } });
       }
-      const count = range.end - range.start + 1;
+      const cappedEnd = contentType.startsWith("video/") && (range.openEnded || range.end - range.start + 1 > MAX_VIDEO_RANGE_BYTES)
+        ? Math.min(range.end, range.start + MAX_VIDEO_RANGE_BYTES - 1)
+        : range.end;
+      const count = cappedEnd - range.start + 1;
       const result = await blob.download(range.start, count);
       if (!result.readableStreamBody) {
         return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -56,13 +75,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pat
       const headers = new Headers({
         "Content-Type": contentType,
         "Content-Length": String(count),
-        "Content-Range": `bytes ${range.start}-${range.end}/${total}`,
+        "Content-Range": `bytes ${range.start}-${cappedEnd}/${total}`,
         "Accept-Ranges": "bytes",
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
       });
-      if (props.etag) headers.set("ETag", props.etag);
-      if (props.lastModified) headers.set("Last-Modified", props.lastModified.toUTCString());
+      if (cached.etag) headers.set("ETag", cached.etag);
+      if (cached.lastModified) headers.set("Last-Modified", cached.lastModified.toUTCString());
       return new Response(Readable.toWeb(result.readableStreamBody as Readable) as ReadableStream, { status: 206, headers });
     }
 

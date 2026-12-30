@@ -120,7 +120,7 @@ export function EditorialAdReels() {
           if (inViewRef.current[id] && !document.hidden && !userPausedRef.current[id]) {
             activateVideo(id);
           }
-        }, 2000),
+        }, 900),
       );
     };
     if (typeof IntersectionObserver === "undefined") {
@@ -142,6 +142,7 @@ export function EditorialAdReels() {
           const idx = items.findIndex((x) => x.id === id);
           const video = videoRefs.current[id];
           if (entry.isIntersecting) {
+            setActiveIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
             inViewRef.current[id] = true;
             if (!reducedMotion && !document.hidden && !userPausedRef.current[id] && (!video || video.paused)) {
               scheduleActivate(id, idx === -1 ? 1 : idx);
@@ -157,7 +158,7 @@ export function EditorialAdReels() {
           }
         }
       },
-      { rootMargin: "120px 0px", threshold: 0.15 },
+      { rootMargin: "650px 0px", threshold: 0.08 },
     );
     for (const item of items) {
       const card = cardRefs.current[item.id];
@@ -221,7 +222,8 @@ export function EditorialAdReels() {
             );
           }
           const isUnmuted = unmutedId === item.id;
-          const realPoster = item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined;
+          const fallbackPoster = DEFAULT_REELS[idx]?.posterUrl;
+          const realPoster = (item.posterUrl && !item.posterUrl.startsWith("/products/") ? item.posterUrl : undefined) || fallbackPoster;
           const videoSrc = realPoster || item.videoUrl.includes("#") ? item.videoUrl : `${item.videoUrl}#t=0.01`;
           const isVisible = Boolean(activeIds[item.id]);
           const isPlaying = Boolean(playingIds[item.id]);

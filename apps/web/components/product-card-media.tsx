@@ -223,8 +223,8 @@ function InlineVideo({ item, owner }: {
 
     const observer = typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(([entry]) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.1) ensurePlay();
-        }, { threshold: [0, 0.1] })
+          if (entry.isIntersecting) ensurePlay();
+        }, { rootMargin: "450px 0px", threshold: 0.05 })
       : null;
 
     if (box.current) observer?.observe(box.current);

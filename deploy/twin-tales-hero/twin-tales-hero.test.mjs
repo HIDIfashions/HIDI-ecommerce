@@ -91,6 +91,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /\.campaign-shop-button\{transition:transform \.18s ease,opacity \.18s ease !important\}/);
   assert.match(html, /color:#7c5324 !important/);
   assert.match(html, /data-hidi-hero-preload="true" href="\/api\/hidi\/hero-asset\/desk\.webp"/);
+  assert.match(html, /data-hidi-daily-dose-preload="true" href="\/brand\/reel-posters\/daily-dose\.webp\?v=20261226"/);
   assert.equal(html.includes("poster-4c9e2457ea942de7"), false);
   assert.equal(html.includes("zealous-bay-013205300"), false);
   assert.equal(html.includes("mask-image:"), false);
