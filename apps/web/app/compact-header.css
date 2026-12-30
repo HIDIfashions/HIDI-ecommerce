@@ -69,9 +69,13 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     background: rgba(255, 248, 239, .22);
     pointer-events: none;
   }
-  .site-header .desktop-nav a .nav-label {
+  html body .site-header .desktop-nav a,
+  html body .site-header .desktop-nav a span,
+  html body .site-header .desktop-nav a .nav-label {
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif) !important;
+  }
+  html body .site-header .desktop-nav a .nav-label {
     display: block;
-    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
     font-size: clamp(11px, .86vw, 12.5px);
     font-weight: 600;
     letter-spacing: .12em;
@@ -82,10 +86,10 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     text-decoration: none !important;
     -webkit-font-smoothing: antialiased;
   }
-  .site-header .desktop-nav a .nav-sublabel {
+  html body .site-header .desktop-nav a .nav-sublabel {
     display: block;
-    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
-    font-style: normal;
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif) !important;
+    font-style: normal !important;
     font-weight: 400;
     font-size: clamp(10.5px, .78vw, 11.5px);
     letter-spacing: .04em;

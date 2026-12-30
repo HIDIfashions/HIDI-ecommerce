@@ -271,7 +271,12 @@ export function EditorialAdReels() {
                   setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
                   setPlayingIds((prev) => ({ ...prev, [item.id]: true }));
                 }}
-                onPause={() => {
+                onPause={(e) => {
+                  const v = e.currentTarget;
+                  if (inViewRef.current[item.id] && !document.hidden) {
+                    void v.play().catch(() => {});
+                    return;
+                  }
                   setLoadingIds((prev) => ({ ...prev, [item.id]: false }));
                   setPlayingIds((prev) => ({ ...prev, [item.id]: false }));
                 }}
@@ -286,8 +291,7 @@ export function EditorialAdReels() {
                     userPausedRef.current[item.id] = false;
                     activateVideo(item.id);
                   } else {
-                    userPausedRef.current[item.id] = true;
-                    v.pause();
+                    toggleSound(item.id);
                   }
                 }}
               >
