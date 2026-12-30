@@ -490,12 +490,18 @@ function startVideo(vid){
   }else if(vid.preload!=="auto"){
     vid.preload="auto";
   }
-  if(card && vid.readyState<3){
-    card.setAttribute("data-loading","true");
-    if(badge)badge.textContent="Loading…";
+  if(card && vid.readyState<3 && !card.dataset.loadingTimer){
+    card.dataset.loadingTimer=String(setTimeout(()=>{
+      delete card.dataset.loadingTimer;
+      if(card.dataset.inView==="true" && !vid.paused && vid.readyState<3){
+        card.setAttribute("data-loading","true");
+        if(badge)badge.textContent="Loading…";
+      }
+    },450));
   }
   vid.play().catch(()=>{
-    if(card)card.removeAttribute("data-loading");
+    clearTimeout(Number(card?.dataset.loadingTimer||"0"));
+    if(card){delete card.dataset.loadingTimer;card.removeAttribute("data-loading");}
     if(badge)badge.textContent="▶ Play";
   });
 }
@@ -517,7 +523,7 @@ function ensureObserver(host){
     const tid=setTimeout(()=>{
       delete card.dataset.staggerTimer;
       if(card.dataset.inView==="true"&&!document.hidden&&vid.paused&&vid.dataset.userPaused!=="true")startVideo(vid);
-    },900);
+    },Math.min(480,idx*120));
     card.dataset.staggerTimer=String(tid);
   };
   if(typeof IntersectionObserver==="undefined"){
@@ -540,13 +546,15 @@ function ensureObserver(host){
         delete entry.target.dataset.inView;
         clearTimeout(Number(entry.target.dataset.staggerTimer||"0"));
         delete entry.target.dataset.staggerTimer;
+        clearTimeout(Number(entry.target.dataset.loadingTimer||"0"));
+        delete entry.target.dataset.loadingTimer;
         if(!vid.paused){
           vid.pause();
           entry.target.removeAttribute("data-playing");
         }
       }
     });
-  },{rootMargin:"650px 0px",threshold:0.08});
+  },{rootMargin:"320px 0px",threshold:0.08});
   cards.forEach(card=>reelObserver.observe(card));
 }
 function syncCards(host,items){
@@ -634,9 +642,9 @@ function syncCards(host,items){
     };
     vid.onloadeddata=()=>{if(!realPoster)reveal();};
     vid.ontimeupdate=()=>{if(!vid.paused && vid.currentTime>0)reveal();};
-    vid.onwaiting=()=>{if(vid.paused)return;card.setAttribute("data-loading","true");playBadge.textContent="Loading…";};
-    vid.onplaying=()=>{revealOnFrame();card.removeAttribute("data-loading");playBadge.textContent="▶ Play";card.setAttribute("data-playing","true");};
-    vid.onpause=()=>{card.removeAttribute("data-loading");if(card.dataset.inView==="true"&&!document.hidden&&vid.dataset.userPaused!=="true"){startVideo(vid);return;}playBadge.textContent="▶ Play";card.removeAttribute("data-playing");};
+    vid.onwaiting=()=>{if(vid.paused||card.dataset.loadingTimer)return;card.dataset.loadingTimer=String(setTimeout(()=>{delete card.dataset.loadingTimer;if(!vid.paused&&vid.readyState<3){card.setAttribute("data-loading","true");playBadge.textContent="Loading…";}},450));};
+    vid.onplaying=()=>{clearTimeout(Number(card.dataset.loadingTimer||"0"));delete card.dataset.loadingTimer;revealOnFrame();card.removeAttribute("data-loading");playBadge.textContent="▶ Play";card.setAttribute("data-playing","true");};
+    vid.onpause=()=>{clearTimeout(Number(card.dataset.loadingTimer||"0"));delete card.dataset.loadingTimer;card.removeAttribute("data-loading");if(card.dataset.inView==="true"&&!document.hidden&&vid.dataset.userPaused!=="true"){startVideo(vid);return;}playBadge.textContent="▶ Play";card.removeAttribute("data-playing");};
     vid.onerror=()=>{card.removeAttribute("data-loading");playBadge.textContent="▶ Retry";card.removeAttribute("data-playing");};
     if(fineHover && !reduced){
       card.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!document.hidden&&vid.paused)startVideo(vid);});

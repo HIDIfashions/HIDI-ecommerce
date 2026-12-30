@@ -54,8 +54,8 @@ jobs:
           export NEXT_PUBLIC_WALLET_ENABLED=true
           export NEXT_PUBLIC_API_URL=https://www.thehidi.com/api/store
           pnpm --filter @hidi/web build
-      - name: Install skopeo and umoci
-        run: sudo apt-get update -qq && sudo apt-get install -y skopeo umoci
+      - name: Install skopeo, umoci, and ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y skopeo umoci ffmpeg
       - uses: azure/login@v2
         with:
           client-id: 3d62eb64-29dc-48ee-ab35-093312bd50af

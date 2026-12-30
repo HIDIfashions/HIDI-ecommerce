@@ -170,6 +170,70 @@ def capture():
     print("CAPTURED:", json.dumps({k: v["image"] for k, v in before.items()}))
 
 
+def optimize_hero_videos(web_overlay):
+    if not shutil.which("ffmpeg"):
+        print("SKIP video optimization: ffmpeg not installed", flush=True)
+        return
+    video_subpaths = set()
+    for cfg_path in ("/api/hidi/landing-media-config", "/api/hidi/hero-config"):
+        try:
+            code, raw = http_get(cfg_path)
+            if code != 200:
+                continue
+            cfg = json.loads(raw)
+            items = []
+            if isinstance(cfg.get("adVideos"), dict) and isinstance(cfg["adVideos"].get("items"), list):
+                items.extend(cfg["adVideos"]["items"])
+            if isinstance(cfg.get("items"), list):
+                items.extend(cfg["items"])
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                for key in ("videoUrl", "url"):
+                    val = item.get(key)
+                    if isinstance(val, str) and val.startswith("/api/hidi/hero-asset/") and val.lower().endswith(".mp4"):
+                        sub = val[len("/api/hidi/hero-asset/"):].lstrip("/")
+                        if ".." not in sub:
+                            video_subpaths.add(sub)
+        except Exception as err:
+            print(f"Video discovery warning ({cfg_path}): {err}", flush=True)
+    if not video_subpaths:
+        return
+    work_dir = PRIVATE / "video-opt"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    out_root = web_overlay / "dist/brand/optimized-hero-media"
+    for sub in sorted(video_subpaths):
+        src_tmp = work_dir / Path(sub).name
+        dest = out_root / sub
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            req = urllib.request.Request(f"{BASE_URL}/api/hidi/hero-asset/{sub}", headers={"User-Agent": "HIDI-Release-VideoOpt/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp, src_tmp.open("wb") as fh:
+                shutil.copyfileobj(resp, fh)
+            raw_size = src_tmp.stat().st_size
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error", "-i", str(src_tmp),
+                    "-vf", "scale='if(gt(iw,ih),min(1280,iw),min(720,iw))':-2",
+                    "-c:v", "libx264", "-profile:v", "high", "-level", "4.0",
+                    "-pix_fmt", "yuv420p", "-preset", "fast", "-crf", "23",
+                    "-maxrate", "1600k", "-bufsize", "3200k",
+                    "-g", "48", "-keyint_min", "24", "-movflags", "+faststart",
+                    "-c:a", "aac", "-b:a", "96k", str(dest),
+                ],
+                check=True,
+            )
+            opt_size = dest.stat().st_size
+            if opt_size >= raw_size:
+                dest.unlink(missing_ok=True)
+                print(f"KEEP raw {sub}: {raw_size / 1048576:.2f} MB <= {opt_size / 1048576:.2f} MB", flush=True)
+            else:
+                print(f"OPTIMIZED {sub}: {raw_size / 1048576:.2f} MB -> {opt_size / 1048576:.2f} MB", flush=True)
+        except Exception as err:
+            dest.unlink(missing_ok=True)
+            print(f"Video optimization skipped for {sub}: {err}", flush=True)
+
+
 def compose():
     setup()
     before = json.loads((PRIVATE / "before.json").read_text())
@@ -295,6 +359,9 @@ def compose():
             {"src": "/brand/hidi-brand-512.png?v=20261224d", "sizes": "512x512", "type": "image/png", "purpose": "any"},
         ]
         (web_overlay / "dist/site.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    # Pre-optimize active hero/spotlight MP4 reels into fast-start 720p H.264 for zero-stutter playback
+    optimize_hero_videos(web_overlay)
 
     # Patch live dist/ (Twin Tales drawer/footer/routes + Responsive uploaded hero CSS)
     web_plan_raw = subprocess.check_output(["node", str(HERE / "patch-runtime.mjs"), str(web_base), str(web_overlay)], text=True)
