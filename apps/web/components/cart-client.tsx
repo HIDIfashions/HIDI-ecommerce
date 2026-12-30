@@ -236,8 +236,8 @@ export function CartClient() {
         <div><span>Shipping</span><span>{shippingLabel}</span></div>
         <div className="checkout-shipping-tier-note" role="status">
           {freeShippingRemaining === 0
-            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above ₹3,000)!</span></>
-            : <span>{`Free delivery above ₹3,000 · Add ${formatPaise(freeShippingRemaining)} more for Free Delivery`}</span>}
+            ? <><span className="checkout-shipping-tier-check" aria-hidden="true">✓</span><span>Free Delivery unlocked (orders above <strong>₹3,000</strong>)!</span></>
+            : <span>Free delivery above <strong>₹3,000</strong> · Add <strong>{formatPaise(freeShippingRemaining)}</strong> more for Free Delivery</span>}
         </div>
         {(() => {
           const gift = cart.silverCoinGift ?? qualifyingSilverCoinGift(cart.subtotalPaise);
@@ -266,7 +266,7 @@ export function CartClient() {
                   return (
                     <div key={tier.code} role="listitem" className={`silver-coin-tier ${unlockedTier ? "is-unlocked" : ""} ${currentTier ? "is-current" : ""}`}>
                       <strong>{unlockedTier ? "✓ " : ""}{tier.grams}g Coin</strong>
-                      <span>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</span>
+                      <span><strong>₹{tier.minSubtotalPaise / 100000 === 5 ? "5,000" : tier.minSubtotalPaise / 100000 === 10 ? "10,000" : "15,000"}+</strong></span>
                     </div>
                   );
                 })}
@@ -274,11 +274,11 @@ export function CartClient() {
               <div className="checkout-silver-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
               <p className="silver-coin-notice">
                 {progress.unlocked && progress.nextTier
-                  ? `${progress.unlocked.label} unlocked automatically at checkout. Add ${formatPaise(progress.remainingPaise)} more to upgrade to ${progress.nextTier.label}.`
+                  ? <>{progress.unlocked.label} unlocked automatically at checkout. Add <strong>{formatPaise(progress.remainingPaise)}</strong> more to upgrade to {progress.nextTier.label}.</>
                   : progress.unlocked
                     ? `Top tier unlocked — ${progress.unlocked.label} is included automatically at checkout.`
                     : progress.nextTier
-                      ? `Add ${formatPaise(progress.remainingPaise)} more for a free ${progress.nextTier.label} (₹5,000 – 2g, ₹10,000 – 5g, ₹15,000 – 10g).`
+                      ? <>Add <strong>{formatPaise(progress.remainingPaise)}</strong> more for a free {progress.nextTier.label} (<strong>₹5,000</strong> – 2g, <strong>₹10,000</strong> – 5g, <strong>₹15,000</strong> – 10g).</>
                       : null}
               </p>
               {progress.nextTier && <Link href="/collections/new-arrivals" className="checkout-silver-cta">Add more to unlock {progress.nextTier.label} →</Link>}
