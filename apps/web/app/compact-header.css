@@ -486,12 +486,17 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
 /* Storefront photo & video anti-download safeguards (clicks & zoom still work) */
 main img,
 main video,
+main picture,
 .hero img,
 .hero video,
+.hero-media,
 .hidi-ad-reel,
+.hidi-collection-card,
 .portrait-gallery__frame,
 .pdp-gallery,
-.product-art {
+.product-art,
+[role="dialog"] img,
+[role="dialog"] video {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;

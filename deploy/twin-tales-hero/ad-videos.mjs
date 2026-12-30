@@ -499,9 +499,20 @@ function ensureObserver(host){
   if(reelObserver)reelObserver.disconnect();
   const reduced=typeof matchMedia==="function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cards=[...host.querySelectorAll(".hidi-ad-reel")];
+  const queueStart=(card,vid)=>{
+    if(!card||!vid||vid.dataset.userPaused==="true")return;
+    const idx=Number(card.dataset.reelIdx||"0");
+    if(idx===0){startVideo(vid);return;}
+    clearTimeout(Number(card.dataset.staggerTimer||"0"));
+    const tid=setTimeout(()=>{
+      delete card.dataset.staggerTimer;
+      if(card.dataset.inView==="true"&&!document.hidden&&vid.paused&&vid.dataset.userPaused!=="true")startVideo(vid);
+    },2000);
+    card.dataset.staggerTimer=String(tid);
+  };
   if(typeof IntersectionObserver==="undefined"){
     if(!reduced && !document.hidden){
-      cards.forEach(card=>{const v=card.querySelector("video");if(v && v.dataset.userPaused!=="true")startVideo(v);});
+      cards.forEach(card=>{card.dataset.inView="true";queueStart(card,card.querySelector("video"));});
     }
     return;
   }
@@ -512,10 +523,12 @@ function ensureObserver(host){
       if(entry.isIntersecting){
         entry.target.dataset.inView="true";
         if(!reduced && !document.hidden && vid.paused && vid.dataset.userPaused!=="true"){
-          startVideo(vid);
+          queueStart(entry.target,vid);
         }
       }else{
         delete entry.target.dataset.inView;
+        clearTimeout(Number(entry.target.dataset.staggerTimer||"0"));
+        delete entry.target.dataset.staggerTimer;
         if(!vid.paused){
           vid.pause();
           entry.target.removeAttribute("data-playing");
@@ -537,6 +550,7 @@ function syncCards(host,items){
   items.forEach((item,idx)=>{
     const card=document.createElement("article");
     card.className="hidi-ad-reel";
+    card.dataset.reelIdx=String(idx);
     const rawUrl=String(item.videoUrl||"");
     const isImageCard=/\\.(?:jpe?g|png|webp|avif)(?:[?#]|$)/i.test(rawUrl);
     if(isImageCard){
