@@ -139,7 +139,12 @@ export function OrderConfirmationClient({ orderNumber, initialStatus }: { orderN
           {receipt.silverCoinGift && (
             <article className="confirmation-item checkout-silver-gift-card" aria-label={`Free ${receipt.silverCoinGift.label} gift`}>
               <span className="checkout-silver-medallion" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c.8-.9 2-.9 2.5-.9 1.4 0 2.2.7 2.2 1.8 0 1.4-1.4 2-2.2 2.4v.7"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
+                <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false">
+                  <circle cx="20" cy="20" r="17.5" stroke="#85909e" strokeWidth="1.2" />
+                  <circle cx="20" cy="20" r="14.5" stroke="#85909e" strokeWidth="0.9" strokeDasharray="1.8 1.6" />
+                  <path d="M20 10.6l1.3 2.7 2.9.4-2.1 2.1.5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2.1 2.9-.4L20 10.6Z" fill="#591d20" fillOpacity="0.85" />
+                  <text x="20" y="27.2" textAnchor="middle" fill="#461416" fontSize="6.4" fontWeight="700" letterSpacing="0.7" fontFamily="Georgia, serif">999</text>
+                </svg>
               </span>
               <div className="confirmation-item-copy">
                 <strong className="confirmation-item-name">Free {receipt.silverCoinGift.label}</strong>

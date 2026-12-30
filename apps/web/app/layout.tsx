@@ -22,9 +22,9 @@ const defaultDescription = "Explore HIDI women’s Indian wear for work, everyda
 const brandDescription = "HIDI is an Indian women’s wear brand offering kurta sets for work, everyday dressing and occasions.";
 const verifiedSocialProfiles = [
   "https://www.instagram.com/hidiindia/",
-  "https://www.facebook.com/profile.php?id=61594615364935",
+  "https://www.facebook.com/profile.php?id=61596030657977",
   "https://x.com/Hidiindia",
-  "https://www.youtube.com/@Hidiindia",
+  "https://www.youtube.com/@HIDI-HigherDimension",
 ] as const;
 const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim() || process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 function gaMeasurementId() {

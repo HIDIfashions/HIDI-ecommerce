@@ -113,7 +113,7 @@ test("brand metadata and logo links use the consolidated HIDI India identity", (
   assert.match(layout, /HIDI India \| Women’s Indian Wear and Kurta Sets/);
   assert.match(layout, /alternateName: "HIDI India"/);
   assert.ok(layout.includes("HIDI is an Indian women’s wear brand offering kurta sets for work, everyday dressing and occasions."));
-  for (const profile of ["instagram.com/hidiindia/", "facebook.com/profile.php?id=61594615364935", "x.com/Hidiindia", "youtube.com/@Hidiindia"]) {
+  for (const profile of ["instagram.com/hidiindia/", "facebook.com/profile.php?id=61596030657977", "x.com/Hidiindia", "youtube.com/@HIDI-HigherDimension"]) {
     assert.ok(layout.includes(profile), `missing verified profile ${profile}`);
   }
 

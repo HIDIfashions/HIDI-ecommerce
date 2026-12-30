@@ -36,9 +36,9 @@ const identityKeys = new Set(['@id', 'url', 'logo', 'image', 'item', 'contentUrl
 const canonicalRedirectExclusions = ['/api', '/v1', '/admin', '/account', '/cart', '/checkout', '/order-confirmed', '/wishlist', '/search', '/review'];
 export const verifiedBrandProfiles = Object.freeze([
   'https://www.instagram.com/hidiindia/',
-  'https://www.facebook.com/profile.php?id=61594615364935',
+  'https://www.facebook.com/profile.php?id=61596030657977',
   'https://x.com/Hidiindia',
-  'https://www.youtube.com/@Hidiindia',
+  'https://www.youtube.com/@HIDI-HigherDimension',
 ]);
 export const brandDescription = 'HIDI is an Indian women’s wear brand offering kurta sets for work, everyday dressing and occasions.';
 

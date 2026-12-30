@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { isBlockedTelemetry } from '../button-states/request-policy.mjs';
 import publishedImages from './published-product-images.json' with {type:'json'};
-const verifiedBrandProfiles=['https://www.instagram.com/hidiindia/','https://www.facebook.com/profile.php?id=61594615364935','https://x.com/Hidiindia','https://www.youtube.com/@Hidiindia'];
+const verifiedBrandProfiles=['https://www.instagram.com/hidiindia/','https://www.facebook.com/profile.php?id=61596030657977','https://x.com/Hidiindia','https://www.youtube.com/@HIDI-HigherDimension'];
 const brandDescription='HIDI is an Indian women’s wear brand offering kurta sets for work, everyday dressing and occasions.';
 import { productImageUrls } from './sitemap.mjs';
 import { priorCollectionTitle, assertPriorCollectionBody } from './collection-body-delta.mjs';

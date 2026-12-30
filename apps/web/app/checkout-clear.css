@@ -90,8 +90,8 @@ body:has(.checkout-page) #main-content {
 .checkout-silver-gift-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px !important; border: 1px solid #dec59c !important; border-radius: 10px; background: linear-gradient(135deg, #fffdf8, #f7ecda) !important; text-decoration: none; }
 .checkout-silver-gift-card.is-compact { grid-template-columns: 38px minmax(0, 1fr) auto !important; margin-bottom: 8px; }
 .confirmation-item.checkout-silver-gift-card { grid-template-columns: 44px minmax(0, 1fr) auto; margin: 10px 0 0; }
-.checkout-silver-medallion { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; border: 1px solid #d5a24d; background: radial-gradient(circle at 30% 30%, #ffffff, #e9decb); color: #591d20; }
-.checkout-silver-gift-card.is-compact .checkout-silver-medallion { width: 36px; height: 36px; }
+.checkout-silver-medallion { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; border: 1px solid #b5beca; background: radial-gradient(circle at 30% 30%, #ffffff, #d9dfe8); color: #461416; box-shadow: 0 2px 8px rgba(70, 20, 22, 0.12); overflow: hidden; }
+.checkout-silver-gift-card.is-compact .checkout-silver-medallion { width: 38px; height: 38px; }
 .silver-coin-free-pill { display: inline-block; width: fit-content; margin-top: 2px; padding: 2px 7px; border-radius: 999px; background: #efe1c9; color: #591d20; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .03em; }
 .silver-coin-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr)); gap: 7px; width: 100%; margin: 0; }
 .silver-coin-tier { display: grid; gap: 2px; padding: 7px 6px; border-radius: 8px; border: 1px solid #e4d5bf; background: #fffdf9; text-align: center; font-size: 11px; color: #6e5e56; min-width: 0; }

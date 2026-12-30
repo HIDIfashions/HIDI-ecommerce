@@ -91,6 +91,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /<title>Latest Women Indian Wear Online \| HIDI India<\/title>/);
   assert.match(html, /<meta name="keywords" content="[^"]*Trending kurti sets for women[^"]*Latest kurti sets for women online"/);
   assert.match(html, /#meet-hidi\.portrait-gallery\{background:#f7f3ed !important;color:#591d20 !important\}/);
+  assert.match(html, /Hi%2C%20I%20would%20like%20to%20order%20from%20hidi/);
   assert.match(html, /header \.campaign-desktop-tool\[data-hidi-bag-host=\\"true\\"\]/);
   assert.match(html, /#site-header \.campaign-desktop-tool\{display:none !important\}/);
   assert.match(html, /\.hero--campaign \.hero-sound-toggle\{top:calc\(var\(--header-height,68px\) \+ 46px\) !important/);
@@ -223,12 +224,16 @@ test("patchRuntime outputs hashed bundle and single-image runtime files cleanly"
     mkdirSync(join(base, "dist/assets"), { recursive: true });
     mkdirSync(join(base, "paint-performance"), { recursive: true });
     writeFileSync(join(base, "dist/index.html"), SAMPLE_HTML, "utf8");
+    writeFileSync(join(base, "dist/config.js"), 'window.HIDI_CONFIG={socials:{instagram:"https://www.instagram.com/hidiindia/",facebook:"https://www.facebook.com/profile.php?id=61594615364935",youtube:"https://www.youtube.com/@Hidiindia"}};', "utf8");
     writeFileSync(join(base, "dist/assets/index-87b29da8ed7b268b.js"), SAMPLE_BUNDLE, "utf8");
     writeFileSync(join(base, "paint-performance/image-hero.mjs"), "// old responsive", "utf8");
 
     const plan = patchRuntime(base, overlay);
     assert.equal(plan.passed, true);
-    assert.equal(plan.allowedFiles.length, 3);
+    assert.equal(plan.allowedFiles.length, 4);
+    const outCfg = readFileSync(join(overlay, "dist/config.js"), "utf8");
+    assert.match(outCfg, /facebook\.com\/profile\.php\?id=61596030657977/);
+    assert.match(outCfg, /youtube\.com\/@HIDI-HigherDimension/);
     const outHtml = readFileSync(join(overlay, "dist/index.html"), "utf8");
     assert(outHtml.includes(plan.newBundlePath));
     const imageHero = readFileSync(join(overlay, "paint-performance/image-hero.mjs"), "utf8");
