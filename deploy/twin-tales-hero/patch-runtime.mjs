@@ -580,7 +580,7 @@ export function patchHeroMediaServer(source) {
     const videoRangeHook =
       "/* HIDI_VIDEO_RANGE_HOOK_START */\n" +
       "    const hidiHeroVideoRangeCap = /\\.(?:mp4|webm|mov)$/i.test(pathname);\n" +
-      "    if (hidiHeroVideoRangeCap && request.method === \"GET\") {\n" +
+      "    if (hidiHeroVideoRangeCap && (request.method === \"GET\" || request.method === \"HEAD\")) {\n" +
       "      try {\n" +
       "        if (pathname.startsWith(\"/api/hidi/hero-asset/\") && !pathname.includes(\"..\")) {\n" +
       "          const hidiFs = process.getBuiltinModule ? process.getBuiltinModule(\"node:fs\") : null;\n" +
@@ -617,6 +617,7 @@ export function patchHeroMediaServer(source) {
       "                    ETag: etag,\n" +
       "                    \"X-Content-Type-Options\": \"nosniff\",\n" +
       "                  });\n" +
+      "                  if (request.method === \"HEAD\") { response.end(); return true; }\n" +
       "                  hidiFs.createReadStream(optFile, { start, end }).pipe(response);\n" +
       "                  return true;\n" +
       "                }\n" +
@@ -629,6 +630,7 @@ export function patchHeroMediaServer(source) {
       "                ETag: etag,\n" +
       "                \"X-Content-Type-Options\": \"nosniff\",\n" +
       "              });\n" +
+      "              if (request.method === \"HEAD\") { response.end(); return true; }\n" +
       "              hidiFs.createReadStream(optFile).pipe(response);\n" +
       "              return true;\n" +
       "            }\n" +

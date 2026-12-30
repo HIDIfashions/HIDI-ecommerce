@@ -587,7 +587,8 @@ function syncCards(host,items){
       return;
     }
     const realPoster=POSTER_BY_VIDEO[rawUrl]||(item.posterUrl&&!String(item.posterUrl).startsWith("/products/")?item.posterUrl:"");
-    const targetSrc=rawUrl && !realPoster && !rawUrl.includes("#") ? rawUrl+"#t=0.01" : rawUrl;
+    const cacheBustedUrl=/^\\/api\\/hidi\\/hero-asset\\/brand\\/hero\\/media\\/.+\\.mp4$/i.test(rawUrl)?rawUrl+"?v=opt720":rawUrl;
+    const targetSrc=cacheBustedUrl && !realPoster && !cacheBustedUrl.includes("#") ? cacheBustedUrl+"#t=0.01" : cacheBustedUrl;
     if(realPoster){
       const img=document.createElement("img");
       img.className="hidi-ad-reel__poster";
