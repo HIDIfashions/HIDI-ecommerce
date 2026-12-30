@@ -16,7 +16,7 @@ function ReviewInvitationGuidance() {
       </summary>
       <div className={styles.guidanceContent}>
         <strong>Your purchase. Your honest experience.</strong>
-        <p>Reviews are linked to delivered orders. Sign in to My HIDI and open Orders to review any eligible piece directly.</p>
+        <p>Reviews — including your own photos and short videos — are linked to delivered orders. Sign in to My HIDI and open Orders to review any eligible piece and upload photos or videos.</p>
         <p>If you received a HIDI review email, the private link in that message will continue to work as well.</p>
         <Link href="/account">View my orders <span aria-hidden="true">→</span></Link>
       </div>
@@ -99,6 +99,27 @@ export function ProductReviews({ data }: { data: ApiProductReviews }) {
               </div>
               {review.title && <h3>{review.title}</h3>}
               <p>{review.body}</p>
+              {review.media && review.media.length > 0 && (
+                <div className={styles.mediaStrip}>
+                  {review.media.slice(0, 4).map((entry) => (
+                    <div key={entry.url} className={styles.mediaThumb}>
+                      {entry.type === "video" ? (
+                        <video
+                          src={entry.url}
+                          controls
+                          muted
+                          playsInline
+                          preload="metadata"
+                          controlsList="nodownload noplaybackrate"
+                          disablePictureInPicture
+                        />
+                      ) : (
+                        <img src={entry.url} alt="Customer review photo" loading="lazy" decoding="async" draggable={false} />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               <footer>
                 <strong>{review.reviewerName}</strong>
                 <span>{reviewDate(review.createdAt)}</span>

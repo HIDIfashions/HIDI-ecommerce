@@ -25,6 +25,7 @@ export class ReviewsController {
       title?: string;
       body?: string;
       reviewerName?: string;
+      media?: unknown;
     },
   ) {
     return this.reviews.submit(token, body ?? {});

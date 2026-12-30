@@ -54,6 +54,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /height:auto !important;max-height:none !important;aspect-ratio:auto !important;object-fit:contain/);
   assert.match(html, /padding-top:calc\(var\(--header-height,88px\) \+ 38px\)/);
   assert.match(html, /data-hidi-top-marquee="true"/);
+  assert.match(html, /Flat <strong class="hidi-top-marquee__badge">15% OFF<\/strong> on All Storefront Styles/);
   assert.match(html, /Free Delivery on Orders Above ₹3,000/);
   assert.match(html, /<strong class="hidi-top-marquee__badge">2g Silver Coin<\/strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦<\/span> Shop above ₹10,000 &amp; earn <strong class="hidi-top-marquee__badge">5g Silver Coin<\/strong>/);
   assert.match(html, /data-hidi-ad-reels-script="true"/);
@@ -63,8 +64,11 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.equal(html.includes("01-main.png"), false);
   assert.match(html, /\/brand\/reel-posters\/daily-dose\.webp\?v=20261226/);
   assert.match(html, /hidi-ad-reel__poster/);
+  assert.match(html, /\.hidi-ad-reel\{[^}]*background:#f3eae0/);
   assert.match(html, /\.hidi-ad-reels\{/);
   assert.match(html, /\.hidi-home-reviews\{/);
+  assert.match(html, /Upload photo \/ video review/);
+  assert.match(html, /hidi-review-card__mediaItem/);
   assert.match(html, /data-hidi-customer-reviews-script="true"/);
   assert.match(html, /\.hidi-wa-float\{/);
   assert.match(html, /data-hidi-whatsapp-float="true"/);
@@ -77,6 +81,7 @@ test("patchLandingHtml replaces hero fit CSS cleanly, removes mobile sources, an
   assert.match(html, /@media \(max-width:700px\)\{\.hidi-top-marquee\{[^}]*font-size:13px/);
   assert.match(html, /LIMITED-TIME OFFERS/);
   assert.match(html, /15% <small>off<\/small>/);
+  assert.match(html, /2g &middot; 5g &middot; 10g <small>Silver<\/small>/);
   assert.match(html, /hidi-offer-modal__unitLabel/);
   assert.match(html, /data-hidi-offer-popup-script="true"/);
   assert.match(html, /data-hidi-media-protect-script="true"/);

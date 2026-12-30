@@ -369,3 +369,15 @@
 
 .writeButton { color: var(--hidi-mulberry-clay, #591d20); }
 .submit { background: var(--hidi-mulberry-clay, #591d20); border-color: var(--hidi-mulberry-clay, #591d20); color: #fff8ef; }
+.mediaUploader { display: grid; gap: 8px; }
+.mediaUploaderHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; font-size: var(--type-ui); font-weight: 600; color: var(--hidi-mulberry-clay, #591d20); }
+.mediaUploaderHead span span { font-weight: 400; color: var(--muted); }
+.mediaUploaderHead small { color: var(--muted); font-weight: 400; font-size: var(--type-meta); }
+.mediaStrip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.mediaThumb { position: relative; width: 82px; height: 96px; border-radius: 8px; overflow: hidden; border: 1px solid #d7c9bd; background: #faf4ea; }
+.mediaThumb img, .mediaThumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mediaRemove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 999px; border: 0; background: rgba(44, 14, 16, .84); color: #fff8ef; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.mediaAddBtn { position: relative; width: 132px; height: 96px; border: 1px dashed #b99788; border-radius: 8px; background: #fffaf4; color: #591d20; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; cursor: pointer; }
+.mediaAddBtn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.spinIcon { animation: hidiReviewSpin .9s linear infinite; }
+@keyframes hidiReviewSpin { to { transform: rotate(360deg); } }

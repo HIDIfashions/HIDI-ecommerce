@@ -71,10 +71,10 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   }
   .site-header .desktop-nav a .nav-label {
     display: block;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(11px, .88vw, 13px);
-    font-weight: 400;
-    letter-spacing: .1em;
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
+    font-size: clamp(11px, .86vw, 12.5px);
+    font-weight: 600;
+    letter-spacing: .12em;
     text-transform: uppercase;
     line-height: 1.25;
     color: inherit;
@@ -84,11 +84,11 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
   }
   .site-header .desktop-nav a .nav-sublabel {
     display: block;
-    font-family: Georgia, "Times New Roman", serif;
-    font-style: italic;
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
+    font-style: normal;
     font-weight: 400;
-    font-size: clamp(10.5px, .8vw, 12px);
-    letter-spacing: .02em;
+    font-size: clamp(10.5px, .78vw, 11.5px);
+    letter-spacing: .04em;
     text-transform: none;
     color: rgba(255, 248, 239, .82);
     line-height: 1.2;
@@ -153,10 +153,10 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     border-radius: 0 !important;
     place-items: initial !important;
     color: #fff6ed !important;
-    font-family: Georgia, "Times New Roman", serif !important;
-    font-size: 17px !important;
-    font-weight: 400 !important;
-    letter-spacing: .04em !important;
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif) !important;
+    font-size: 16.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: .06em !important;
     line-height: 1.25 !important;
   }
   .mobile-nav-links a .mobile-nav-sublabel {
@@ -168,11 +168,11 @@ body:has(.checkout-page) .site-header[data-editorial-header] .wordmark { grid-co
     border: 0 !important;
     border-radius: 0 !important;
     place-items: initial !important;
-    font-family: Georgia, "Times New Roman", serif !important;
-    font-style: italic !important;
+    font-family: var(--font-sans, "Helvetica Neue", "Segoe UI", Arial, sans-serif) !important;
+    font-style: normal !important;
     font-weight: 400 !important;
-    font-size: 13px !important;
-    letter-spacing: .02em !important;
+    font-size: 12.5px !important;
+    letter-spacing: .03em !important;
     color: rgba(241, 195, 110, .92) !important;
     line-height: 1.25 !important;
   }

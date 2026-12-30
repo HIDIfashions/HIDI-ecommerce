@@ -51,7 +51,7 @@ export const RESPONSIVE_HERO_CSS =
   '#site-header .campaign-brand,#site-header .campaign-brand img{width:146px !important;height:auto !important}' +
   '#site-header .campaign-brand img,.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo,.footer-brand .brand-logo{filter:none !important}' +
   '.campaign-panel .dialog-brand img,.campaign-nav-panel .dialog-brand img,.dialog-brand .brand-logo{width:156px !important;height:auto !important}' +
-  '.campaign-panel-nav .hidi-drawer-copy{display:grid;gap:2px}.campaign-panel-nav .hidi-drawer-title{line-height:1.2}.campaign-panel-nav .hidi-drawer-sub{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:13px;font-weight:400;letter-spacing:.02em;color:#f1c36e;opacity:.9;line-height:1.2}' +
+  '.campaign-panel-nav .hidi-drawer-copy{display:grid;gap:2px}.campaign-panel-nav .hidi-drawer-title{line-height:1.2}.campaign-panel-nav .hidi-drawer-sub{font-family:var(--font-sans,"Helvetica Neue","Segoe UI",Arial,sans-serif);font-style:normal;font-size:12.5px;font-weight:400;letter-spacing:.03em;color:#f1c36e;opacity:.9;line-height:1.2}' +
   '.campaign-panel:not(.campaign-nav-panel) .dialog-brand{background:transparent !important;padding:0 !important;display:inline-flex !important;align-items:center !important}' +
   '.footer-brand .brand-logo{width:min(230px,72vw) !important;height:auto !important}' +
   '@media (max-width:1000px) and (min-width:701px){#site-header .campaign-brand,#site-header .campaign-brand img{width:130px !important}}' +
@@ -323,6 +323,7 @@ export function patchLandingBundle(source) {
 
 const TOP_MARQUEE_GROUP =
   '<div class="hidi-top-marquee__group">' +
+  '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Flat <strong class="hidi-top-marquee__badge">15% OFF</strong> on All Storefront Styles</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Auto Applied</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Earn 2 Reward Points on Every ₹100 Spent</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">1 Point = ₹1</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Shop above ₹5,000 &amp; earn <strong class="hidi-top-marquee__badge">2g Silver Coin</strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦</span> Shop above ₹10,000 &amp; earn <strong class="hidi-top-marquee__badge">5g Silver Coin</strong> <span class="hidi-top-marquee__gem" aria-hidden="true">✦</span> Shop above ₹15,000 &amp; earn <strong class="hidi-top-marquee__badge">10g Silver Coin</strong></span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Silver Coin Rewards</strong></span>' +
   '<span class="hidi-top-marquee__item"><span class="hidi-top-marquee__gem" aria-hidden="true">✦</span><span>Flat ₹250 OFF on Your First Order</span><span class="hidi-top-marquee__sep" aria-hidden="true">|</span><strong class="hidi-top-marquee__badge">Use Code: WELCOME250</strong></span>' +

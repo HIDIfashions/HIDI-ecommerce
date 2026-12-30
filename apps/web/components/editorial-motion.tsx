@@ -50,6 +50,7 @@ export function AmbientHero({ videoSrc }: { videoSrc?: string }) {
   </>;
 }
 const announcements = [
+  { kind: "text", lead: "Flat 15% OFF on All Storefront Styles", badge: "Auto Applied" },
   { kind: "text", lead: "Earn 2 Reward Points on Every ₹100 Spent", badge: "1 Point = ₹1" },
   { kind: "silver", badge: "Silver Coin Rewards" },
   { kind: "text", lead: "Flat ₹250 OFF on Your First Order", badge: "Use Code: WELCOME250" },

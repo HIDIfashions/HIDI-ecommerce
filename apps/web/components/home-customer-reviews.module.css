@@ -152,6 +152,54 @@
   color: #8a5e2b;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.uploadCta {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #591d20;
+  color: #fff8ef;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.uploadCta:hover {
+  background: #69282a;
+}
+
+.mediaStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mediaThumb {
+  width: 68px;
+  height: 82px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e3d5c3;
+  background: #faf4ea;
+}
+
+.mediaThumb img,
+.mediaThumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .meta {
   display: flex;
   align-items: center;

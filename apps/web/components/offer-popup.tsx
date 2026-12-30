@@ -198,7 +198,7 @@ export function OfferPopup() {
           <li className="hidi-offer-modal__coupon">
             <div className="hidi-offer-modal__cHead">
               <div>
-                <div className="hidi-offer-modal__big">2g–10g <small>Silver</small></div>
+                <div className="hidi-offer-modal__big">2g · 5g · 10g <small>Silver</small></div>
                 <p className="hidi-offer-modal__sub">Orders Over ₹5,000</p>
               </div>
               <div className="hidi-offer-modal__meta">

@@ -42,7 +42,7 @@
   border-radius: clamp(12px, 1.05vw, 20px);
   overflow: hidden;
   border: 1px solid #dfd2c0;
-  background: #261415;
+  background: #f3eae0;
   box-shadow: 0 16px 34px rgba(89, 29, 32, .11);
 }
 .poster {

@@ -29,11 +29,16 @@ export function HomeCustomerReviews({ data }: { data: ApiFeaturedReviews }) {
               Worn &amp; loved by <em>our customers.</em>
             </h2>
           </div>
-          <div className={styles.summary}>
-            <span className={styles.stars} aria-hidden="true">★★★★★</span>
-            <span>
-              {avg} / 5 · {data.reviewCount} verified review{data.reviewCount === 1 ? "" : "s"}
-            </span>
+          <div className={styles.actions}>
+            <div className={styles.summary}>
+              <span className={styles.stars} aria-hidden="true">★★★★★</span>
+              <span>
+                {avg} / 5 · {data.reviewCount} verified review{data.reviewCount === 1 ? "" : "s"}
+              </span>
+            </div>
+            <Link href="/account/orders" className={styles.uploadCta}>
+              Upload photo / video review →
+            </Link>
           </div>
         </header>
 
@@ -57,6 +62,28 @@ export function HomeCustomerReviews({ data }: { data: ApiFeaturedReviews }) {
                   </div>
                   {review.title && <h3 className={styles.cardTitle}>{review.title}</h3>}
                   <p className={styles.cardBody}>{review.body}</p>
+                  {review.media && review.media.length > 0 && (
+                    <div className={styles.mediaStrip}>
+                      {review.media.slice(0, 4).map((entry) => (
+                        <div key={entry.url} className={styles.mediaThumb}>
+                          {entry.type === "video" ? (
+                            <video
+                              src={entry.url}
+                              controls
+                              muted
+                              playsInline
+                              preload="metadata"
+                              controlsList="nodownload noplaybackrate"
+                              disablePictureInPicture
+                              onContextMenu={(e) => e.preventDefault()}
+                            />
+                          ) : (
+                            <img src={entry.url} alt="Customer review photo" loading="lazy" decoding="async" draggable={false} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div>

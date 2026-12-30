@@ -1,12 +1,86 @@
-import { decodeJson } from "../prisma/json.js";
+import { decodeJson, encodeJson } from "../prisma/json.js";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service.js";
+
+export type ReviewMediaItem = {
+  url: string;
+  type: "image" | "video";
+};
+
+function sanitizeReviewMedia(input: unknown): ReviewMediaItem[] {
+  if (!Array.isArray(input) || input.length === 0) return [];
+  const out: ReviewMediaItem[] = [];
+  const seen = new Set<string>();
+  for (const raw of input.slice(0, 4)) {
+    if (!raw || typeof raw !== "object") continue;
+    const entry = raw as { url?: unknown; type?: unknown };
+    const url = typeof entry.url === "string" ? entry.url.trim() : "";
+    if (!url || url.length > 500 || /[\r\n\s<>"']/.test(url)) continue;
+    if (!(url.startsWith("https://") || url.startsWith("/media/"))) continue;
+    if (!/\/products\/reviews\/[a-z0-9_-]+\/[a-z0-9_.-]+\.(?:jpg|jpeg|png|webp|avif|mp4|webm|mov)(?:\?[^#]*)?$/i.test(url)) {
+      continue;
+    }
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const isVideo =
+      entry.type === "video" ||
+      /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url);
+    out.push({ url, type: isVideo ? "video" : "image" });
+  }
+  return out;
+}
 
 @Injectable()
 export class ReviewsService {
   private readonly featuredCache = new Map<number, { data: unknown; expiresAt: number }>();
 
   constructor(private readonly prisma: PrismaService) {}
+
+  async reviewMediaMap(reviewIds: string[]): Promise<Map<string, ReviewMediaItem[]>> {
+    const out = new Map<string, ReviewMediaItem[]>();
+    const ids = [...new Set(reviewIds.filter(Boolean))];
+    if (!ids.length) return out;
+    const finder = (this.prisma as { orderAuditEvent?: { findMany?: Function } }).orderAuditEvent?.findMany;
+    if (typeof finder !== "function") return out;
+    try {
+      const rows = await (this.prisma as any).orderAuditEvent.findMany({
+        where: {
+          eventType: "REVIEW_MEDIA_ATTACHED",
+          entityId: { in: ids },
+        },
+        select: { entityId: true, metadata: true },
+        orderBy: { createdAt: "desc" },
+      });
+      for (const row of rows ?? []) {
+        if (!row?.entityId || out.has(row.entityId)) continue;
+        const parsed = decodeJson(row.metadata) as { media?: unknown } | null;
+        const media = sanitizeReviewMedia(parsed?.media);
+        if (media.length) out.set(row.entityId, media);
+      }
+    } catch {
+      return out;
+    }
+    return out;
+  }
+
+  private async attachReviewMedia(orderId: string, reviewId: string, actorId: string | null, media: ReviewMediaItem[]) {
+    if (!media.length) return;
+    const creator = (this.prisma as { orderAuditEvent?: { create?: Function } }).orderAuditEvent?.create;
+    if (typeof creator !== "function") return;
+    await (this.prisma as any).orderAuditEvent.create({
+      data: {
+        orderId,
+        eventType: "REVIEW_MEDIA_ATTACHED",
+        actorType: "CUSTOMER",
+        actorId: actorId ?? "INVITATION",
+        entityType: "PRODUCT_REVIEW",
+        entityId: reviewId,
+        eventKey: `review-media:${reviewId}`,
+        source: "CUSTOMER_REVIEW_UPLOAD",
+        metadata: encodeJson({ media }),
+      },
+    });
+  }
 
   async invitation(token: string) {
     const followUp = await this.prisma.reviewFollowUp.findUnique({
@@ -47,6 +121,10 @@ export class ReviewsService {
       .join(" ")
       .trim();
 
+    const mediaMap = await this.reviewMediaMap(
+      followUp.order.items.map((item) => item.review?.id).filter((id): id is string => Boolean(id)),
+    );
+
     return {
       orderNumber: followUp.order.orderNumber,
       reviewerName: reviewerName || "HIDI Customer",
@@ -66,6 +144,7 @@ export class ReviewsService {
               rating: item.review.rating,
               title: item.review.title,
               body: item.review.body,
+              media: mediaMap.get(item.review.id) ?? [],
               createdAt: item.review.createdAt,
             }
           : null,
@@ -81,6 +160,7 @@ export class ReviewsService {
       title?: string;
       body?: string;
       reviewerName?: string;
+      media?: unknown;
     },
   ) {
     const followUp = await this.prisma.reviewFollowUp.findUnique({
@@ -122,6 +202,7 @@ export class ReviewsService {
 
     const title = String(input.title ?? "").trim().slice(0, 120) || null;
     const reviewerName = String(input.reviewerName ?? "").trim().slice(0, 80) || "HIDI Customer";
+    const media = sanitizeReviewMedia(input.media);
 
     const review = await this.prisma.productReview.create({
       data: {
@@ -136,6 +217,7 @@ export class ReviewsService {
         published: true,
       },
     });
+    await this.attachReviewMedia(followUp.order.id, review.id, null, media);
 
     const reviewedCount = await this.prisma.productReview.count({
       where: { orderId: followUp.order.id },
@@ -156,6 +238,7 @@ export class ReviewsService {
       body: review.body,
       reviewerName: review.reviewerName,
       verifiedPurchase: review.verifiedPurchase,
+      media,
       createdAt: review.createdAt,
     };
   }
@@ -168,6 +251,7 @@ export class ReviewsService {
       rating?: unknown;
       title?: unknown;
       body?: unknown;
+      media?: unknown;
     },
   ) {
     const item = await this.prisma.orderItem.findFirst({
@@ -204,6 +288,7 @@ export class ReviewsService {
     }
 
     const title = String(input.title ?? "").trim().slice(0, 120) || null;
+    const media = sanitizeReviewMedia(input.media);
     const reviewerName = [
       item.order.user?.firstName,
       item.order.user?.lastName,
@@ -222,6 +307,7 @@ export class ReviewsService {
         published: true,
       },
     });
+    await this.attachReviewMedia(item.order.id, review.id, userId, media);
 
     const [reviewedCount, orderItemCount] = await Promise.all([
       this.prisma.productReview.count({ where: { orderId: item.order.id } }),
@@ -243,6 +329,7 @@ export class ReviewsService {
       body: review.body,
       reviewerName: review.reviewerName,
       verifiedPurchase: review.verifiedPurchase,
+      media,
       createdAt: review.createdAt,
     };
   }
@@ -291,12 +378,17 @@ export class ReviewsService {
       }
     }
 
+    const mediaMap = await this.reviewMediaMap(reviews.map((row) => row.id));
+
     return {
       averageRating: aggregate._avg.rating ?? 0,
       reviewCount: aggregate._count.rating,
       verifiedReviewCount,
       ratingDistribution,
-      reviews,
+      reviews: reviews.map((row) => ({
+        ...row,
+        media: mediaMap.get(row.id) ?? [],
+      })),
     };
   }
 
@@ -315,6 +407,7 @@ export class ReviewsService {
           body: string;
           reviewerName: string;
           verifiedPurchase: boolean;
+          media: ReviewMediaItem[];
           createdAt: Date;
           product: { id: string; slug: string; name: string; imageUrl: string | null; imageAlt: string };
         }>;
@@ -369,6 +462,8 @@ export class ReviewsService {
       }),
     ]);
 
+    const featuredMediaMap = await this.reviewMediaMap(rows.map((row) => row.id));
+
     const result = {
       averageRating: aggregate._avg.rating ?? 0,
       reviewCount: aggregate._count.rating,
@@ -383,6 +478,7 @@ export class ReviewsService {
           body: row.body,
           reviewerName: row.reviewerName,
           verifiedPurchase: row.verifiedPurchase,
+          media: featuredMediaMap.get(row.id) ?? [],
           createdAt: row.createdAt,
           product: {
             id: row.product.id,

@@ -117,6 +117,15 @@ export class AccountService {
     return user;
   }
 
+  private async loadOrderReviewMedia(orders: any[]) {
+    const ids = orders.flatMap((order) => (order.items ?? []).map((item: any) => item.review?.id).filter(Boolean));
+    const loader = (this.reviews as { reviewMediaMap?: (ids: string[]) => Promise<Map<string, Array<{ url: string; type: "image" | "video" }>>> })?.reviewMediaMap;
+    if (!ids.length || typeof loader !== "function") {
+      return new Map<string, Array<{ url: string; type: "image" | "video" }>>();
+    }
+    return loader.call(this.reviews, ids);
+  }
+
   async orders(authUser: VerifiedAuthUser) {
     const user = await this.customer(authUser);
     const orders = await this.prisma.order.findMany({
@@ -124,6 +133,7 @@ export class AccountService {
       orderBy: { createdAt: "desc" },
       include: ORDER_DETAIL_INCLUDE,
     });
+    const mediaMap = await this.loadOrderReviewMedia(orders);
 
     return {
       customer: {
@@ -132,13 +142,14 @@ export class AccountService {
         firstName: user.firstName,
         lastName: user.lastName,
       },
-      orders: orders.map((order) => this.serializeOrder(order, [])),
+      orders: orders.map((order) => this.serializeOrder(order, [], mediaMap)),
     };
   }
 
   private serializeOrder(
     order: any,
     auditEvents: Array<{ eventType: string; toStatus?: string | null; createdAt: Date }>,
+    reviewMediaMap = new Map<string, Array<{ url: string; type: "image" | "video" }>>(),
   ) {
     const shipment = order.shipments?.[0] ?? null;
     const confirmedAt = findStageDate(auditEvents, "CONFIRMED", ["ORDER_CONFIRMED"])
@@ -243,6 +254,7 @@ export class AccountService {
             rating: item.review.rating,
             title: item.review.title,
             body: item.review.body,
+            media: reviewMediaMap.get(item.review.id) ?? [],
             createdAt: item.review.createdAt,
           } : null,
           returnRequests: (item.returnRequests ?? []).map((request: any) => ({
@@ -292,7 +304,8 @@ export class AccountService {
             select: { eventType: true, toStatus: true, createdAt: true },
           })
         : [];
-      return { customer: customerInfo, order: this.serializeOrder(direct, events) };
+      const mediaMap = await this.loadOrderReviewMedia([direct]);
+      return { customer: customerInfo, order: this.serializeOrder(direct, events, mediaMap) };
     }
     const payload = await this.orders(authUser);
     const order = payload.orders.find((entry) => entry.orderNumber === orderNumber);
@@ -401,7 +414,7 @@ export class AccountService {
     authUser: VerifiedAuthUser,
     orderNumber: string,
     orderItemId: string,
-    body: { rating?: unknown; title?: unknown; body?: unknown },
+    body: { rating?: unknown; title?: unknown; body?: unknown; media?: unknown },
   ) {
     const user = await this.customer(authUser);
     return this.reviews.submitAccountReview(user.id, orderNumber, orderItemId, body);
