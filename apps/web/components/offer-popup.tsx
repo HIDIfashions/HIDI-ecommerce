@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
+const POPUP_DURATION_MS = 20000;
 const POPUP_SEEN_KEY = "hidi_offer_popup_seen_v1";
 
 function countdownParts() {
@@ -37,6 +38,14 @@ export function OfferPopup() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [clock, setClock] = useState<string[]>(["23", "59", "59", "9"]);
+  const autoTimerRef = useRef<number | undefined>(undefined);
+
+  function pauseAutoClose() {
+    if (autoTimerRef.current !== undefined) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = undefined;
+    }
+  }
 
   useEffect(() => {
     if (pathname.startsWith("/admin") || pathname.startsWith("/checkout")) return;
@@ -78,12 +87,16 @@ export function OfferPopup() {
     const tickId = window.setInterval(() => {
       setClock(countdownParts());
     }, 100);
+    autoTimerRef.current = window.setTimeout(() => {
+      setOpen(false);
+    }, POPUP_DURATION_MS);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.clearInterval(tickId);
+      pauseAutoClose();
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
@@ -101,7 +114,12 @@ export function OfferPopup() {
         if (event.target === event.currentTarget) setOpen(false);
       }}
     >
-      <div className="hidi-offer-modal__card">
+      <div
+        className="hidi-offer-modal__card"
+        onPointerDown={pauseAutoClose}
+        onTouchStart={pauseAutoClose}
+        onWheel={pauseAutoClose}
+      >
         <div className="hidi-offer-modal__crown" aria-hidden="true">
           <svg viewBox="0 0 72 44" width={66} height={40} fill="none">
             <path d="M12 18L15 11L18 18L25 21L18 24L15 31L12 24L5 21L12 18Z" fill="#e5c279" />
